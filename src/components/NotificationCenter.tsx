@@ -1,45 +1,34 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Bell, Star, MessageSquare, Target, TrendingUp, X } from 'lucide-react';
-import type { Notification } from '../types';
-
-const mockNotifications: Notification[] = [
-  {
-    id: '1',
-    type: 'feedback',
-    title: 'Nouveau feedback reçu',
-    message: 'Sarah Johnson a laissé un feedback positif sur votre leadership',
-    timestamp: '2024-03-15T10:30:00',
-    read: false,
-    priority: 'medium',
-    link: '/feedback/1'
-  },
-  {
-    id: '2',
-    type: 'achievement',
-    title: 'Badge débloqué !',
-    message: 'Vous avez obtenu le badge "Innovation Champion"',
-    timestamp: '2024-03-14T15:45:00',
-    read: false,
-    priority: 'low',
-    link: '/profile'
-  },
-  {
-    id: '3',
-    type: 'performance',
-    title: 'Objectif atteint',
-    message: 'Félicitations ! Vous avez dépassé votre objectif mensuel de 15%',
-    timestamp: '2024-03-13T09:20:00',
-    read: true,
-    priority: 'high',
-    link: '/performance'
-  }
-];
+import { useAuth } from '../contexts/AuthContext';
+import { notificationService } from '../services/notificationService';
+import type { Notification } from '../types/notification';
 
 const NotificationCenter: React.FC = () => {
+  const { currentUser } = useAuth();
   const [isOpen, setIsOpen] = useState(false);
-  const [notifications, setNotifications] = useState(mockNotifications);
+  const [notifications, setNotifications] = useState<Notification[]>([]);
+  const [loading, setLoading] = useState(true);
 
-  const unreadCount = notifications.filter(n => !n.read).length;
+  useEffect(() => {
+    if (currentUser) {
+      loadNotifications();
+    }
+  }, [currentUser]);
+
+  const loadNotifications = async () => {
+    if (!currentUser) return;
+    
+    try {
+      setLoading(true);
+      const data = await notificationService.getNotificationsForUser(currentUser.uid);
+      setNotifications(data);
+    } catch (error) {
+      console.error('Error loading notifications:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const getNotificationIcon = (type: Notification['type']) => {
     switch (type) {
@@ -56,21 +45,35 @@ const NotificationCenter: React.FC = () => {
     }
   };
 
-  const markAsRead = (id: string) => {
-    setNotifications(notifications.map(n => 
-      n.id === id ? { ...n, read: true } : n
-    ));
+  const markAsRead = async (id: string) => {
+    try {
+      await notificationService.markAsRead(id);
+      setNotifications(notifications.map(n => 
+        n.id === id ? { ...n, read: true } : n
+      ));
+    } catch (error) {
+      console.error('Error marking notification as read:', error);
+    }
   };
 
-  const markAllAsRead = () => {
-    setNotifications(notifications.map(n => ({ ...n, read: true })));
+  const markAllAsRead = async () => {
+    if (!currentUser) return;
+    
+    try {
+      await notificationService.markAllAsRead(currentUser.uid);
+      setNotifications(notifications.map(n => ({ ...n, read: true })));
+    } catch (error) {
+      console.error('Error marking all notifications as read:', error);
+    }
   };
+
+  const unreadCount = notifications.filter(n => !n.read).length;
 
   return (
     <div className="relative">
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="relative p-2 text-gray-600 hover:text-gray-900 focus:outline-none"
+        className="relative p-2 text-gray-400 hover:text-gray-200 focus:outline-none"
       >
         <Bell className="w-6 h-6" />
         {unreadCount > 0 && (
@@ -103,7 +106,11 @@ const NotificationCenter: React.FC = () => {
           </div>
 
           <div className="max-h-[calc(100vh-200px)] overflow-y-auto">
-            {notifications.length === 0 ? (
+            {loading ? (
+              <div className="p-4 text-center text-gray-500">
+                Chargement...
+              </div>
+            ) : notifications.length === 0 ? (
               <div className="p-4 text-center text-gray-500">
                 Aucune notification
               </div>
@@ -138,7 +145,7 @@ const NotificationCenter: React.FC = () => {
                           {notification.message}
                         </p>
                         <div className="mt-2 text-xs text-gray-500">
-                          {new Date(notification.timestamp).toLocaleString()}
+                          {notification.timestamp.toDate().toLocaleString()}
                         </div>
                       </div>
                     </div>
