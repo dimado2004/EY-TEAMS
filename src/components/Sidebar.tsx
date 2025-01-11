@@ -79,22 +79,26 @@ const Sidebar: React.FC<{ activeTab: string; onTabChange: (tab: string) => void 
   };
 
   return (
-    <div className="w-64 bg-gray-900 h-screen fixed left-0 top-0 text-white p-4 flex flex-col">
+    <div className="w-64 bg-eyone-gray-dark h-screen fixed left-0 top-0 text-white p-4 flex flex-col">
       <div className="flex items-center justify-between mb-8">
         <div className="flex items-center gap-2">
-          <BarChart2 className="w-8 h-8 text-blue-400" />
+          <img 
+            src="https://cdn1.vc4a.com/media/2017/06/eyone-logo.png"
+            alt="Eyone Logo"
+            className="w-8 h-8 object-contain"
+          />
           <span className="text-xl font-bold">EY-TEAMS</span>
         </div>
         <NotificationCenter />
       </div>
 
       {/* Profil utilisateur */}
-      <div className="mb-6 p-4 bg-gray-800 rounded-lg">
+      <div className="mb-6 p-4 bg-black/20 rounded-lg">
         <div className="flex items-center gap-3">
           <img
             src={userProfile?.avatar || DEFAULT_AVATAR}
             alt={userProfile?.displayName || 'Profile'}
-            className="w-10 h-10 rounded-full object-cover border-2 border-blue-500"
+            className="w-10 h-10 rounded-full object-cover border-2 border-eyone-orange"
           />
           <div className="min-w-0 flex-1">
             <div className="font-medium truncate" title={userProfile?.displayName || userProfile?.email}>
@@ -112,7 +116,7 @@ const Sidebar: React.FC<{ activeTab: string; onTabChange: (tab: string) => void 
             key={value}
             onClick={() => handleNavigation(path, value)}
             className={`flex items-center gap-3 w-full p-3 rounded-lg transition-colors ${
-              location.pathname === path ? 'bg-blue-600' : 'hover:bg-gray-800'
+              location.pathname === path ? 'bg-eyone-orange' : 'hover:bg-white/10'
             }`}
           >
             <Icon className="w-5 h-5" />
@@ -124,7 +128,7 @@ const Sidebar: React.FC<{ activeTab: string; onTabChange: (tab: string) => void 
         <div className="py-2">
           <button
             onClick={() => setShowAnalytics(!showAnalytics)}
-            className="flex items-center justify-between w-full p-3 hover:bg-gray-800 rounded-lg transition-colors"
+            className="flex items-center justify-between w-full p-3 hover:bg-white/10 rounded-lg transition-colors"
           >
             <div className="flex items-center gap-3">
               <BarChart2 className="w-5 h-5" />
@@ -144,7 +148,7 @@ const Sidebar: React.FC<{ activeTab: string; onTabChange: (tab: string) => void 
                   key={value}
                   onClick={() => handleNavigation(path, value)}
                   className={`flex items-center gap-3 w-full p-2 rounded-lg transition-colors ${
-                    location.pathname === path ? 'bg-blue-600' : 'hover:bg-gray-800'
+                    location.pathname === path ? 'bg-eyone-orange' : 'hover:bg-white/10'
                   }`}
                 >
                   <Icon className="w-4 h-4" />
@@ -161,7 +165,7 @@ const Sidebar: React.FC<{ activeTab: string; onTabChange: (tab: string) => void 
             key={value}
             onClick={() => handleNavigation(path, value)}
             className={`flex items-center gap-3 w-full p-3 rounded-lg transition-colors ${
-              location.pathname === path ? 'bg-blue-600' : 'hover:bg-gray-800'
+              location.pathname === path ? 'bg-eyone-orange' : 'hover:bg-white/10'
             }`}
           >
             <Icon className="w-5 h-5" />
@@ -170,13 +174,13 @@ const Sidebar: React.FC<{ activeTab: string; onTabChange: (tab: string) => void 
         ))}
       </nav>
 
-      <div className="pt-4 space-y-2 border-t border-gray-800">
+      <div className="pt-4 space-y-2 border-t border-gray-700">
         {bottomMenuItems.map(({ icon: Icon, label, value, path }) => (
           <button
             key={value}
             onClick={() => handleNavigation(path, value)}
             className={`flex items-center gap-3 w-full p-3 rounded-lg transition-colors ${
-              location.pathname === path ? 'bg-blue-600' : 'hover:bg-gray-800'
+              location.pathname === path ? 'bg-eyone-orange' : 'hover:bg-white/10'
             }`}
           >
             <Icon className="w-5 h-5" />
@@ -187,7 +191,7 @@ const Sidebar: React.FC<{ activeTab: string; onTabChange: (tab: string) => void 
         {/* Bouton de déconnexion */}
         <button
           onClick={handleLogout}
-          className="flex items-center gap-3 w-full p-3 text-red-400 hover:bg-red-900/20 hover:text-red-300 rounded-lg transition-colors"
+          className="flex items-center gap-3 w-full p-3 text-eyone-orange hover:bg-eyone-orange/10 hover:text-eyone-orange/90 rounded-lg transition-colors"
         >
           <LogOut className="w-5 h-5" />
           <span>Déconnexion</span>

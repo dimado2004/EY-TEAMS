@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { User, Mail, Briefcase, MapPin, Phone, Edit2, Save, X, Lock, Eye, EyeOff } from 'lucide-react';
+import { User, Mail, Briefcase, MapPin, Phone, Edit2, Save, X, Lock, Eye, EyeOff, Image } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { doc, updateDoc } from 'firebase/firestore';
 import { updatePassword } from 'firebase/auth';
@@ -10,6 +10,7 @@ const DEFAULT_AVATAR = 'https://cdn1.vc4a.com/media/2017/06/eyone-logo.png';
 const UserProfile: React.FC = () => {
   const { userProfile, currentUser } = useAuth();
   const [displayName, setDisplayName] = useState(userProfile?.displayName || '');
+  const [avatarUrl, setAvatarUrl] = useState(userProfile?.avatar || '');
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const [loading, setLoading] = useState(false);
@@ -46,6 +47,7 @@ const UserProfile: React.FC = () => {
       const userRef = doc(db, 'users', currentUser.uid);
       await updateDoc(userRef, {
         displayName: displayName,
+        avatar: avatarUrl || DEFAULT_AVATAR,
         updatedAt: new Date().toISOString()
       });
 
@@ -107,7 +109,7 @@ const UserProfile: React.FC = () => {
         <div className="flex items-center gap-6">
           <div className="relative">
             <img
-              src={userProfile?.avatar || DEFAULT_AVATAR}
+              src={avatarUrl || userProfile?.avatar || DEFAULT_AVATAR}
               alt="Profile"
               className="w-24 h-24 rounded-full border-4 border-white object-cover"
             />
@@ -169,6 +171,23 @@ const UserProfile: React.FC = () => {
               onChange={(e) => setDisplayName(e.target.value)}
               className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
             />
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1 flex items-center gap-2">
+              <Image className="w-4 h-4" />
+              URL de la photo de profil
+            </label>
+            <input
+              type="url"
+              value={avatarUrl}
+              onChange={(e) => setAvatarUrl(e.target.value)}
+              placeholder="https://example.com/avatar.jpg"
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+            />
+            <p className="mt-1 text-sm text-gray-500">
+              Laissez vide pour utiliser l'avatar par défaut
+            </p>
           </div>
 
           <div>

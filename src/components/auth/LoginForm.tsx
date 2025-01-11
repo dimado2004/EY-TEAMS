@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { LogIn, AlertTriangle, Shield, Mail, Lock } from 'lucide-react';
+import { LogIn, AlertTriangle, Mail, Lock } from 'lucide-react';
 
 const LoginForm: React.FC = () => {
   const [email, setEmail] = useState('');
@@ -33,12 +33,16 @@ const LoginForm: React.FC = () => {
   return (
     <div className="min-h-screen flex">
       {/* Panneau de gauche - Image décorative */}
-      <div className="hidden lg:flex lg:w-1/2 bg-gradient-to-r from-blue-600 to-indigo-600">
+      <div className="hidden lg:flex lg:w-1/2 bg-gradient-to-r from-eyone-blue to-eyone-blue/80">
         <div className="flex flex-col items-center justify-center w-full p-12 text-white">
-          <Shield className="w-20 h-20 mb-8" />
+          <img 
+            src="https://cdn1.vc4a.com/media/2017/06/eyone-logo.png"
+            alt="Eyone Logo"
+            className="w-32 h-32 mb-8 object-contain"
+          />
           <h1 className="text-4xl font-bold mb-4">Bienvenue</h1>
           <p className="text-xl text-blue-100 text-center">
-            Connectez-vous pour accéder à votre espace de travail et gérer vos projets efficacement.
+            Connectez-vous pour accéder à votre espace de travail.
           </p>
         </div>
       </div>
@@ -49,14 +53,18 @@ const LoginForm: React.FC = () => {
           {/* En-tête */}
           <div>
             <div className="flex justify-center lg:hidden">
-              <Shield className="w-12 h-12 text-blue-600" />
+              <img 
+                src="https://cdn1.vc4a.com/media/2017/06/eyone-logo.png"
+                alt="Eyone Logo"
+                className="w-24 h-24 object-contain"
+              />
             </div>
-            <h2 className="mt-6 text-center text-3xl font-extrabold text-gray-900">
+            <h2 className="mt-6 text-center text-3xl font-extrabold text-eyone-gray-dark">
               Connexion
             </h2>
             <p className="mt-2 text-center text-sm text-gray-600">
               Ou{' '}
-              <Link to="/signup" className="font-medium text-blue-600 hover:text-blue-500">
+              <Link to="/signup" className="font-medium text-eyone-blue hover:text-eyone-blue/80">
                 créez un nouveau compte
               </Link>
             </p>
@@ -85,7 +93,7 @@ const LoginForm: React.FC = () => {
           <form className="mt-8 space-y-6" onSubmit={handleSubmit}>
             <div className="space-y-4">
               <div>
-                <label htmlFor="email" className="block text-sm font-medium text-gray-700">
+                <label htmlFor="email" className="block text-sm font-medium text-eyone-gray-dark">
                   Adresse email
                 </label>
                 <div className="mt-1 relative">
@@ -100,14 +108,14 @@ const LoginForm: React.FC = () => {
                     required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    className="appearance-none block w-full pl-10 px-3 py-2 border border-gray-300 rounded-lg shadow-sm placeholder-gray-400 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
+                    className="appearance-none block w-full pl-10 px-3 py-2 border border-gray-300 rounded-lg shadow-sm placeholder-gray-400 focus:outline-none focus:ring-eyone-blue focus:border-eyone-blue sm:text-sm"
                     placeholder="vous@exemple.com"
                   />
                 </div>
               </div>
 
               <div>
-                <label htmlFor="password" className="block text-sm font-medium text-gray-700">
+                <label htmlFor="password" className="block text-sm font-medium text-eyone-gray-dark">
                   Mot de passe
                 </label>
                 <div className="mt-1 relative">
@@ -122,7 +130,7 @@ const LoginForm: React.FC = () => {
                     required
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    className="appearance-none block w-full pl-10 px-3 py-2 border border-gray-300 rounded-lg shadow-sm placeholder-gray-400 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
+                    className="appearance-none block w-full pl-10 px-3 py-2 border border-gray-300 rounded-lg shadow-sm placeholder-gray-400 focus:outline-none focus:ring-eyone-blue focus:border-eyone-blue sm:text-sm"
                     placeholder="••••••••"
                   />
                 </div>
@@ -135,9 +143,9 @@ const LoginForm: React.FC = () => {
                   id="remember-me"
                   name="remember-me"
                   type="checkbox"
-                  className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+                  className="h-4 w-4 text-eyone-blue focus:ring-eyone-blue border-gray-300 rounded"
                 />
-                <label htmlFor="remember-me" className="ml-2 block text-sm text-gray-900">
+                <label htmlFor="remember-me" className="ml-2 block text-sm text-eyone-gray-dark">
                   Se souvenir de moi
                 </label>
               </div>
@@ -145,7 +153,7 @@ const LoginForm: React.FC = () => {
               <div className="text-sm">
                 <Link
                   to="/forgot-password"
-                  className="font-medium text-blue-600 hover:text-blue-500"
+                  className="font-medium text-eyone-blue hover:text-eyone-blue/80"
                 >
                   Mot de passe oublié ?
                 </Link>
@@ -156,10 +164,10 @@ const LoginForm: React.FC = () => {
               <button
                 type="submit"
                 disabled={loading}
-                className="group relative w-full flex justify-center py-2 px-4 border border-transparent text-sm font-medium rounded-lg text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed"
+                className="group relative w-full flex justify-center py-2 px-4 border border-transparent text-sm font-medium rounded-lg text-white bg-eyone-orange hover:bg-eyone-orange/90 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-eyone-orange disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <span className="absolute left-0 inset-y-0 flex items-center pl-3">
-                  <LogIn className="h-5 w-5 text-blue-500 group-hover:text-blue-400" />
+                  <LogIn className="h-5 w-5 text-eyone-orange/50 group-hover:text-eyone-orange/40" />
                 </span>
                 {loading ? 'Connexion...' : 'Se connecter'}
               </button>
