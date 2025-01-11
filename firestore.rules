@@ -1,56 +1,128 @@
 rules_version = '2';
+
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Fonctions de validation communes
+    // Fonctions utilitaires
     function isAuthenticated() {
       return request.auth != null;
     }
-    
-    function isUserAuthenticated(userId) {
+
+    function getUserData() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function hasRole(role) {
+      return isAuthenticated() && getUserData().role == role;
+    }
+
+    function isSuperAdmin() {
+      return isAuthenticated() && getUserData().role == 'superadmin';
+    }
+
+    function isAdmin() {
+      return isAuthenticated() && (getUserData().role == 'admin' || getUserData().role == 'superadmin');
+    }
+
+    function hasPermission(permission) {
+      return isAuthenticated() && (
+        getUserData().permissions.hasAny([permission]) || 
+        getUserData().role == 'superadmin'
+      );
+    }
+
+    function isOwner(userId) {
       return isAuthenticated() && request.auth.uid == userId;
     }
-    
-    function isAdmin() {
-      return isAuthenticated() && 
-        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
-    }
-    
-    function isManager() {
-      return isAuthenticated() && 
-        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'manager';
+
+    function isTeamMember(teamId) {
+      return isAuthenticated() && getUserData().teamId == teamId;
     }
 
-    // Règles pour les utilisateurs
+    // Règles pour la collection users
     match /users/{userId} {
-      allow read: if isAuthenticated();
-      allow create: if isAdmin();
-      allow update: if isAdmin() || isUserAuthenticated(userId);
-      allow delete: if isAdmin();
+      allow read: if isAuthenticated() && (
+        isOwner(userId) || 
+        isAdmin() ||
+        hasPermission('manage_users')
+      );
+      allow create: if isSuperAdmin();
+      allow update: if isAuthenticated() && (
+        (isOwner(userId) && request.resource.data.role == resource.data.role) || 
+        isSuperAdmin()
+      );
+      allow delete: if isSuperAdmin();
     }
 
-    // Règles pour les projets
-    match /projects/{projectId} {
+    // Règles pour la collection tasks
+    match /tasks/{taskId} {
       allow read: if isAuthenticated();
-      allow create: if isManager() || isAdmin();
-      allow update: if isManager() || isAdmin();
-      allow delete: if isAdmin();
+      allow create: if isAuthenticated() && (
+        hasPermission('manage_tasks') || 
+        isAdmin()
+      );
+      allow update: if isAuthenticated() && (
+        hasPermission('manage_tasks') || 
+        request.auth.uid == resource.data.assigneeId ||
+        isAdmin()
+      );
+      allow delete: if isSuperAdmin();
     }
 
-    // Règles pour les absences
-    match /absences/{absenceId} {
+    // Règles pour la collection products
+    match /products/{productId} {
       allow read: if isAuthenticated();
+      allow create: if isAuthenticated() && (
+        hasPermission('manage_products') || 
+        isAdmin()
+      );
+      allow update: if isAuthenticated() && (
+        hasPermission('manage_products') || 
+        isAdmin()
+      );
+      allow delete: if isSuperAdmin();
+    }
+
+    // Règles pour la collection teamMembers
+    match /teamMembers/{memberId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() && (
+        hasPermission('manage_team') || 
+        isAdmin()
+      );
+      allow update: if isAuthenticated() && (
+        hasPermission('manage_team') || 
+        isAdmin()
+      );
+      allow delete: if isSuperAdmin();
+    }
+
+    // Règles pour la collection feedback
+    match /feedback/{feedbackId} {
+      allow read: if isAuthenticated() && (
+        request.auth.uid == resource.data.to.id ||
+        request.auth.uid == resource.data.from.id ||
+        isAdmin()
+      );
       allow create: if isAuthenticated();
-      allow update: if isManager() || isAdmin() || 
-        (isUserAuthenticated(resource.data.userId) && resource.data.status == 'pending');
-      allow delete: if isAdmin();
+      allow update: if isAuthenticated() && (
+        request.auth.uid == resource.data.from.id ||
+        isAdmin()
+      );
+      allow delete: if isSuperAdmin();
     }
 
-    // Règles pour la charge de travail
-    match /workloads/{workloadId} {
-      allow read: if isAuthenticated();
-      allow create: if isManager() || isAdmin();
-      allow update: if isManager() || isAdmin();
-      allow delete: if isAdmin();
+    // Règles pour la collection wellnessSurveys
+    match /wellnessSurveys/{surveyId} {
+      allow read: if isAuthenticated() && (
+        request.auth.uid == resource.data.employeeId ||
+        isAdmin()
+      );
+      allow create: if isAuthenticated();
+      allow update: if isAuthenticated() && (
+        request.auth.uid == resource.data.employeeId ||
+        isAdmin()
+      );
+      allow delete: if isSuperAdmin();
     }
   }
 }
