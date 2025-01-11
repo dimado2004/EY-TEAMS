@@ -83,7 +83,7 @@ const Sidebar: React.FC<{ activeTab: string; onTabChange: (tab: string) => void 
       <div className="flex items-center justify-between mb-8">
         <div className="flex items-center gap-2">
           <BarChart2 className="w-8 h-8 text-blue-400" />
-          <span className="text-xl font-bold">ProjectPro</span>
+          <span className="text-xl font-bold">EY-TEAMS</span>
         </div>
         <NotificationCenter />
       </div>
