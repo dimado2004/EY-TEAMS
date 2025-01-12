@@ -1,8 +1,11 @@
 import React, { useState, useEffect } from 'react';
-import { MessageSquare, ThumbsUp, Flag, Send } from 'lucide-react';
-import type { FeedbackEntry, TeamMember } from '../types';
+import { MessageSquare, ThumbsUp, Flag, Send, Calendar, Tag, Eye, EyeOff, Clock, User, Filter, X } from 'lucide-react';
+import type { FeedbackEntry } from '../types';
+import type { UserProfile } from '../types/auth';
 import { useAuth } from '../contexts/AuthContext';
 import { feedbackService } from '../services/feedbackService';
+import { collection, getDocs } from 'firebase/firestore';
+import { db } from '../lib/firebase';
 import { notificationService } from '../services/notificationService';
 import LoadingState from './LoadingState';
 import ErrorState from './ErrorState';
@@ -10,7 +13,7 @@ import ErrorState from './ErrorState';
 const FeedbackSystem: React.FC = () => {
   const { currentUser, userProfile } = useAuth();
   const [feedback, setFeedback] = useState<FeedbackEntry[]>([]);
-  const [teamMembers, setTeamMembers] = useState<TeamMember[]>([]);
+  const [users, setUsers] = useState<UserProfile[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
   const [newFeedback, setNewFeedback] = useState({
@@ -21,19 +24,33 @@ const FeedbackSystem: React.FC = () => {
     private: false
   });
 
+  // États pour les filtres
+  const [filters, setFilters] = useState({
+    type: 'all',
+    category: 'all',
+    dateRange: 'all',
+    onlyPrivate: false,
+    search: ''
+  });
+
   useEffect(() => {
     if (currentUser) {
-      loadFeedback();
+      loadData();
     }
   }, [currentUser]);
 
-  const loadFeedback = async () => {
+  const loadData = async () => {
     try {
       setLoading(true);
-      const data = await feedbackService.getFeedbackForUser(currentUser!.uid);
-      setFeedback(data);
+      const [feedbackData, usersData] = await Promise.all([
+        feedbackService.getFeedbackForUser(currentUser!.uid),
+        getDocs(collection(db, 'users'))
+      ]);
+      setFeedback(feedbackData);
+      setUsers(usersData.docs.map(doc => ({ ...doc.data(), uid: doc.id })) as UserProfile[]);
+      setError(null);
     } catch (err) {
-      console.error('Error loading feedback:', err);
+      console.error('Error loading data:', err);
       setError(err as Error);
     } finally {
       setLoading(false);
@@ -46,10 +63,9 @@ const FeedbackSystem: React.FC = () => {
 
     try {
       setLoading(true);
-      const recipient = teamMembers.find(m => m.id === newFeedback.to);
+      const recipient = users.find(u => u.uid === newFeedback.to);
       if (!recipient) return;
 
-      // Créer le feedback
       const feedbackData = {
         from: {
           id: currentUser.uid,
@@ -57,9 +73,9 @@ const FeedbackSystem: React.FC = () => {
           avatar: userProfile.avatar || ''
         },
         to: {
-          id: recipient.id,
-          name: recipient.name,
-          avatar: recipient.avatar
+          id: recipient.uid,
+          name: recipient.displayName || recipient.email,
+          avatar: recipient.avatar || ''
         },
         type: newFeedback.type,
         category: newFeedback.category,
@@ -69,9 +85,8 @@ const FeedbackSystem: React.FC = () => {
 
       const createdFeedback = await feedbackService.createFeedback(feedbackData);
 
-      // Créer une notification pour le destinataire
       await notificationService.createNotification({
-        userId: recipient.id,
+        userId: recipient.uid,
         type: 'feedback',
         title: 'Nouveau feedback reçu',
         message: `${userProfile.displayName || userProfile.email} vous a envoyé un feedback`,
@@ -100,18 +115,54 @@ const FeedbackSystem: React.FC = () => {
 
     try {
       await feedbackService.addReaction(feedbackId, currentUser.uid, type);
-      loadFeedback(); // Recharger les feedbacks pour avoir les réactions à jour
+      loadData();
     } catch (err) {
       console.error('Error adding reaction:', err);
     }
   };
+
+  // Fonction de filtrage des feedbacks
+  const filteredFeedback = feedback.filter(entry => {
+    if (filters.type !== 'all' && entry.type !== filters.type) return false;
+    if (filters.category !== 'all' && entry.category !== filters.category) return false;
+    if (filters.onlyPrivate && !entry.private) return false;
+    
+    if (filters.dateRange !== 'all') {
+      const date = entry.timestamp.toDate();
+      const now = new Date();
+      switch (filters.dateRange) {
+        case 'today':
+          if (date.toDateString() !== now.toDateString()) return false;
+          break;
+        case 'week':
+          const weekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+          if (date < weekAgo) return false;
+          break;
+        case 'month':
+          const monthAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+          if (date < monthAgo) return false;
+          break;
+      }
+    }
+
+    if (filters.search) {
+      const searchLower = filters.search.toLowerCase();
+      return (
+        entry.content.toLowerCase().includes(searchLower) ||
+        entry.from.name.toLowerCase().includes(searchLower) ||
+        entry.to.name.toLowerCase().includes(searchLower)
+      );
+    }
+
+    return true;
+  });
 
   if (loading && !feedback.length) {
     return <LoadingState message="Chargement des feedbacks..." />;
   }
 
   if (error) {
-    return <ErrorState error={error} onRetry={loadFeedback} />;
+    return <ErrorState error={error} onRetry={loadData} />;
   }
 
   return (
@@ -131,12 +182,12 @@ const FeedbackSystem: React.FC = () => {
                 className="w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
                 required
               >
-                <option value="">Sélectionner un membre</option>
-                {teamMembers
-                  .filter(m => m.id !== currentUser?.uid)
-                  .map(member => (
-                    <option key={member.id} value={member.id}>
-                      {member.name} - {member.role}
+                <option value="">Sélectionner un utilisateur</option>
+                {users
+                  .filter(u => u.uid !== currentUser?.uid)
+                  .map(user => (
+                    <option key={user.uid} value={user.uid}>
+                      {user.displayName || user.email}
                     </option>
                   ))
                 }
@@ -222,71 +273,178 @@ const FeedbackSystem: React.FC = () => {
 
       {/* Liste des feedbacks */}
       <div className="bg-white rounded-lg shadow-md p-6">
-        <h3 className="text-lg font-semibold text-gray-900 mb-6">Feedbacks reçus</h3>
-        <div className="space-y-6">
-          {feedback.length === 0 ? (
-            <p className="text-center text-gray-500">Aucun feedback pour le moment</p>
+        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
+          <h3 className="text-lg font-semibold text-gray-900">Feedbacks reçus</h3>
+          
+          {/* Filtres */}
+          <div className="flex flex-wrap gap-3 items-center">
+            <div className="relative">
+              <input
+                type="text"
+                placeholder="Rechercher..."
+                value={filters.search}
+                onChange={(e) => setFilters(prev => ({ ...prev, search: e.target.value }))}
+                className="w-full px-3 py-1.5 pl-9 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+              />
+              <Filter className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 transform -translate-y-1/2" />
+            </div>
+
+            <select
+              value={filters.type}
+              onChange={(e) => setFilters(prev => ({ ...prev, type: e.target.value }))}
+              className="px-3 py-1.5 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+            >
+              <option value="all">Tous les types</option>
+              <option value="praise">Félicitations</option>
+              <option value="suggestion">Suggestions</option>
+              <option value="concern">Points d'attention</option>
+            </select>
+
+            <select
+              value={filters.category}
+              onChange={(e) => setFilters(prev => ({ ...prev, category: e.target.value }))}
+              className="px-3 py-1.5 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+            >
+              <option value="all">Toutes les catégories</option>
+              <option value="performance">Performance</option>
+              <option value="collaboration">Collaboration</option>
+              <option value="innovation">Innovation</option>
+              <option value="leadership">Leadership</option>
+            </select>
+
+            <select
+              value={filters.dateRange}
+              onChange={(e) => setFilters(prev => ({ ...prev, dateRange: e.target.value }))}
+              className="px-3 py-1.5 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+            >
+              <option value="all">Toutes les dates</option>
+              <option value="today">Aujourd'hui</option>
+              <option value="week">Cette semaine</option>
+              <option value="month">Ce mois</option>
+            </select>
+
+            <label className="flex items-center gap-2 text-sm text-gray-700">
+              <input
+                type="checkbox"
+                checked={filters.onlyPrivate}
+                onChange={(e) => setFilters(prev => ({ ...prev, onlyPrivate: e.target.checked }))}
+                className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+              />
+              Privés uniquement
+            </label>
+
+            {(filters.type !== 'all' || filters.category !== 'all' || filters.dateRange !== 'all' || filters.onlyPrivate || filters.search) && (
+              <button
+                onClick={() => setFilters({
+                  type: 'all',
+                  category: 'all',
+                  dateRange: 'all',
+                  onlyPrivate: false,
+                  search: ''
+                })}
+                className="flex items-center gap-1 px-2 py-1 text-sm text-gray-600 hover:text-gray-900"
+              >
+                <X className="w-4 h-4" />
+                Réinitialiser
+              </button>
+            )}
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {filteredFeedback.length === 0 ? (
+            <div className="col-span-2 text-center py-12 bg-gray-50 rounded-lg">
+              <MessageSquare className="w-12 h-12 text-gray-400 mx-auto mb-4" />
+              <p className="text-gray-500">Aucun feedback ne correspond à vos critères</p>
+            </div>
           ) : (
-            feedback.map((entry) => (
-              <div key={entry.id} className="border-b border-gray-100 last:border-0 pb-6 last:pb-0">
-                <div className="flex items-start gap-4">
-                  <img
-                    src={entry.from.avatar}
-                    alt={entry.from.name}
-                    className="w-10 h-10 rounded-full"
-                  />
-                  <div className="flex-1">
-                    <div className="flex items-start justify-between">
+            filteredFeedback.map((entry) => (
+              <div 
+                key={entry.id} 
+                className="bg-white rounded-xl border border-gray-200 hover:border-blue-200 transition-colors shadow-sm hover:shadow-md"
+              >
+                {/* En-tête de la carte */}
+                <div className="p-4 border-b border-gray-100">
+                  <div className="flex items-center justify-between mb-3">
+                    <div className="flex items-center gap-3">
+                      <img
+                        src={entry.from.avatar || 'https://cdn1.vc4a.com/media/2017/06/eyone-logo.png'}
+                        alt={entry.from.name}
+                        className="w-10 h-10 rounded-full object-cover border-2 border-white shadow-sm"
+                      />
                       <div>
-                        <h4 className="font-medium text-gray-900">
+                        <h4 className="font-medium text-gray-900 flex items-center gap-2">
                           {entry.from.name}
+                          {entry.private && (
+                            <span className="inline-flex items-center gap-1 text-xs bg-gray-100 text-gray-600 px-2 py-0.5 rounded-full">
+                              <EyeOff className="w-3 h-3" />
+                              Privé
+                            </span>
+                          )}
                         </h4>
-                        <p className="text-sm text-gray-600">
+                        <div className="flex items-center gap-2 text-sm text-gray-500">
+                          <Clock className="w-4 h-4" />
                           {entry.timestamp.toDate().toLocaleString()}
-                        </p>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <span className={`px-2 py-1 rounded-full text-xs ${
-                          entry.type === 'praise' ? 'bg-green-100 text-green-800' :
-                          entry.type === 'suggestion' ? 'bg-blue-100 text-blue-800' :
-                          'bg-yellow-100 text-yellow-800'
-                        }`}>
-                          {entry.type}
-                        </span>
-                        <span className={`px-2 py-1 rounded-full text-xs bg-gray-100 text-gray-800`}>
-                          {entry.category}
-                        </span>
+                        </div>
                       </div>
                     </div>
-
-                    <p className="text-gray-700 mt-2">{entry.content}</p>
-
-                    <div className="flex items-center gap-4 mt-4">
-                      <button
-                        onClick={() => handleReaction(entry.id, 'like')}
-                        className="flex items-center gap-1 text-gray-600 hover:text-blue-600"
-                      >
-                        <ThumbsUp className="w-4 h-4" />
-                        <span className="text-sm">
-                          {entry.reactions.filter(r => r.type === 'like').length} J'aime
-                        </span>
-                      </button>
-                      <button
-                        onClick={() => handleReaction(entry.id, 'helpful')}
-                        className="flex items-center gap-1 text-gray-600 hover:text-green-600"
-                      >
-                        <MessageSquare className="w-4 h-4" />
-                        <span className="text-sm">
-                          {entry.reactions.filter(r => r.type === 'helpful').length} Utile
-                        </span>
-                      </button>
-                      {!entry.private && (
-                        <button className="flex items-center gap-1 text-gray-600 hover:text-red-600">
-                          <Flag className="w-4 h-4" />
-                          <span className="text-sm">Signaler</span>
-                        </button>
-                      )}
+                    <div className="flex flex-col items-end gap-2">
+                      <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium ${
+                        entry.type === 'praise' ? 'bg-green-100 text-green-800' :
+                        entry.type === 'suggestion' ? 'bg-blue-100 text-blue-800' :
+                        'bg-yellow-100 text-yellow-800'
+                      }`}>
+                        <Tag className="w-3 h-3" />
+                        {entry.type}
+                      </span>
+                      <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-gray-100 text-gray-800 rounded-full text-xs">
+                        <User className="w-3 h-3" />
+                        {entry.category}
+                      </span>
                     </div>
+                  </div>
+                </div>
+
+                {/* Contenu */}
+                <div className="p-4">
+                  <p className="text-gray-700 mb-4 whitespace-pre-wrap">{entry.content}</p>
+
+                  {/* Actions */}
+                  <div className="flex items-center gap-4 pt-2 border-t border-gray-100">
+                    <button
+                      onClick={() => handleReaction(entry.id, 'like')}
+                      className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-colors ${
+                        entry.reactions.some(r => r.userId === currentUser?.uid && r.type === 'like')
+                          ? 'bg-blue-100 text-blue-700'
+                          : 'text-gray-600 hover:bg-gray-100'
+                      }`}
+                    >
+                      <ThumbsUp className="w-4 h-4" />
+                      <span className="text-sm font-medium">
+                        {entry.reactions.filter(r => r.type === 'like').length}
+                      </span>
+                    </button>
+                    <button
+                      onClick={() => handleReaction(entry.id, 'helpful')}
+                      className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-colors ${
+                        entry.reactions.some(r => r.userId === currentUser?.uid && r.type === 'helpful')
+                          ? 'bg-green-100 text-green-700'
+                          : 'text-gray-600 hover:bg-gray-100'
+                      }`}
+                    >
+                      <MessageSquare className="w-4 h-4" />
+                      <span className="text-sm font-medium">
+                        {entry.reactions.filter(r => r.type === 'helpful').length}
+                      </span>
+                    </button>
+                    {!entry.private && (
+                      <button 
+                        className="flex items-center gap-1.5 px-3 py-1.5 text-gray-600 hover:bg-gray-100 rounded-lg ml-auto"
+                        title="Signaler"
+                      >
+                        <Flag className="w-4 h-4" />
+                      </button>
+                    )}
                   </div>
                 </div>
               </div>

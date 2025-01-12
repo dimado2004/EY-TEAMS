@@ -27,6 +27,7 @@ import InviteTeam from './components/InviteTeam';
 import SecuritySettings from './components/settings/SecuritySettings';
 import UserSettings from './components/settings/UserSettings';
 import UserManagement from './components/settings/UserManagement';
+import NotificationsPage from './components/NotificationsPage';
 
 const App: React.FC = () => {
   const { currentUser, userProfile, loading } = useAuth();
@@ -135,7 +136,7 @@ const App: React.FC = () => {
             } />
             <Route path="/feedback" element={
               <ProtectedRoute>
-                <FeedbackSystem currentUser={userProfile} teamMembers={[]} feedback={[]} onSubmitFeedback={() => {}} />
+                <FeedbackSystem />
               </ProtectedRoute>
             } />
             <Route path="/wellness" element={
@@ -148,6 +149,13 @@ const App: React.FC = () => {
             <Route path="/calendar" element={
               <ProtectedRoute>
                 <Calendar />
+              </ProtectedRoute>
+            } />
+
+            {/* Route des notifications */}
+            <Route path="/notifications" element={
+              <ProtectedRoute>
+                <NotificationsPage />
               </ProtectedRoute>
             } />
 

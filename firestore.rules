@@ -53,6 +53,50 @@ service cloud.firestore {
       allow delete: if isSuperAdmin();
     }
 
+     // Rules for feedback collection
+    match /feedback/{feedbackId} {
+      allow read: if isAuthenticated() && (
+        resource.data.from.id == request.auth.uid ||
+        resource.data.to.id == request.auth.uid ||
+        (!resource.data.private && hasPermission('view_feedback')) ||
+        isAdmin()
+      );
+      allow create: if isAuthenticated() && (
+        request.resource.data.from.id == request.auth.uid ||
+        hasPermission('manage_feedback')
+      );
+      allow update: if isAuthenticated() && (
+        (resource.data.from.id == request.auth.uid && 
+         request.resource.data.diff(resource.data).affectedKeys()
+           .hasOnly(['reactions'])) ||
+        hasPermission('manage_feedback') ||
+        isAdmin()
+      );
+      allow delete: if isSuperAdmin();
+    }
+
+    // Rules for notifications collection
+    match /notifications/{notificationId} {
+      allow read: if isAuthenticated() && (
+        resource.data.userId == request.auth.uid ||
+        isAdmin()
+      );
+      allow create: if isAuthenticated() && (
+        request.resource.data.userId == request.auth.uid ||
+        hasPermission('send_notifications') ||
+        isAdmin()
+      );
+      allow update: if isAuthenticated() && (
+        resource.data.userId == request.auth.uid &&
+        request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['read', 'readAt'])
+      );
+      allow delete: if isAuthenticated() && (
+        resource.data.userId == request.auth.uid ||
+        isAdmin()
+      );
+    }
+
     // Règles pour la collection gamification
     match /gamification/{userId} {
       allow read: if isAuthenticated() && (
@@ -89,57 +133,16 @@ service cloud.firestore {
       allow delete: if isSuperAdmin();
     }
 
-    // Règles pour la collection notifications
-    match /notifications/{notificationId} {
-      allow read: if isAuthenticated() && (
-        resource.data.userId == request.auth.uid ||
-        isAdmin()
-      );
-      allow create: if isAuthenticated() && (
-        request.resource.data.userId == request.auth.uid ||
-        hasPermission('send_notifications') ||
-        isAdmin()
-      );
-      allow update: if isAuthenticated() && (
-        resource.data.userId == request.auth.uid &&
-        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read', 'readAt'])
-      );
-      allow delete: if isAuthenticated() && (
-        resource.data.userId == request.auth.uid ||
-        isAdmin()
-      );
-    }
-
-    // Règles pour la collection feedback
-    match /feedback/{feedbackId} {
-      allow read: if isAuthenticated() && (
-        resource.data.from.id == request.auth.uid ||
-        resource.data.to.id == request.auth.uid ||
-        (!resource.data.private && hasPermission('view_feedback')) ||
-        isAdmin()
-      );
-      allow create: if isAuthenticated() && (
-        request.resource.data.from.id == request.auth.uid ||
-        hasPermission('manage_feedback')
-      );
-      allow update: if isAuthenticated() && (
-        resource.data.from.id == request.auth.uid ||
-        hasPermission('manage_feedback') ||
-        isAdmin()
-      );
-      allow delete: if isSuperAdmin();
-    }
-
     // Règles pour la collection tasks
     match /tasks/{taskId} {
       allow read: if isAuthenticated();
       allow create: if isAuthenticated() && (
-        hasPermission('manage_tasks') ||
+        hasPermission('manage_tasks') || 
         isAdmin()
       );
       allow update: if isAuthenticated() && (
-        resource.data.assigneeId == request.auth.uid ||
-        hasPermission('manage_tasks') ||
+        hasPermission('manage_tasks') || 
+        request.auth.uid == resource.data.assigneeId ||
         isAdmin()
       );
       allow delete: if isSuperAdmin();
@@ -149,11 +152,11 @@ service cloud.firestore {
     match /products/{productId} {
       allow read: if isAuthenticated();
       allow create: if isAuthenticated() && (
-        hasPermission('manage_products') ||
+        hasPermission('manage_products') || 
         isAdmin()
       );
       allow update: if isAuthenticated() && (
-        hasPermission('manage_products') ||
+        hasPermission('manage_products') || 
         isAdmin()
       );
       allow delete: if isSuperAdmin();
@@ -163,11 +166,11 @@ service cloud.firestore {
     match /teamMembers/{memberId} {
       allow read: if isAuthenticated();
       allow create: if isAuthenticated() && (
-        hasPermission('manage_team') ||
+        hasPermission('manage_team') || 
         isAdmin()
       );
       allow update: if isAuthenticated() && (
-        hasPermission('manage_team') ||
+        hasPermission('manage_team') || 
         isAdmin()
       );
       allow delete: if isSuperAdmin();
