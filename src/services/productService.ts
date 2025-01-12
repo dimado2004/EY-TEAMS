@@ -14,13 +14,14 @@ import { db } from '../lib/firebase';
 import type { Product } from '../types/product';
 
 const COLLECTION_NAME = 'products';
+const DEFAULT_PRODUCT_IMAGE = 'https://cdn3d.iconscout.com/3d/premium/thumb/product-3d-icon-download-in-png-blend-fbx-gltf-file-formats--tag-packages-box-marketing-advertisement-pack-branding-icons-4863042.png';
 
 export const productService = {
   async createProduct(data: Omit<Product, 'id' | 'createdAt' | 'updatedAt'>) {
     try {
       const productData = {
         ...data,
-        imageUrl: data.imageUrl || 'https://images.unsplash.com/photo-1460925895917-afdab827c52f?w=800',
+        imageUrl: data.imageUrl || DEFAULT_PRODUCT_IMAGE,
         startDate: Timestamp.fromDate(data.startDate),
         endDate: data.endDate ? Timestamp.fromDate(data.endDate) : null,
         createdAt: Timestamp.now(),
@@ -77,7 +78,8 @@ export const productService = {
       const snapshot = await getDocs(q);
       return snapshot.docs.map(doc => ({
         id: doc.id,
-        ...doc.data()
+        ...doc.data(),
+        imageUrl: doc.data().imageUrl || DEFAULT_PRODUCT_IMAGE
       })) as Product[];
     } catch (error) {
       console.error('Error getting products:', error);
@@ -96,7 +98,8 @@ export const productService = {
       const snapshot = await getDocs(q);
       return snapshot.docs.map(doc => ({
         id: doc.id,
-        ...doc.data()
+        ...doc.data(),
+        imageUrl: doc.data().imageUrl || DEFAULT_PRODUCT_IMAGE
       })) as Product[];
     } catch (error) {
       console.error('Error searching products:', error);
