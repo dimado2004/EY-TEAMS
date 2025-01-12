@@ -20,7 +20,8 @@ import {
   Battery,
   LogOut,
   Package,
-  Shield
+  Shield,
+  BookOpen
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import NotificationCenter from './NotificationCenter';
@@ -56,6 +57,13 @@ const Sidebar: React.FC<{ activeTab: string; onTabChange: (tab: string) => void 
     { icon: MessageSquare, label: 'Feedback', value: 'feedback', path: '/feedback' },
     { icon: Heart, label: 'Bien-être', value: 'wellness', path: '/wellness' },
     { icon: Calendar, label: 'Calendar', value: 'calendar', path: '/calendar' },
+    { 
+      icon: BookOpen, 
+      label: 'Wiki Eyone', 
+      value: 'wiki', 
+      path: 'https://wiki.eyone.net',
+      external: true 
+    },
   ];
 
   const bottomMenuItems = [
@@ -64,9 +72,13 @@ const Sidebar: React.FC<{ activeTab: string; onTabChange: (tab: string) => void 
     { icon: Settings, label: 'Settings', value: 'settings', path: '/settings/user', allowedRoles: ['superadmin', 'admin', 'manager', 'team_lead', 'developer', 'viewer'] },
   ].filter(item => item.allowedRoles.includes(userProfile?.role || ''));
 
-  const handleNavigation = (path: string, value: string) => {
-    navigate(path);
-    onTabChange(value);
+  const handleNavigation = (path: string, value: string, external?: boolean) => {
+    if (external) {
+      window.open(path, '_blank');
+    } else {
+      navigate(path);
+      onTabChange(value);
+    }
   };
 
   const handleLogout = async () => {
@@ -160,16 +172,17 @@ const Sidebar: React.FC<{ activeTab: string; onTabChange: (tab: string) => void 
         </div>
 
         {/* Fonctionnalités additionnelles */}
-        {featureMenuItems.map(({ icon: Icon, label, value, path }) => (
+        {featureMenuItems.map(({ icon: Icon, label, value, path, external }) => (
           <button
             key={value}
-            onClick={() => handleNavigation(path, value)}
+            onClick={() => handleNavigation(path, value, external)}
             className={`flex items-center gap-3 w-full p-3 rounded-lg transition-colors ${
               location.pathname === path ? 'bg-eyone-orange' : 'hover:bg-white/10'
             }`}
           >
             <Icon className="w-5 h-5" />
             <span>{label}</span>
+            {external && <ChevronRight className="w-4 h-4 ml-auto" />}
           </button>
         ))}
       </nav>
