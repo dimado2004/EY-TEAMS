@@ -12,7 +12,13 @@ export default {
             light: '#F5F5F5'
           }
         }
-      }
+      },
+      animation: {
+        typing: 'typing 3s steps(40, end) infinite',
+        'bounce-delay': 'bounce 1s infinite',
+        'ping-slow': 'ping 3s cubic-bezier(0, 0, 0.2, 1) infinite',
+        'pulse-slow': 'pulse 4s cubic-bezier(0, 0, 0.2, 1) infinite',
+      },
     },
   },
   plugins: [],

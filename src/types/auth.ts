@@ -15,6 +15,14 @@ export interface UserProfile {
   phone?: string;
   bio?: string;
   skills?: string[];
+  points?: number;
+  level?: number;
+  badges?: any[];
+  streak?: {
+    current: number;
+    longest: number;
+    lastActive: string;
+  };
   socialLinks?: {
     github?: string;
     linkedin?: string;
@@ -31,7 +39,8 @@ export const ROLE_PERMISSIONS = {
     'manage_projects',
     'view_analytics',
     'manage_settings',
-    'manage_billing'
+    'manage_billing',
+    'manage_gamification'
   ],
   admin: [
     'manage_users',
@@ -40,31 +49,36 @@ export const ROLE_PERMISSIONS = {
     'manage_projects',
     'view_analytics',
     'manage_settings',
-    'manage_billing'
+    'manage_billing',
+    'manage_gamification'
   ],
   manager: [
     'manage_teams',
     'manage_projects',
     'view_analytics',
     'manage_resources',
-    'approve_timesheets'
+    'approve_timesheets',
+    'view_gamification'
   ],
   team_lead: [
     'manage_team_projects',
     'assign_tasks',
     'view_team_analytics',
-    'manage_team_resources'
+    'manage_team_resources',
+    'view_gamification'
   ],
   developer: [
     'view_projects',
     'manage_tasks',
     'submit_timesheets',
-    'view_personal_analytics'
+    'view_personal_analytics',
+    'view_gamification'
   ],
   viewer: [
     'view_projects',
     'view_analytics',
     'view_feedback',
-    'submit_feedback'
+    'submit_feedback',
+    'view_gamification'
   ]
 } as const;

@@ -37,6 +37,10 @@ service cloud.firestore {
     function isTeamMember(teamId) {
       return isAuthenticated() && getUserData().teamId == teamId;
     }
+    
+    function isViewer() {
+      return isAuthenticated() && getUserData().role == 'viewer';
+    }
 
     // Règles pour la collection users
     match /users/{userId} {
@@ -142,12 +146,13 @@ service cloud.firestore {
       allow delete: if isSuperAdmin();
     }
 
-    // Règles pour la collection gamification
+     // Règles pour la collection gamification
     match /gamification/{userId} {
       allow read: if isAuthenticated() && (
         isOwner(userId) ||
         hasPermission('view_gamification') ||
-        isAdmin()
+        isAdmin() ||
+        isViewer() 
       );
       allow create: if isAuthenticated() && isOwner(userId);
       allow update: if isAuthenticated() && (

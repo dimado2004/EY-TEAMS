@@ -40,5 +40,13 @@ service firebase.storage {
         request.resource.contentType.matches('application/.*|text/.*');
       allow delete: if isAdmin();
     }
+
+    match /attachments/{fileName} {
+      allow read: if isAuthenticated();
+      allow write: if isAuthenticated() &&
+        request.resource.size < 20 * 1024 * 1024 && // 20MB max
+        request.resource.contentType.matches('image/.*|application/.*|text/.*');
+      allow delete: if isAdmin();
+    }
   }
 }

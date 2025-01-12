@@ -55,7 +55,7 @@ const Sidebar: React.FC<{ activeTab: string; onTabChange: (tab: string) => void 
 
   const featureMenuItems = [
     // Gamification caché pour les viewers
-    ...(!isViewer ? [{ icon: Trophy, label: 'Gamification', value: 'gamification', path: '/gamification' }] : []),
+    { icon: Trophy, label: 'Gamification', value: 'gamification', path: '/gamification' },
     // Développement caché pour les viewers
     ...(!isViewer ? [{ icon: Brain, label: 'Développement', value: 'career', path: '/career' }] : []),
     ...(!isViewer ? [{ icon: MessageSquare, label: 'Feedback', value: 'feedback', path: '/feedback' }] : []),
