@@ -1,24 +1,12 @@
 import React, { useState, useEffect } from 'react';
-import { BarChart2, AlertTriangle, Clock, Users, Brain, TrendingUp, Filter, Calendar, Search } from 'lucide-react';
+import { BarChart2, AlertTriangle, Clock, Users, Brain, TrendingUp, Filter, Calendar, Search, X } from 'lucide-react';
 import type { TeamMember, Task } from '../types';
 import { teamService } from '../services/teamService';
 import { taskService } from '../services/taskService';
 import LoadingState from './LoadingState';
 import ErrorState from './ErrorState';
 
-interface WorkloadManagerProps {
-  members: TeamMember[];
-}
-
-interface WorkloadMetrics {
-  totalTasks: number;
-  overdueTasks: number;
-  upcomingDeadlines: number;
-  averageCompletion: number;
-  workloadScore: number;
-}
-
-const WorkloadManager: React.FC<WorkloadManagerProps> = () => {
+const WorkloadManager: React.FC = () => {
   const [members, setMembers] = useState<TeamMember[]>([]);
   const [tasks, setTasks] = useState<Task[]>([]);
   const [loading, setLoading] = useState(true);
@@ -112,8 +100,8 @@ const WorkloadManager: React.FC<WorkloadManagerProps> = () => {
     }
   };
 
-  const calculateWorkloadMetrics = (member: TeamMember): WorkloadMetrics => {
-    const memberTasks = tasks.filter(task => task.assigneeId === member.id);
+  const calculateWorkloadMetrics = (member: TeamMember) => {
+    const memberTasks = tasks.filter(task => task.assignees.some(a => a.id === member.id));
     const now = new Date();
     
     // Filtrer les tâches selon les critères
@@ -302,125 +290,325 @@ const WorkloadManager: React.FC<WorkloadManagerProps> = () => {
         })}
       </div>
 
-      {/* Détails de la charge de travail */}
+      {/* Modale d'analyse de la charge de travail */}
       {selectedMember && (
-        <div className="bg-white rounded-lg shadow-md p-6">
-          <div className="flex justify-between items-start mb-6">
-            <div>
-              <h2 className="text-xl font-bold text-gray-900">
-                Analyse de la charge de travail - {selectedMember.name}
-              </h2>
-              <p className="text-gray-600 mt-1">
-                Vue détaillée de la répartition des tâches et de la performance
-              </p>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div className="bg-gray-50 rounded-lg p-4">
-              <div className="flex items-center gap-2 mb-3">
-                <Clock className="w-5 h-5 text-blue-600" />
-                <h3 className="font-medium text-gray-900">Tâches en cours</h3>
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+          <div className="bg-white rounded-lg w-full max-w-4xl max-h-[90vh] overflow-y-auto">
+            <div className="sticky top-0 bg-white border-b border-gray-200 p-6 flex justify-between items-center">
+              <div className="flex items-center gap-4">
+                <img
+                  src={selectedMember.avatar}
+                  alt={selectedMember.name}
+                  className="w-12 h-12 rounded-full"
+                />
+                <div>
+                  <h2 className="text-xl font-bold text-gray-900">
+                    {selectedMember.name}
+                  </h2>
+                  <p className="text-gray-600">
+                    {selectedMember.role} • Niveau {selectedMember.level}
+                  </p>
+                </div>
               </div>
-              <div className="space-y-2">
-                {tasks
-                  .filter(task => 
-                    task.assigneeId === selectedMember.id && 
-                    task.status === 'in-progress'
-                  )
-                  .map(task => (
-                    <div key={task.id} className="bg-white p-3 rounded shadow-sm">
-                      <div className="flex justify-between items-start">
-                        <div>
-                          <h4 className="font-medium text-gray-900">{task.title}</h4>
-                          <p className="text-sm text-gray-600">{task.description}</p>
-                        </div>
-                        <span className={`px-2 py-1 rounded-full text-xs ${
-                          task.priority === 'high' ? 'bg-red-100 text-red-800' :
-                          task.priority === 'medium' ? 'bg-yellow-100 text-yellow-800' :
-                          'bg-green-100 text-green-800'
-                        }`}>
-                          {task.priority}
-                        </span>
-                      </div>
-                      <div className="mt-2 text-xs text-gray-500">
-                        Échéance: {task.dueDate.toDate().toLocaleDateString()}
+              <button
+                onClick={() => setSelectedMember(null)}
+                className="text-gray-500 hover:text-gray-700"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="p-6">
+              {/* Métriques globales */}
+              {(() => {
+                const metrics = calculateWorkloadMetrics(selectedMember);
+                const workloadStatus = getWorkloadStatus(metrics.workloadScore);
+                
+                return (
+                  <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+                    <div className="bg-gray-50 rounded-lg p-4">
+                      <div className="text-sm text-gray-600">Charge actuelle</div>
+                      <div className="text-2xl font-bold mt-1">{metrics.workloadScore}%</div>
+                      <div className={`text-sm font-medium ${workloadStatus.color}`}>
+                        {workloadStatus.label}
                       </div>
                     </div>
-                  ))}
-              </div>
-            </div>
 
-            <div className="bg-gray-50 rounded-lg p-4">
-              <div className="flex items-center gap-2 mb-3">
-                <Brain className="w-5 h-5 text-purple-600" />
-                <h3 className="font-medium text-gray-900">Capacité cognitive</h3>
-              </div>
-              <div className="space-y-4">
-                <div>
-                  <div className="flex justify-between text-sm mb-1">
-                    <span className="text-gray-600">Focus</span>
-                    <span className="font-medium">85%</span>
-                  </div>
-                  <div className="w-full bg-gray-200 rounded-full h-2">
-                    <div className="w-[85%] h-2 bg-purple-500 rounded-full" />
-                  </div>
-                </div>
-                <div>
-                  <div className="flex justify-between text-sm mb-1">
-                    <span className="text-gray-600">Complexité</span>
-                    <span className="font-medium">70%</span>
-                  </div>
-                  <div className="w-full bg-gray-200 rounded-full h-2">
-                    <div className="w-[70%] h-2 bg-purple-500 rounded-full" />
-                  </div>
-                </div>
-                <div>
-                  <div className="flex justify-between text-sm mb-1">
-                    <span className="text-gray-600">Multitâche</span>
-                    <span className="font-medium">60%</span>
-                  </div>
-                  <div className="w-full bg-gray-200 rounded-full h-2">
-                    <div className="w-[60%] h-2 bg-purple-500 rounded-full" />
-                  </div>
-                </div>
-              </div>
-            </div>
+                    <div className="bg-gray-50 rounded-lg p-4">
+                      <div className="text-sm text-gray-600">Tâches totales</div>
+                      <div className="text-2xl font-bold mt-1">{metrics.totalTasks}</div>
+                      <div className="text-sm text-gray-500">
+                        {metrics.overdueTasks} en retard
+                      </div>
+                    </div>
 
-            <div className="bg-gray-50 rounded-lg p-4">
-              <div className="flex items-center gap-2 mb-3">
-                <TrendingUp className="w-5 h-5 text-green-600" />
-                <h3 className="font-medium text-gray-900">Tendances</h3>
-              </div>
-              <div className="space-y-4">
-                <div className="flex items-center justify-between">
-                  <span className="text-sm text-gray-600">Taux de complétion</span>
-                  <span className="text-sm font-medium text-green-600">+12%</span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-sm text-gray-600">Efficacité</span>
-                  <span className="text-sm font-medium text-green-600">+8%</span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-sm text-gray-600">Qualité</span>
-                  <span className="text-sm font-medium text-green-600">+15%</span>
-                </div>
-              </div>
-            </div>
-          </div>
+                    <div className="bg-gray-50 rounded-lg p-4">
+                      <div className="text-sm text-gray-600">Taux de complétion</div>
+                      <div className="text-2xl font-bold mt-1">
+                        {metrics.averageCompletion.toFixed(0)}%
+                      </div>
+                      <div className="text-sm text-green-600">
+                        +{(metrics.averageCompletion - 75).toFixed(0)}% vs moyenne
+                      </div>
+                    </div>
 
-          {/* Recommandations */}
-          <div className="mt-6 p-4 border border-yellow-200 bg-yellow-50 rounded-lg">
-            <div className="flex items-start gap-3">
-              <AlertTriangle className="w-5 h-5 text-yellow-600 flex-shrink-0 mt-0.5" />
-              <div>
-                <h4 className="font-medium text-gray-900">Recommandations</h4>
-                <ul className="mt-2 space-y-1 text-sm text-gray-600">
-                  <li>• Envisager de redistribuer 2 tâches pour optimiser la charge</li>
-                  <li>• Planifier une pause après la complétion du projet actuel</li>
-                  <li>• Prévoir une session de mentorat pour partager l'expertise</li>
-                </ul>
+                    <div className="bg-gray-50 rounded-lg p-4">
+                      <div className="text-sm text-gray-600">Points XP</div>
+                      <div className="text-2xl font-bold mt-1">{selectedMember.points}</div>
+                      <div className="text-sm text-gray-500">
+                        {tasks
+                          .filter(t => t.assignees.some(a => a.id === selectedMember.id))
+                          .reduce((acc, t) => acc + t.xpReward, 0)} à gagner
+                      </div>
+                    </div>
+                  </div>
+                );
+              })()}
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                {/* Tâches en cours */}
+                <div className="bg-gray-50 rounded-lg p-4">
+                  <div className="flex items-center gap-2 mb-3">
+                    <Clock className="w-5 h-5 text-blue-600" />
+                    <h3 className="font-medium text-gray-900">Tâches en cours</h3>
+                  </div>
+                  <div className="space-y-2 max-h-[400px] overflow-y-auto">
+                    {tasks
+                      .filter(task => 
+                        task.assignees.some(a => a.id === selectedMember.id) && 
+                        task.status === 'in-progress'
+                      )
+                      .map(task => (
+                        <div key={task.id} className="bg-white p-3 rounded shadow-sm">
+                          <div className="flex justify-between items-start">
+                            <div>
+                              <h4 className="font-medium text-gray-900">{task.title}</h4>
+                              <p className="text-sm text-gray-600 line-clamp-2">{task.description}</p>
+                              <div className="flex items-center gap-4 mt-2 text-xs text-gray-500">
+                                <span>
+                                  {task.estimatedHours}h estimées
+                                </span>
+                                <span>
+                                  {task.progress}% complété
+                                </span>
+                              </div>
+                            </div>
+                            <div className="flex flex-col items-end gap-2">
+                              <span className={`px-2 py-1 rounded-full text-xs ${
+                                task.priority === 'high' ? 'bg-red-100 text-red-800' :
+                                task.priority === 'medium' ? 'bg-yellow-100 text-yellow-800' :
+                                'bg-green-100 text-green-800'
+                              }`}>
+                                {task.priority}
+                              </span>
+                              <span className="text-xs text-gray-500">
+                                {new Date(task.dueDate.toDate()).toLocaleDateString()}
+                              </span>
+                            </div>
+                          </div>
+                          {task.progress > 0 && (
+                            <div className="mt-2">
+                              <div className="w-full bg-gray-200 rounded-full h-1.5">
+                                <div
+                                  className="h-1.5 rounded-full bg-blue-600"
+                                  style={{ width: `${task.progress}%` }}
+                                />
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      ))}
+                  </div>
+                </div>
+
+                {/* Capacité et performance */}
+                <div className="bg-gray-50 rounded-lg p-4">
+                  <div className="flex items-center gap-2 mb-3">
+                    <Brain className="w-5 h-5 text-purple-600" />
+                    <h3 className="font-medium text-gray-900">Capacité et performance</h3>
+                  </div>
+                  <div className="space-y-4">
+                    {/* Taux de complétion */}
+                    {(() => {
+                      const completedTasks = tasks.filter(t => 
+                        t.assignees.some(a => a.id === selectedMember.id) && 
+                        t.status === 'done'
+                      ).length;
+                      const totalTasks = tasks.filter(t => 
+                        t.assignees.some(a => a.id === selectedMember.id)
+                      ).length;
+                      const completionRate = totalTasks ? (completedTasks / totalTasks) * 100 : 0;
+                      
+                      return (
+                        <div>
+                          <div className="flex justify-between text-sm mb-1">
+                            <span className="text-gray-600">Taux de complétion</span>
+                            <span className="font-medium">{completionRate.toFixed(0)}%</span>
+                          </div>
+                          <div className="w-full bg-gray-200 rounded-full h-2">
+                            <div 
+                              className="h-2 bg-purple-500 rounded-full" 
+                              style={{ width: `${completionRate}%` }}
+                            />
+                          </div>
+                        </div>
+                      );
+                    })()}
+
+                    {/* Respect des délais */}
+                    {(() => {
+                      const onTimeTasks = tasks.filter(t => 
+                        t.assignees.some(a => a.id === selectedMember.id) && 
+                        t.status === 'done' &&
+                        new Date(t.dueDate.toDate()) >= new Date()
+                      ).length;
+                      const completedTasks = tasks.filter(t => 
+                        t.assignees.some(a => a.id === selectedMember.id) && 
+                        t.status === 'done'
+                      ).length;
+                      const onTimeRate = completedTasks ? (onTimeTasks / completedTasks) * 100 : 0;
+                      
+                      return (
+                        <div>
+                          <div className="flex justify-between text-sm mb-1">
+                            <span className="text-gray-600">Respect des délais</span>
+                            <span className="font-medium">{onTimeRate.toFixed(0)}%</span>
+                          </div>
+                          <div className="w-full bg-gray-200 rounded-full h-2">
+                            <div 
+                              className="h-2 bg-purple-500 rounded-full" 
+                              style={{ width: `${onTimeRate}%` }}
+                            />
+                          </div>
+                        </div>
+                      );
+                    })()}
+
+                    {/* Complexité moyenne */}
+                    {(() => {
+                      const highPriorityTasks = tasks.filter(t => 
+                        t.assignees.some(a => a.id === selectedMember.id) && 
+                        t.priority === 'high'
+                      ).length;
+                      const totalTasks = tasks.filter(t => 
+                        t.assignees.some(a => a.id === selectedMember.id)
+                      ).length;
+                      const complexityRate = totalTasks ? (highPriorityTasks / totalTasks) * 100 : 0;
+                      
+                      return (
+                        <div>
+                          <div className="flex justify-between text-sm mb-1">
+                            <span className="text-gray-600">Complexité moyenne</span>
+                            <span className="font-medium">{complexityRate.toFixed(0)}%</span>
+                          </div>
+                          <div className="w-full bg-gray-200 rounded-full h-2">
+                            <div 
+                              className="h-2 bg-purple-500 rounded-full" 
+                              style={{ width: `${complexityRate}%` }}
+                            />
+                          </div>
+                        </div>
+                      );
+                    })()}
+                  </div>
+
+                  {/* Compétences */}
+                  <div className="mt-6">
+                    <h4 className="text-sm font-medium text-gray-900 mb-3">Compétences</h4>
+                    <div className="flex flex-wrap gap-2">
+                      {selectedMember.skills.map((skill, index) => (
+                        <span
+                          key={index}
+                          className="px-3 py-1 bg-purple-100 text-purple-800 rounded-full text-xs"
+                        >
+                          {skill}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Tendances et prévisions */}
+                <div className="bg-gray-50 rounded-lg p-4">
+                  <div className="flex items-center gap-2 mb-3">
+                    <TrendingUp className="w-5 h-5 text-green-600" />
+                    <h3 className="font-medium text-gray-900">Tendances et prévisions</h3>
+                  </div>
+                  <div className="space-y-4">
+                    {/* Tâches à venir */}
+                    <div>
+                      <h4 className="text-sm font-medium text-gray-900 mb-2">Tâches à venir</h4>
+                      <div className="space-y-2">
+                        {tasks
+                          .filter(task => 
+                            task.assignees.some(a => a.id === selectedMember.id) && 
+                            task.status === 'todo'
+                          )
+                          .slice(0, 3)
+                          .map(task => (
+                            <div key={task.id} className="flex items-center justify-between text-sm">
+                              <span className="text-gray-600">{task.title}</span>
+                              <span className="text-gray-500">
+                                {new Date(task.startDate.toDate()).toLocaleDateString()}
+                              </span>
+                            </div>
+                          ))
+                        }
+                      </div>
+                    </div>
+
+                    {/* Badges récents */}
+                    <div>
+                      <h4 className="text-sm font-medium text-gray-900 mb-2">Badges récents</h4>
+                      <div className="flex flex-wrap gap-2">
+                        {selectedMember.badges.slice(0, 3).map((badge, index) => (
+                          <span
+                            key={index}
+                            className="px-3 py-1 bg-yellow-100 text-yellow-800 rounded-full text-xs"
+                          >
+                            {badge}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                </div>
               </div>
+
+              {/* Recommandations */}
+              {(() => {
+                const metrics = calculateWorkloadMetrics(selectedMember);
+                const recommendations = [];
+
+                if (metrics.workloadScore >= 80) {
+                  recommendations.push("Redistribuer certaines tâches pour réduire la charge");
+                }
+                if (metrics.overdueTasks > 0) {
+                  recommendations.push(`Revoir les priorités des ${metrics.overdueTasks} tâches en retard`);
+                }
+                if (metrics.upcomingDeadlines >= 3) {
+                  recommendations.push("Planifier une session de planification pour les échéances à venir");
+                }
+                if (metrics.averageCompletion < 70) {
+                  recommendations.push("Identifier les blocages potentiels affectant le taux de complétion");
+                }
+
+                return recommendations.length > 0 ? (
+                  <div className="mt-6 p-4 border border-yellow-200 bg-yellow-50 rounded-lg">
+                    <div className="flex items-start gap-3">
+                      <AlertTriangle className="w-5 h-5 text-yellow-600 flex-shrink-0 mt-0.5" />
+                      <div>
+                        <h4 className="font-medium text-gray-900">Recommandations</h4>
+                        <ul className="mt-2 space-y-1 text-sm text-gray-600">
+                          {recommendations.map((rec, index) => (
+                            <li key={index}>• {rec}</li>
+                          ))}
+                        </ul>
+                      </div>
+                    </div>
+                  </div>
+                ) : null;
+              })()}
             </div>
           </div>
         </div>

@@ -37,12 +37,14 @@ const Sidebar: React.FC<{ activeTab: string; onTabChange: (tab: string) => void 
   const navigate = useNavigate();
   const location = useLocation();
 
+  const isViewer = userProfile?.role === 'viewer';
+
   const mainMenuItems = [
     { icon: Home, label: 'Dashboard', value: 'dashboard', path: '/' },
     { icon: Package, label: 'Produits', value: 'products', path: '/products' },
     { icon: Users, label: 'Team', value: 'team', path: '/team' },
     { icon: CheckSquare, label: 'Tasks', value: 'tasks', path: '/tasks' },
-    { icon: Briefcase, label: 'Charge de travail', value: 'workload', path: '/workload' },
+    ...(!isViewer ? [{ icon: Briefcase, label: 'Charge de travail', value: 'workload', path: '/workload' }] : []),
   ];
 
   const analyticsMenuItems = [
@@ -52,11 +54,13 @@ const Sidebar: React.FC<{ activeTab: string; onTabChange: (tab: string) => void 
   ];
 
   const featureMenuItems = [
-    { icon: Trophy, label: 'Gamification', value: 'gamification', path: '/gamification' },
-    { icon: Brain, label: 'Développement', value: 'career', path: '/career' },
-    { icon: MessageSquare, label: 'Feedback', value: 'feedback', path: '/feedback' },
+    // Gamification caché pour les viewers
+    ...(!isViewer ? [{ icon: Trophy, label: 'Gamification', value: 'gamification', path: '/gamification' }] : []),
+    // Développement caché pour les viewers
+    ...(!isViewer ? [{ icon: Brain, label: 'Développement', value: 'career', path: '/career' }] : []),
+    ...(!isViewer ? [{ icon: MessageSquare, label: 'Feedback', value: 'feedback', path: '/feedback' }] : []),
     { icon: Heart, label: 'Bien-être', value: 'wellness', path: '/wellness' },
-    { icon: Calendar, label: 'Calendar', value: 'calendar', path: '/calendar' },
+    ...(!isViewer ? [{ icon: Calendar, label: 'Calendar', value: 'calendar', path: '/calendar' }] : []),
     { 
       icon: BookOpen, 
       label: 'Wiki Eyone', 
@@ -136,40 +140,42 @@ const Sidebar: React.FC<{ activeTab: string; onTabChange: (tab: string) => void 
           </button>
         ))}
 
-        {/* Section Analytics avec sous-menu */}
-        <div className="py-2">
-          <button
-            onClick={() => setShowAnalytics(!showAnalytics)}
-            className="flex items-center justify-between w-full p-3 hover:bg-white/10 rounded-lg transition-colors"
-          >
-            <div className="flex items-center gap-3">
-              <BarChart2 className="w-5 h-5" />
-              <span>Analytics</span>
-            </div>
-            {showAnalytics ? (
-              <ChevronDown className="w-4 h-4" />
-            ) : (
-              <ChevronRight className="w-4 h-4" />
+        {/* Section Analytics avec sous-menu - Caché pour les viewers */}
+        {!isViewer && (
+          <div className="py-2">
+            <button
+              onClick={() => setShowAnalytics(!showAnalytics)}
+              className="flex items-center justify-between w-full p-3 hover:bg-white/10 rounded-lg transition-colors"
+            >
+              <div className="flex items-center gap-3">
+                <BarChart2 className="w-5 h-5" />
+                <span>Analytics</span>
+              </div>
+              {showAnalytics ? (
+                <ChevronDown className="w-4 h-4" />
+              ) : (
+                <ChevronRight className="w-4 h-4" />
+              )}
+            </button>
+            
+            {showAnalytics && (
+              <div className="ml-4 mt-2 space-y-1">
+                {analyticsMenuItems.map(({ icon: Icon, label, value, path }) => (
+                  <button
+                    key={value}
+                    onClick={() => handleNavigation(path, value)}
+                    className={`flex items-center gap-3 w-full p-2 rounded-lg transition-colors ${
+                      location.pathname === path ? 'bg-eyone-orange' : 'hover:bg-white/10'
+                    }`}
+                  >
+                    <Icon className="w-4 h-4" />
+                    <span className="text-sm">{label}</span>
+                  </button>
+                ))}
+              </div>
             )}
-          </button>
-          
-          {showAnalytics && (
-            <div className="ml-4 mt-2 space-y-1">
-              {analyticsMenuItems.map(({ icon: Icon, label, value, path }) => (
-                <button
-                  key={value}
-                  onClick={() => handleNavigation(path, value)}
-                  className={`flex items-center gap-3 w-full p-2 rounded-lg transition-colors ${
-                    location.pathname === path ? 'bg-eyone-orange' : 'hover:bg-white/10'
-                  }`}
-                >
-                  <Icon className="w-4 h-4" />
-                  <span className="text-sm">{label}</span>
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
+          </div>
+        )}
 
         {/* Fonctionnalités additionnelles */}
         {featureMenuItems.map(({ icon: Icon, label, value, path, external }) => (

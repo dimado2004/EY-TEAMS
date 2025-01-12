@@ -63,6 +63,8 @@ export const ROLE_PERMISSIONS = {
   ],
   viewer: [
     'view_projects',
-    'view_analytics'
+    'view_analytics',
+    'view_feedback',
+    'submit_feedback'
   ]
 } as const;
