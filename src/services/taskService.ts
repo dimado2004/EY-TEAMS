@@ -41,6 +41,7 @@ export const taskService = {
         updatedAt: Timestamp.now()
       };
 
+      // Convertir les dates si elles sont présentes
       if (data.startDate) {
         updateData.startDate = Timestamp.fromDate(new Date(data.startDate));
       }

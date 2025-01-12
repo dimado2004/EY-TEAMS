@@ -1,5 +1,5 @@
 import React from 'react';
-import { X, Tag, Calendar, Package, Clock } from 'lucide-react';
+import { X, Tag, Calendar, Package, Clock, DollarSign } from 'lucide-react';
 import type { Product } from '../../types/product';
 
 interface ViewProductModalProps {
@@ -9,11 +9,11 @@ interface ViewProductModalProps {
 
 const ViewProductModal: React.FC<ViewProductModalProps> = ({ product, onClose }) => {
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4">
       <div className="bg-white rounded-lg w-full max-w-2xl">
         <div className="flex justify-between items-center p-6 border-b border-gray-200">
           <h2 className="text-xl font-semibold text-gray-900">Détails du produit</h2>
-          <button
+          <button 
             onClick={onClose}
             className="text-gray-500 hover:text-gray-700"
           >
@@ -40,10 +40,10 @@ const ViewProductModal: React.FC<ViewProductModalProps> = ({ product, onClose })
 
             <div className="grid grid-cols-2 gap-6">
               <div className="flex items-center gap-3">
-                <Tag className="w-5 h-5 text-gray-400" />
+                <DollarSign className="w-5 h-5 text-gray-400" />
                 <div>
-                  <div className="text-sm text-gray-500">Prix</div>
-                  <div className="font-medium">${product.price}</div>
+                  <div className="text-sm text-gray-500">Budget alloué</div>
+                  <div className="font-medium">{product.metadata?.budget?.allocated?.toLocaleString() || 0}€</div>
                 </div>
               </div>
 
@@ -84,6 +84,51 @@ const ViewProductModal: React.FC<ViewProductModalProps> = ({ product, onClose })
                 <div className="inline-block px-3 py-1 bg-gray-100 text-gray-800 rounded-full">
                   {product.category}
                 </div>
+              </div>
+            )}
+
+            {/* Informations supplémentaires */}
+            {product.metadata && (
+              <div className="space-y-4 border-t border-gray-200 pt-4">
+                {product.metadata.client && (
+                  <div>
+                    <div className="text-sm text-gray-500 mb-1">Client</div>
+                    <div className="font-medium">{product.metadata.client}</div>
+                  </div>
+                )}
+
+                {product.metadata.technologies && product.metadata.technologies.length > 0 && (
+                  <div>
+                    <div className="text-sm text-gray-500 mb-2">Technologies</div>
+                    <div className="flex flex-wrap gap-2">
+                      {product.metadata.technologies.map((tech, index) => (
+                        <span key={index} className="px-3 py-1 bg-blue-100 text-blue-800 rounded-full text-sm">
+                          {tech}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {product.metadata.teamSize && (
+                  <div>
+                    <div className="text-sm text-gray-500 mb-1">Taille de l'équipe</div>
+                    <div className="font-medium">{product.metadata.teamSize} membres</div>
+                  </div>
+                )}
+
+                {product.metadata.tags && product.metadata.tags.length > 0 && (
+                  <div>
+                    <div className="text-sm text-gray-500 mb-2">Tags</div>
+                    <div className="flex flex-wrap gap-2">
+                      {product.metadata.tags.map((tag, index) => (
+                        <span key={index} className="px-3 py-1 bg-gray-100 text-gray-800 rounded-full text-sm">
+                          {tag}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
             )}
 

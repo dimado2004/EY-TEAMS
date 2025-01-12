@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Package, Plus, Search, Tag, Clock, Eye, Edit2, Trash2, Filter, X, ChevronDown, ChevronUp } from 'lucide-react';
+import { Package, Plus, Search, Tag, Clock, Eye, Edit2, Trash2, Filter, X, ChevronDown, ChevronUp, DollarSign } from 'lucide-react';
 import { productService } from '../services/productService';
 import type { Product } from '../types/product';
 import { useAuth } from '../contexts/AuthContext';
@@ -8,7 +8,7 @@ import ViewProductModal from './modals/ViewProductModal';
 import EditProductModal from './modals/EditProductModal';
 import LoadingState from './LoadingState';
 import ErrorState from './ErrorState';
-import { PRODUCT_STATUS_COLORS, PRODUCT_STATUS_LABELS, PRIORITY_LABELS, COMPLEXITY_LABELS } from '../types/product';
+import { PRODUCT_STATUS_COLORS, PRODUCT_STATUS_LABELS } from '../types/product';
 
 const Products: React.FC = () => {
   const { userProfile } = useAuth();
@@ -382,149 +382,33 @@ const Products: React.FC = () => {
                   Priorité
                 </label>
                 <div className="space-y-2">
-                  {Object.entries(PRIORITY_LABELS).map(([value, label]) => (
-                    <label key={value} className="flex items-center gap-2">
-                      <input
-                        type="checkbox"
-                        checked={filters.priority.includes(value as 'low' | 'medium' | 'high')}
-                        onChange={() => toggleFilter('priority', value)}
-                        className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
-                      />
-                      <span className="text-sm text-gray-700">{label}</span>
-                    </label>
-                  ))}
-                </div>
-              </div>
-
-              {/* Complexité */}
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Complexité
-                </label>
-                <div className="space-y-2">
-                  {Object.entries(COMPLEXITY_LABELS).map(([value, label]) => (
-                    <label key={value} className="flex items-center gap-2">
-                      <input
-                        type="checkbox"
-                        checked={filters.complexity.includes(value as 'low' | 'medium' | 'high')}
-                        onChange={() => toggleFilter('complexity', value)}
-                        className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
-                      />
-                      <span className="text-sm text-gray-700">{label}</span>
-                    </label>
-                  ))}
-                </div>
-              </div>
-
-              {/* Catégories */}
-              {uniqueCategories.length > 0 && (
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Catégories
+                  <label className="flex items-center gap-2">
+                    <input
+                      type="checkbox"
+                      checked={filters.priority.includes('high')}
+                      onChange={() => toggleFilter('priority', 'high')}
+                      className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                    />
+                    <span className="text-sm text-gray-700">Haute</span>
                   </label>
-                  <div className="space-y-2">
-                    {uniqueCategories.map((category) => (
-                      <label key={category} className="flex items-center gap-2">
-                        <input
-                          type="checkbox"
-                          checked={filters.category.includes(category)}
-                          onChange={() => toggleFilter('category', category)}
-                          className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
-                        />
-                        <span className="text-sm text-gray-700">{category}</span>
-                      </label>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {/* Clients */}
-              {uniqueClients.length > 0 && (
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Clients
+                  <label className="flex items-center gap-2">
+                    <input
+                      type="checkbox"
+                      checked={filters.priority.includes('medium')}
+                      onChange={() => toggleFilter('priority', 'medium')}
+                      className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                    />
+                    <span className="text-sm text-gray-700">Moyenne</span>
                   </label>
-                  <div className="space-y-2">
-                    {uniqueClients.map((client) => (
-                      <label key={client} className="flex items-center gap-2">
-                        <input
-                          type="checkbox"
-                          checked={filters.client.includes(client)}
-                          onChange={() => toggleFilter('client', client)}
-                          className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
-                        />
-                        <span className="text-sm text-gray-700">{client}</span>
-                      </label>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {/* Période */}
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Période
-                </label>
-                <div className="space-y-2">
-                  <div>
-                    <label className="block text-xs text-gray-600 mb-1">Date de début</label>
+                  <label className="flex items-center gap-2">
                     <input
-                      type="date"
-                      value={filters.dateRange.start}
-                      onChange={(e) => setFilters(prev => ({
-                        ...prev,
-                        dateRange: { ...prev.dateRange, start: e.target.value }
-                      }))}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                      type="checkbox"
+                      checked={filters.priority.includes('low')}
+                      onChange={() => toggleFilter('priority', 'low')}
+                      className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
                     />
-                  </div>
-                  <div>
-                    <label className="block text-xs text-gray-600 mb-1">Date de fin</label>
-                    <input
-                      type="date"
-                      value={filters.dateRange.end}
-                      onChange={(e) => setFilters(prev => ({
-                        ...prev,
-                        dateRange: { ...prev.dateRange, end: e.target.value }
-                      }))}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                    />
-                  </div>
-                </div>
-              </div>
-
-              {/* Taille d'équipe */}
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Taille d'équipe
-                </label>
-                <div className="grid grid-cols-2 gap-2">
-                  <div>
-                    <label className="block text-xs text-gray-600 mb-1">Min</label>
-                    <input
-                      type="number"
-                      min="1"
-                      value={filters.teamSize.min}
-                      onChange={(e) => setFilters(prev => ({
-                        ...prev,
-                        teamSize: { ...prev.teamSize, min: e.target.value }
-                      }))}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs text-gray-600 mb-1">Max</label>
-                    <input
-                      type="number"
-                      min="1"
-                      value={filters.teamSize.max}
-                      onChange={(e) => setFilters(prev => ({
-                        ...prev,
-                        teamSize: { ...prev.teamSize, max: e.target.value }
-                      }))}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                    />
-                  </div>
+                    <span className="text-sm text-gray-700">Basse</span>
+                  </label>
                 </div>
               </div>
 
@@ -556,6 +440,39 @@ const Products: React.FC = () => {
                       onChange={(e) => setFilters(prev => ({
                         ...prev,
                         budget: { ...prev.budget, max: e.target.value }
+                      }))}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Dates */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Période
+                </label>
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="block text-xs text-gray-600 mb-1">Début</label>
+                    <input
+                      type="date"
+                      value={filters.dateRange.start}
+                      onChange={(e) => setFilters(prev => ({
+                        ...prev,
+                        dateRange: { ...prev.dateRange, start: e.target.value }
+                      }))}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs text-gray-600 mb-1">Fin</label>
+                    <input
+                      type="date"
+                      value={filters.dateRange.end}
+                      onChange={(e) => setFilters(prev => ({
+                        ...prev,
+                        dateRange: { ...prev.dateRange, end: e.target.value }
                       }))}
                       className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                     />
@@ -638,8 +555,10 @@ const Products: React.FC = () => {
                         
                         <div className="flex items-center gap-4 mt-3">
                           <div className="flex items-center gap-2">
-                            <Tag className="w-4 h-4 text-gray-400" />
-                            <span className="text-sm font-medium">{product.price}€</span>
+                            <DollarSign className="w-4 h-4 text-gray-400" />
+                            <span className="text-sm font-medium">
+                              {product.metadata?.budget?.allocated?.toLocaleString() || 0}€
+                            </span>
                           </div>
                           <div className="flex items-center gap-2">
                             <Clock className="w-4 h-4 text-gray-400" />
