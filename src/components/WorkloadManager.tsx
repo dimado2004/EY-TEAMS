@@ -1,76 +1,39 @@
 import React, { useState, useEffect } from 'react';
-import { BarChart2, AlertTriangle, Clock, Users, Brain, TrendingUp, Filter, Calendar, Search, X } from 'lucide-react';
+import { 
+  BarChart2, AlertTriangle, Clock, Users, Brain, TrendingUp, Filter, Calendar, Search, X, 
+  Battery, Target, Star, Award, ChevronRight, ArrowUp, ArrowDown, Minus, Package, Info
+} from 'lucide-react';
 import type { TeamMember, Task } from '../types';
 import { teamService } from '../services/teamService';
 import { taskService } from '../services/taskService';
+import { productService } from '../services/productService';
 import LoadingState from './LoadingState';
 import ErrorState from './ErrorState';
 
 const WorkloadManager: React.FC = () => {
   const [members, setMembers] = useState<TeamMember[]>([]);
   const [tasks, setTasks] = useState<Task[]>([]);
+  const [products, setProducts] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
   const [selectedMember, setSelectedMember] = useState<TeamMember | null>(null);
   const [timeframe, setTimeframe] = useState<'week' | 'month' | 'quarter'>('week');
   const [searchQuery, setSearchQuery] = useState('');
+  const [showFilters, setShowFilters] = useState(false);
+  const [showInfoTooltip, setShowInfoTooltip] = useState<string | null>(null);
+
+  // États des filtres
   const [filters, setFilters] = useState({
     workloadRange: [0, 100],
     taskStatus: 'all' as 'all' | 'todo' | 'in-progress' | 'done',
     priority: 'all' as 'all' | 'low' | 'medium' | 'high',
+    skills: [] as string[],
     dateRange: {
       start: '',
       end: ''
-    }
+    },
+    search: ''
   });
-
-  // Fonction pour obtenir les dates de début et fin selon le timeframe
-  const getDateRange = (selectedTimeframe: 'week' | 'month' | 'quarter') => {
-    const now = new Date();
-    const start = new Date(now);
-    const end = new Date(now);
-
-    // Réinitialiser l'heure à minuit
-    start.setHours(0, 0, 0, 0);
-    end.setHours(23, 59, 59, 999);
-
-    // Définir le début de la semaine/mois/trimestre
-    switch (selectedTimeframe) {
-      case 'week':
-        // Début de la semaine (Lundi)
-        start.setDate(now.getDate() - now.getDay() + (now.getDay() === 0 ? -6 : 1));
-        // Fin de la semaine (Dimanche)
-        end.setDate(start.getDate() + 6);
-        break;
-      case 'month':
-        // Début du mois
-        start.setDate(1);
-        // Fin du mois
-        end.setMonth(end.getMonth() + 1, 0);
-        break;
-      case 'quarter':
-        // Début du trimestre
-        const quarter = Math.floor(now.getMonth() / 3);
-        start.setMonth(quarter * 3, 1);
-        // Fin du trimestre
-        end.setMonth(quarter * 3 + 3, 0);
-        break;
-    }
-
-    return {
-      start: start.toISOString().split('T')[0],
-      end: end.toISOString().split('T')[0]
-    };
-  };
-
-  // Mettre à jour les dates quand le timeframe change
-  useEffect(() => {
-    const newDateRange = getDateRange(timeframe);
-    setFilters(prev => ({
-      ...prev,
-      dateRange: newDateRange
-    }));
-  }, [timeframe]);
 
   useEffect(() => {
     loadData();
@@ -79,20 +42,15 @@ const WorkloadManager: React.FC = () => {
   const loadData = async () => {
     try {
       setLoading(true);
-      const [membersData, tasksData] = await Promise.all([
+      const [membersData, tasksData, productsData] = await Promise.all([
         teamService.getAllMembers(),
-        taskService.getAllTasks()
+        taskService.getAllTasks(),
+        productService.getAllProducts()
       ]);
       setMembers(membersData);
       setTasks(tasksData);
+      setProducts(productsData);
       setError(null);
-
-      // Initialiser la plage de dates
-      const initialDateRange = getDateRange(timeframe);
-      setFilters(prev => ({
-        ...prev,
-        dateRange: initialDateRange
-      }));
     } catch (err) {
       setError(err as Error);
     } finally {
@@ -104,42 +62,114 @@ const WorkloadManager: React.FC = () => {
     const memberTasks = tasks.filter(task => task.assignees.some(a => a.id === member.id));
     const now = new Date();
     
-    // Filtrer les tâches selon les critères
+    // Filtrer les tâches en fonction du timeframe
     const filteredTasks = memberTasks.filter(task => {
-      const taskDate = task.dueDate.toDate();
-      const startDate = new Date(filters.dateRange.start);
-      const endDate = new Date(filters.dateRange.end);
-      
-      const matchesStatus = filters.taskStatus === 'all' || task.status === filters.taskStatus;
-      const matchesPriority = filters.priority === 'all' || task.priority === filters.priority;
-      const matchesDateRange = taskDate >= startDate && taskDate <= endDate;
-      
-      return matchesStatus && matchesPriority && matchesDateRange;
+      const taskDate = new Date(task.dueDate.seconds * 1000);
+      switch (timeframe) {
+        case 'week':
+          const weekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+          return taskDate >= weekAgo;
+        case 'month':
+          const monthAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+          return taskDate >= monthAgo;
+        case 'quarter':
+          const quarterAgo = new Date(now.getTime() - 90 * 24 * 60 * 60 * 1000);
+          return taskDate >= quarterAgo;
+        default:
+          return true;
+      }
     });
+
+    // Calcul des métriques avancées
+    const totalEstimatedHours = filteredTasks.reduce((acc, task) => acc + (task.estimatedHours || 0), 0);
+    const completedTasks = filteredTasks.filter(t => t.status === 'done');
+    const completedHours = completedTasks.reduce((acc, task) => acc + (task.actualHours || task.estimatedHours || 0), 0);
+    const overdueTasks = filteredTasks.filter(task => {
+      const dueDate = new Date(task.dueDate.seconds * 1000);
+      return dueDate < now && task.status !== 'done';
+    });
+
+    // Calcul de l'efficacité et de la productivité
+    const efficiency = completedTasks.length > 0 
+      ? completedTasks.reduce((acc, task) => acc + task.progress, 0) / completedTasks.length 
+      : 0;
     
+    const productivity = completedHours > 0 
+      ? (completedTasks.length / filteredTasks.length) * 100 
+      : 0;
+
+    // Calcul du score de charge de travail
+    const workloadScore = Math.min(100, (totalEstimatedHours / (40 * 4)) * 100); // 40h/semaine * 4 semaines
+
+    // Analyse des compétences utilisées
+    const skillsUsage = member.skills.map(skill => {
+      const tasksWithSkill = filteredTasks.filter(task => 
+        task.tags?.includes(skill.toLowerCase())
+      );
+      return {
+        skill,
+        usage: (tasksWithSkill.length / filteredTasks.length) * 100 || 0
+      };
+    });
+
+    // Projets impliqués
+    const involvedProjects = products.filter(project =>
+      filteredTasks.some(task => task.productId === project.id)
+    );
+
     return {
       totalTasks: filteredTasks.length,
-      overdueTasks: filteredTasks.filter(task => new Date(task.dueDate.toDate()) < now).length,
+      completedTasks: completedTasks.length,
+      overdueTasks: overdueTasks.length,
       upcomingDeadlines: filteredTasks.filter(task => {
-        const dueDate = new Date(task.dueDate.toDate());
+        const dueDate = new Date(task.dueDate.seconds * 1000);
         const weekFromNow = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
         return dueDate > now && dueDate <= weekFromNow;
       }).length,
-      averageCompletion: filteredTasks.filter(task => task.status === 'done').length / filteredTasks.length * 100 || 0,
-      workloadScore: Math.min(100, (filteredTasks.length * 25))
+      averageCompletion: filteredTasks.reduce((acc, task) => acc + task.progress, 0) / filteredTasks.length || 0,
+      workloadScore,
+      efficiency,
+      productivity,
+      totalEstimatedHours,
+      completedHours,
+      skillsUsage,
+      involvedProjects,
+      highPriorityTasks: filteredTasks.filter(t => t.priority === 'high').length,
+      xpEarned: completedTasks.reduce((acc, task) => acc + task.xpReward, 0)
     };
   };
 
   const getWorkloadStatus = (score: number) => {
-    if (score >= 80) return { color: 'text-red-500', label: 'Surchargé' };
-    if (score >= 60) return { color: 'text-yellow-500', label: 'Chargé' };
-    return { color: 'text-green-500', label: 'Optimal' };
+    if (score >= 80) return { color: 'text-red-500', label: 'Surchargé', info: 'Charge de travail excessive, risque de burnout' };
+    if (score >= 60) return { color: 'text-yellow-500', label: 'Chargé', info: 'Charge de travail élevée mais gérable' };
+    return { color: 'text-green-500', label: 'Optimal', info: 'Charge de travail équilibrée' };
   };
 
+  const resetFilters = () => {
+    setFilters({
+      workloadRange: [0, 100],
+      taskStatus: 'all',
+      priority: 'all',
+      skills: [],
+      dateRange: {
+        start: '',
+        end: ''
+      },
+      search: ''
+    });
+  };
+
+  // Filtrer les membres
   const filteredMembers = members.filter(member => {
-    if (!searchQuery) return true;
-    return member.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-           member.role.toLowerCase().includes(searchQuery.toLowerCase());
+    if (searchQuery) {
+      const query = searchQuery.toLowerCase();
+      return (
+        member.name.toLowerCase().includes(query) ||
+        member.role.toLowerCase().includes(query) ||
+        member.skills.some(skill => skill.toLowerCase().includes(query))
+      );
+    }
+    return true;
   });
 
   if (loading) {
@@ -150,21 +180,41 @@ const WorkloadManager: React.FC = () => {
     return <ErrorState error={error} onRetry={loadData} />;
   }
 
+  // Calcul des statistiques globales
+  const globalStats = {
+    averageWorkload: members.reduce((acc, m) => {
+      const metrics = calculateWorkloadMetrics(m);
+      return acc + metrics.workloadScore;
+    }, 0) / members.length,
+    overloadedMembers: members.filter(m => {
+      const metrics = calculateWorkloadMetrics(m);
+      return metrics.workloadScore >= 80;
+    }).length,
+    totalTasks: tasks.length,
+    completionRate: (tasks.filter(t => t.status === 'done').length / tasks.length) * 100 || 0
+  };
+
   return (
     <div className="space-y-6">
-      {/* En-tête avec filtres */}
-      <div className="bg-white rounded-lg shadow-md p-6">
+      {/* En-tête avec statistiques globales */}
+      <div className="bg-gradient-to-r from-blue-600 to-indigo-600 rounded-lg p-6 text-white">
         <div className="flex items-center justify-between mb-6">
-          <h2 className="text-xl font-bold text-gray-900">Gestion de la charge de travail</h2>
-          <div className="flex gap-4">
+          <div className="flex items-center gap-3">
+            <Battery className="w-8 h-8" />
+            <div>
+              <h2 className="text-2xl font-bold">Charge de travail</h2>
+              <p className="text-blue-100">Gestion et optimisation des ressources</p>
+            </div>
+          </div>
+          <div className="flex gap-2">
             {(['week', 'month', 'quarter'] as const).map((period) => (
               <button
                 key={period}
                 onClick={() => setTimeframe(period)}
                 className={`px-3 py-1 rounded-lg text-sm ${
                   timeframe === period
-                    ? 'bg-blue-600 text-white'
-                    : 'text-gray-600 hover:bg-gray-100'
+                    ? 'bg-white text-blue-600'
+                    : 'text-white hover:bg-white/10'
                 }`}
               >
                 {period === 'week' ? 'Semaine' :
@@ -174,9 +224,102 @@ const WorkloadManager: React.FC = () => {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-          {/* Barre de recherche */}
-          <div className="col-span-full">
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+          <div className="bg-white/10 rounded-lg p-4">
+            <div className="flex items-center gap-2 mb-2">
+              <Battery className="w-5 h-5" />
+              <span>Charge moyenne</span>
+              <button
+                onClick={() => setShowInfoTooltip(showInfoTooltip === 'workload' ? null : 'workload')}
+                className="ml-auto"
+              >
+                <Info className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="text-3xl font-bold">
+              {globalStats.averageWorkload.toFixed(1)}%
+            </div>
+            {showInfoTooltip === 'workload' && (
+              <div className="mt-2 p-2 bg-black/20 rounded-lg text-xs">
+                Moyenne de la charge de travail de l'équipe basée sur les heures estimées
+              </div>
+            )}
+          </div>
+
+          <div className="bg-white/10 rounded-lg p-4">
+            <div className="flex items-center gap-2 mb-2">
+              <AlertTriangle className="w-5 h-5" />
+              <span>Surchargés</span>
+              <button
+                onClick={() => setShowInfoTooltip(showInfoTooltip === 'overloaded' ? null : 'overloaded')}
+                className="ml-auto"
+              >
+                <Info className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="text-3xl font-bold">
+              {globalStats.overloadedMembers}
+            </div>
+            {showInfoTooltip === 'overloaded' && (
+              <div className="mt-2 p-2 bg-black/20 rounded-lg text-xs">
+                Membres avec une charge de travail supérieure à 80%
+              </div>
+            )}
+          </div>
+
+          <div className="bg-white/10 rounded-lg p-4">
+            <div className="flex items-center gap-2 mb-2">
+              <Target className="w-5 h-5" />
+              <span>Tâches actives</span>
+              <button
+                onClick={() => setShowInfoTooltip(showInfoTooltip === 'tasks' ? null : 'tasks')}
+                className="ml-auto"
+              >
+                <Info className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="text-3xl font-bold">{globalStats.totalTasks}</div>
+            {showInfoTooltip === 'tasks' && (
+              <div className="mt-2 p-2 bg-black/20 rounded-lg text-xs">
+                Nombre total de tâches en cours dans l'équipe
+              </div>
+            )}
+          </div>
+
+          <div className="bg-white/10 rounded-lg p-4">
+            <div className="flex items-center gap-2 mb-2">
+              <TrendingUp className="w-5 h-5" />
+              <span>Complétion</span>
+              <button
+                onClick={() => setShowInfoTooltip(showInfoTooltip === 'completion' ? null : 'completion')}
+                className="ml-auto"
+              >
+                <Info className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="text-3xl font-bold">
+              {globalStats.completionRate.toFixed(1)}%
+            </div>
+            {showInfoTooltip === 'completion' && (
+              <div className="mt-2 p-2 bg-black/20 rounded-lg text-xs">
+                Taux de complétion des tâches sur la période
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Filtres */}
+      <div className="bg-white rounded-lg shadow-md p-4">
+        <div className="flex items-center justify-between mb-4">
+          <div className="flex items-center gap-4">
+            <button
+              onClick={() => setShowFilters(!showFilters)}
+              className="flex items-center gap-2 px-4 py-2 text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-50"
+            >
+              <Filter className="w-4 h-4" />
+              Filtres
+            </button>
             <div className="relative">
               <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
               <input
@@ -188,43 +331,120 @@ const WorkloadManager: React.FC = () => {
               />
             </div>
           </div>
-
-          {/* Filtres */}
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Statut des tâches</label>
-            <select
-              value={filters.taskStatus}
-              onChange={(e) => setFilters({ ...filters, taskStatus: e.target.value as any })}
-              className="w-full rounded-lg border-gray-300 focus:ring-blue-500 focus:border-blue-500"
-            >
-              <option value="all">Tous les statuts</option>
-              <option value="todo">À faire</option>
-              <option value="in-progress">En cours</option>
-              <option value="done">Terminé</option>
-            </select>
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Priorité</label>
-            <select
-              value={filters.priority}
-              onChange={(e) => setFilters({ ...filters, priority: e.target.value as any })}
-              className="w-full rounded-lg border-gray-300 focus:ring-blue-500 focus:border-blue-500"
-            >
-              <option value="all">Toutes les priorités</option>
-              <option value="low">Basse</option>
-              <option value="medium">Moyenne</option>
-              <option value="high">Haute</option>
-            </select>
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Période</label>
-            <div className="text-sm text-gray-600">
-              Du {new Date(filters.dateRange.start).toLocaleDateString()} au {new Date(filters.dateRange.end).toLocaleDateString()}
-            </div>
-          </div>
         </div>
+
+        {showFilters && (
+          <div className="border-t border-gray-200 pt-4 space-y-4">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              {/* Statut des tâches */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Statut des tâches
+                </label>
+                <select
+                  value={filters.taskStatus}
+                  onChange={(e) => setFilters(prev => ({ 
+                    ...prev, 
+                    taskStatus: e.target.value as typeof filters.taskStatus 
+                  }))}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                >
+                  <option value="all">Tous les statuts</option>
+                  <option value="todo">À faire</option>
+                  <option value="in-progress">En cours</option>
+                  <option value="done">Terminé</option>
+                </select>
+              </div>
+
+              {/* Priorité */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Priorité
+                </label>
+                <select
+                  value={filters.priority}
+                  onChange={(e) => setFilters(prev => ({ 
+                    ...prev, 
+                    priority: e.target.value as typeof filters.priority 
+                  }))}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                >
+                  <option value="all">Toutes les priorités</option>
+                  <option value="high">Haute</option>
+                  <option value="medium">Moyenne</option>
+                  <option value="low">Basse</option>
+                </select>
+              </div>
+
+              {/* Compétences */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Compétences
+                </label>
+                <select
+                  multiple
+                  value={filters.skills}
+                  onChange={(e) => {
+                    const values = Array.from(e.target.selectedOptions, option => option.value);
+                    setFilters(prev => ({ ...prev, skills: values }));
+                  }}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                >
+                  {Array.from(new Set(members.flatMap(m => m.skills))).map(skill => (
+                    <option key={skill} value={skill}>{skill}</option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            {/* Période */}
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Date de début
+                </label>
+                <input
+                  type="date"
+                  value={filters.dateRange.start}
+                  onChange={(e) => setFilters(prev => ({
+                    ...prev,
+                    dateRange: { ...prev.dateRange, start: e.target.value }
+                  }))}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Date de fin
+                </label>
+                <input
+                  type="date"
+                  value={filters.dateRange.end}
+                  onChange={(e) => setFilters(prev => ({
+                    ...prev,
+                    dateRange: { ...prev.dateRange, end: e.target.value }
+                  }))}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                />
+              </div>
+            </div>
+
+            {/* Réinitialiser les filtres */}
+            {(filters.taskStatus !== 'all' || filters.priority !== 'all' || 
+              filters.skills.length > 0 || filters.dateRange.start || 
+              filters.dateRange.end || filters.search) && (
+              <div className="flex justify-end">
+                <button
+                  onClick={resetFilters}
+                  className="flex items-center gap-2 px-4 py-2 text-gray-600 hover:text-gray-900"
+                >
+                  <X className="w-4 h-4" />
+                  Réinitialiser les filtres
+                </button>
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Vue d'ensemble de la charge de travail */}
@@ -261,7 +481,7 @@ const WorkloadManager: React.FC = () => {
               <div className="space-y-3">
                 <div className="flex justify-between text-sm">
                   <span className="text-gray-600">Charge de travail</span>
-                  <span className="font-medium">{metrics.workloadScore}%</span>
+                  <span className="font-medium">{metrics.workloadScore.toFixed(1)}%</span>
                 </div>
                 <div className="w-full bg-gray-200 rounded-full h-2">
                   <div
@@ -284,13 +504,29 @@ const WorkloadManager: React.FC = () => {
                     <div className="text-xs text-gray-600">Deadlines</div>
                   </div>
                 </div>
+
+                {/* Compétences principales */}
+                <div className="flex flex-wrap gap-2 mt-2">
+                  {metrics.skillsUsage
+                    .sort((a, b) => b.usage - a.usage)
+                    .slice(0, 3)
+                    .map(({ skill, usage }) => (
+                      <span
+                        key={skill}
+                        className="inline-flex items-center gap-1 px-2 py-1 bg-blue-100 text-blue-800 rounded-full text-xs"
+                        title={`Utilisation: ${usage.toFixed(1)}%`}
+                      >
+                        {skill}
+                      </span>
+                    ))}
+                </div>
               </div>
             </div>
           );
         })}
       </div>
 
-      {/* Modale d'analyse de la charge de travail */}
+      {/* Détails du membre sélectionné */}
       {selectedMember && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
           <div className="bg-white rounded-lg w-full max-w-4xl max-h-[90vh] overflow-y-auto">
@@ -319,7 +555,7 @@ const WorkloadManager: React.FC = () => {
             </div>
 
             <div className="p-6">
-              {/* Métriques globales */}
+              {/* Métriques détaillées */}
               {(() => {
                 const metrics = calculateWorkloadMetrics(selectedMember);
                 const workloadStatus = getWorkloadStatus(metrics.workloadScore);
@@ -328,7 +564,7 @@ const WorkloadManager: React.FC = () => {
                   <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
                     <div className="bg-gray-50 rounded-lg p-4">
                       <div className="text-sm text-gray-600">Charge actuelle</div>
-                      <div className="text-2xl font-bold mt-1">{metrics.workloadScore}%</div>
+                      <div className="text-2xl font-bold mt-1">{metrics.workloadScore.toFixed(1)}%</div>
                       <div className={`text-sm font-medium ${workloadStatus.color}`}>
                         {workloadStatus.label}
                       </div>
@@ -343,22 +579,20 @@ const WorkloadManager: React.FC = () => {
                     </div>
 
                     <div className="bg-gray-50 rounded-lg p-4">
-                      <div className="text-sm text-gray-600">Taux de complétion</div>
+                      <div className="text-sm text-gray-600">Efficacité</div>
                       <div className="text-2xl font-bold mt-1">
-                        {metrics.averageCompletion.toFixed(0)}%
+                        {metrics.efficiency.toFixed(1)}%
                       </div>
                       <div className="text-sm text-green-600">
-                        +{(metrics.averageCompletion - 75).toFixed(0)}% vs moyenne
+                        +{(metrics.efficiency - 75).toFixed(1)}% vs moyenne
                       </div>
                     </div>
 
                     <div className="bg-gray-50 rounded-lg p-4">
                       <div className="text-sm text-gray-600">Points XP</div>
-                      <div className="text-2xl font-bold mt-1">{selectedMember.points}</div>
+                      <div className="text-2xl font-bold mt-1">{metrics.xpEarned}</div>
                       <div className="text-sm text-gray-500">
-                        {tasks
-                          .filter(t => t.assignees.some(a => a.id === selectedMember.id))
-                          .reduce((acc, t) => acc + t.xpReward, 0)} à gagner
+                        {metrics.completedTasks} tâches complétées
                       </div>
                     </div>
                   </div>
@@ -430,147 +664,121 @@ const WorkloadManager: React.FC = () => {
                   <div className="space-y-4">
                     {/* Taux de complétion */}
                     {(() => {
-                      const completedTasks = tasks.filter(t => 
-                        t.assignees.some(a => a.id === selectedMember.id) && 
-                        t.status === 'done'
-                      ).length;
-                      const totalTasks = tasks.filter(t => 
-                        t.assignees.some(a => a.id === selectedMember.id)
-                      ).length;
-                      const completionRate = totalTasks ? (completedTasks / totalTasks) * 100 : 0;
+                      const metrics = calculateWorkloadMetrics(selectedMember);
                       
                       return (
-                        <div>
-                          <div className="flex justify-between text-sm mb-1">
-                            <span className="text-gray-600">Taux de complétion</span>
-                            <span className="font-medium">{completionRate.toFixed(0)}%</span>
+
+                        <>
+                          <div>
+                            <div className="flex justify-between text-sm mb-1">
+                              <span className="text-gray-600">Taux de complétion</span>
+                              <span className="font-medium">{metrics.efficiency.toFixed(1)}%</span>
+                            </div>
+                            <div className="w-full bg-gray-200 rounded-full h-2">
+                              <div 
+                                className="h-2 bg-purple-500 rounded-full" 
+                                style={{ width: `${metrics.efficiency}%` }}
+                              />
+                            </div>
                           </div>
-                          <div className="w-full bg-gray-200 rounded-full h-2">
-                            <div 
-                              className="h-2 bg-purple-500 rounded-full" 
-                              style={{ width: `${completionRate}%` }}
-                            />
+
+                          {/* Productivité */}
+                          <div>
+                            <div className="flex justify-between text-sm mb-1">
+                              <span className="text-gray-600">Productivité</span>
+                              <span className="font-medium">{metrics.productivity.toFixed(1)}%</span>
+                            </div>
+                            <div className="w-full bg-gray-200 rounded-full h-2">
+                              <div 
+                                className="h-2 bg-purple-500 rounded-full" 
+                                style={{ width: `${metrics.productivity}%` }}
+                              />
+                            </div>
                           </div>
-                        </div>
+
+                          {/* Utilisation des compétences */}
+                          <div>
+                            <h4 className="text-sm font-medium text-gray-900 mb-2">Utilisation des compétences</h4>
+                            <div className="space-y-2">
+                              {metrics.skillsUsage.map(({ skill, usage }) => (
+                                <div key={skill}>
+                                  <div className="flex justify-between text-xs mb-1">
+                                    <span className="text-gray-600">{skill}</span>
+                                    <span className="font-medium">{usage.toFixed(1)}%</span>
+                                  </div>
+                                  <div className="w-full bg-gray-200 rounded-full h-1.5">
+                                    <div
+                                      className="h-1.5 bg-purple-500 rounded-full"
+                                      style={{ width: `${usage}%` }}
+                                    />
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        </>
                       );
                     })()}
-
-                    {/* Respect des délais */}
-                    {(() => {
-                      const onTimeTasks = tasks.filter(t => 
-                        t.assignees.some(a => a.id === selectedMember.id) && 
-                        t.status === 'done' &&
-                        new Date(t.dueDate.toDate()) >= new Date()
-                      ).length;
-                      const completedTasks = tasks.filter(t => 
-                        t.assignees.some(a => a.id === selectedMember.id) && 
-                        t.status === 'done'
-                      ).length;
-                      const onTimeRate = completedTasks ? (onTimeTasks / completedTasks) * 100 : 0;
-                      
-                      return (
-                        <div>
-                          <div className="flex justify-between text-sm mb-1">
-                            <span className="text-gray-600">Respect des délais</span>
-                            <span className="font-medium">{onTimeRate.toFixed(0)}%</span>
-                          </div>
-                          <div className="w-full bg-gray-200 rounded-full h-2">
-                            <div 
-                              className="h-2 bg-purple-500 rounded-full" 
-                              style={{ width: `${onTimeRate}%` }}
-                            />
-                          </div>
-                        </div>
-                      );
-                    })()}
-
-                    {/* Complexité moyenne */}
-                    {(() => {
-                      const highPriorityTasks = tasks.filter(t => 
-                        t.assignees.some(a => a.id === selectedMember.id) && 
-                        t.priority === 'high'
-                      ).length;
-                      const totalTasks = tasks.filter(t => 
-                        t.assignees.some(a => a.id === selectedMember.id)
-                      ).length;
-                      const complexityRate = totalTasks ? (highPriorityTasks / totalTasks) * 100 : 0;
-                      
-                      return (
-                        <div>
-                          <div className="flex justify-between text-sm mb-1">
-                            <span className="text-gray-600">Complexité moyenne</span>
-                            <span className="font-medium">{complexityRate.toFixed(0)}%</span>
-                          </div>
-                          <div className="w-full bg-gray-200 rounded-full h-2">
-                            <div 
-                              className="h-2 bg-purple-500 rounded-full" 
-                              style={{ width: `${complexityRate}%` }}
-                            />
-                          </div>
-                        </div>
-                      );
-                    })()}
-                  </div>
-
-                  {/* Compétences */}
-                  <div className="mt-6">
-                    <h4 className="text-sm font-medium text-gray-900 mb-3">Compétences</h4>
-                    <div className="flex flex-wrap gap-2">
-                      {selectedMember.skills.map((skill, index) => (
-                        <span
-                          key={index}
-                          className="px-3 py-1 bg-purple-100 text-purple-800 rounded-full text-xs"
-                        >
-                          {skill}
-                        </span>
-                      ))}
-                    </div>
                   </div>
                 </div>
 
-                {/* Tendances et prévisions */}
+                {/* Projets et récompenses */}
                 <div className="bg-gray-50 rounded-lg p-4">
                   <div className="flex items-center gap-2 mb-3">
-                    <TrendingUp className="w-5 h-5 text-green-600" />
-                    <h3 className="font-medium text-gray-900">Tendances et prévisions</h3>
+                    <Package className="w-5 h-5 text-blue-600" />
+                    <h3 className="font-medium text-gray-900">Projets et récompenses</h3>
                   </div>
                   <div className="space-y-4">
-                    {/* Tâches à venir */}
-                    <div>
-                      <h4 className="text-sm font-medium text-gray-900 mb-2">Tâches à venir</h4>
-                      <div className="space-y-2">
-                        {tasks
-                          .filter(task => 
-                            task.assignees.some(a => a.id === selectedMember.id) && 
-                            task.status === 'todo'
-                          )
-                          .slice(0, 3)
-                          .map(task => (
-                            <div key={task.id} className="flex items-center justify-between text-sm">
-                              <span className="text-gray-600">{task.title}</span>
-                              <span className="text-gray-500">
-                                {new Date(task.startDate.toDate()).toLocaleDateString()}
-                              </span>
+                    {/* Projets impliqués */}
+                    {(() => {
+                      const metrics = calculateWorkloadMetrics(selectedMember);
+                      
+                      return (
+                        <>
+                          <div>
+                            <h4 className="text-sm font-medium text-gray-900 mb-2">Projets actifs</h4>
+                            <div className="space-y-2">
+                              {metrics.involvedProjects.map(project => (
+                                <div key={project.id} className="flex items-center justify-between bg-white p-2 rounded">
+                                  <span className="text-sm text-gray-900">{project.name}</span>
+                                  <span className={`px-2 py-1 rounded-full text-xs ${
+                                    project.status === 'in_development' ? 'bg-blue-100 text-blue-800' :
+                                    project.status === 'testing' ? 'bg-yellow-100 text-yellow-800' :
+                                    'bg-green-100 text-green-800'
+                                  }`}>
+                                    {project.status}
+                                  </span>
+                                </div>
+                              ))}
                             </div>
-                          ))
-                        }
-                      </div>
-                    </div>
+                          </div>
 
-                    {/* Badges récents */}
-                    <div>
-                      <h4 className="text-sm font-medium text-gray-900 mb-2">Badges récents</h4>
-                      <div className="flex flex-wrap gap-2">
-                        {selectedMember.badges.slice(0, 3).map((badge, index) => (
-                          <span
-                            key={index}
-                            className="px-3 py-1 bg-yellow-100 text-yellow-800 rounded-full text-xs"
-                          >
-                            {badge}
-                          </span>
-                        ))}
-                      </div>
-                    </div>
+                          {/* Badges et récompenses */}
+                          <div>
+                            <h4 className="text-sm font-medium text-gray-900 mb-2">Badges récents</h4>
+                            <div className="flex flex-wrap gap-2">
+                              {selectedMember.badges.slice(0, 3).map((badge, index) => (
+                                <div key={index} className="flex items-center gap-1 px-2 py-1 bg-yellow-100 text-yellow-800 rounded-full text-xs">
+                                  <Award className="w-3 h-3" />
+                                  <span>{badge}</span>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+
+                          {/* Points XP et niveau */}
+                          <div className="flex items-center justify-between bg-white p-3 rounded">
+                            <div className="flex items-center gap-2">
+                              <Star className="w-4 h-4 text-yellow-500" />
+                              <span className="text-sm font-medium">Niveau {selectedMember.level}</span>
+                            </div>
+                            <span className="text-sm text-gray-600">
+                              {selectedMember.points} XP
+                            </span>
+                          </div>
+                        </>
+                      );
+                    })()}
                   </div>
                 </div>
               </div>
@@ -589,8 +797,11 @@ const WorkloadManager: React.FC = () => {
                 if (metrics.upcomingDeadlines >= 3) {
                   recommendations.push("Planifier une session de planification pour les échéances à venir");
                 }
-                if (metrics.averageCompletion < 70) {
-                  recommendations.push("Identifier les blocages potentiels affectant le taux de complétion");
+                if (metrics.efficiency < 70) {
+                  recommendations.push("Identifier les blocages potentiels affectant l'efficacité");
+                }
+                if (metrics.skillsUsage.some(s => s.usage < 30)) {
+                  recommendations.push("Opportunité de mieux utiliser certaines compétences sous-exploitées");
                 }
 
                 return recommendations.length > 0 ? (
@@ -601,7 +812,10 @@ const WorkloadManager: React.FC = () => {
                         <h4 className="font-medium text-gray-900">Recommandations</h4>
                         <ul className="mt-2 space-y-1 text-sm text-gray-600">
                           {recommendations.map((rec, index) => (
-                            <li key={index}>• {rec}</li>
+                            <li key={index} className="flex items-center gap-2">
+                              <ChevronRight className="w-4 h-4 text-yellow-500" />
+                              {rec}
+                            </li>
                           ))}
                         </ul>
                       </div>

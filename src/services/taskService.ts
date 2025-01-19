@@ -8,7 +8,8 @@ import {
   orderBy,
   getDocs,
   Timestamp,
-  where
+  where,
+  arrayContains
 } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import type { Task } from '../types/task';
@@ -105,10 +106,17 @@ export const taskService = {
 
   async getTasksByAssignee(assigneeId: string) {
     try {
+      // Validation de l'assigneeId
+      if (!assigneeId || typeof assigneeId !== 'string') {
+        throw new Error('AssigneeId valide requis');
+      }
+
+      // Utiliser la requête Firebase pour les tableaux
       const q = query(
         collection(db, COLLECTION_NAME),
-        where('assigneeId', '==', assigneeId),
-        orderBy('createdAt', 'desc')
+        where('assignees', 'array-contains', {
+          id: assigneeId
+        })
       );
       
       const snapshot = await getDocs(q);
@@ -120,5 +128,38 @@ export const taskService = {
       console.error('Error getting assignee tasks:', error);
       throw error;
     }
+  },
+
+  async getTasksByMultipleAssignees(assigneeIds: string[]) {
+    try {
+      // Validation des assigneeIds
+      if (!Array.isArray(assigneeIds) || assigneeIds.length === 0) {
+        throw new Error('Au moins un assigneeId est requis');
+      }
+
+      if (!assigneeIds.every(id => typeof id === 'string' && id.length > 0)) {
+        throw new Error('Tous les assigneeIds doivent être des chaînes non vides');
+      }
+
+      // Récupérer toutes les tâches où au moins un des assignés est présent
+      const promises = assigneeIds.map(assigneeId => 
+        this.getTasksByAssignee(assigneeId)
+      );
+
+      const tasksArrays = await Promise.all(promises);
+      
+      // Fusionner et dédupliquer les résultats
+      const uniqueTasks = new Map<string, Task>();
+      tasksArrays.flat().forEach(task => {
+        uniqueTasks.set(task.id, task);
+      });
+
+      return Array.from(uniqueTasks.values());
+    } catch (error) {
+      console.error('Error getting tasks for multiple assignees:', error);
+      throw error;
+    }
   }
 };
+
+export default taskService;
