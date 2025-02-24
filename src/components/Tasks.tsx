@@ -91,6 +91,8 @@ const Tasks: React.FC = () => {
   };
 
   const handleDeleteTask = async (taskId: string) => {
+    if (!isSuperAdmin) return; // Extra security check
+
     if (!window.confirm('Êtes-vous sûr de vouloir supprimer cette tâche ?')) {
       return;
     }
@@ -289,143 +291,144 @@ const Tasks: React.FC = () => {
         </div>
       </div>
 
-{/* Liste des tâches */}
-<div className="bg-white rounded-lg shadow-md">
-  <div className="p-6">
-    {filteredTasks.length === 0 ? (
-      <div className="text-center py-12">
-        <CheckSquare className="w-12 h-12 text-gray-300 mx-auto mb-4" />
-        <p className="text-gray-500">Aucune tâche ne correspond à vos critères</p>
-      </div>
-    ) : (
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        {filteredTasks.map((task) => {
-          const assignees = task.assignees;
-          const product = products.find(p => p.id === task.productId);
-          
-          return (
-            <div
-              key={task.id}
-              className="border border-gray-100 rounded-lg p-4 hover:shadow-md transition-shadow"
-            >
-              {/* En-tête de la carte */}
-              <div className="flex flex-col gap-2">
-                <div className="flex justify-between items-start">
-                  <h3 className="font-medium text-gray-900 line-clamp-2">{task.title}</h3>
-                  <div className="flex flex-col gap-1">
-                    <span className={`px-2 py-1 rounded-full text-xs whitespace-nowrap ${
-                      task.priority === 'high' ? 'bg-red-100 text-red-800' :
-                      task.priority === 'medium' ? 'bg-yellow-100 text-yellow-800' :
-                      'bg-green-100 text-green-800'
-                    }`}>
-                      {task.priority}
-                    </span>
-                    <span className={`px-2 py-1 rounded-full text-xs whitespace-nowrap ${
-                      task.status === 'done' ? 'bg-green-100 text-green-800' :
-                      task.status === 'in-progress' ? 'bg-blue-100 text-blue-800' :
-                      task.status === 'review' ? 'bg-purple-100 text-purple-800' :
-                      'bg-gray-100 text-gray-800'
-                    }`}>
-                      {task.status}
-                    </span>
-                  </div>
-                </div>
-                
-                <p className="text-sm text-gray-600 line-clamp-2">{task.description}</p>
-              </div>
-
-              {/* Informations du projet */}
-              {product && (
-                <div className="flex items-center gap-2 mt-3 text-sm text-gray-600">
-                  <Package className="w-4 h-4 text-gray-400 flex-shrink-0" />
-                  <span className="truncate">{product.name}</span>
-                </div>
-              )}
-
-              {/* Dates */}
-              <div className="flex items-center gap-2 mt-2 text-sm text-gray-600">
-                <Clock className="w-4 h-4 text-gray-400 flex-shrink-0" />
-                <span className="whitespace-nowrap">
-                  {new Date(task.dueDate.seconds * 1000).toLocaleDateString()}
-                </span>
-              </div>
-
-              {/* Barre de progression */}
-              {task.progress !== undefined && (
-                <div className="mt-3">
-                  <div className="flex justify-between text-xs text-gray-500 mb-1">
-                    <span>Progression</span>
-                    <span>{task.progress}%</span>
-                  </div>
-                  <div className="w-full bg-gray-200 rounded-full h-1.5">
-                    <div
-                      className={`h-1.5 rounded-full transition-all ${
-                        task.progress >= 80 ? 'bg-green-500' :
-                        task.progress >= 40 ? 'bg-yellow-500' :
-                        'bg-red-500'
-                      }`}
-                      style={{ width: `${task.progress}%` }}
-                    />
-                  </div>
-                </div>
-              )}
-
-              {/* Assignés */}
-              <div className="mt-3 flex items-center justify-between">
-                <div className="flex -space-x-2">
-                  {assignees.slice(0, 3).map((assignee, index) => (
-                    <img
-                      key={index}
-                      src={assignee.avatar}
-                      alt={assignee.name}
-                      className="w-6 h-6 rounded-full border-2 border-white"
-                      title={assignee.name}
-                    />
-                  ))}
-                  {assignees.length > 3 && (
-                    <div className="w-6 h-6 rounded-full bg-gray-200 border-2 border-white flex items-center justify-center">
-                      <span className="text-xs text-gray-600">+{assignees.length - 3}</span>
-                    </div>
-                  )}
-                </div>
-
-                {/* Actions */}
-                <div className="flex items-center gap-1">
-                  <button
-                    onClick={() => setViewTask(task)}
-                    className="p-1 text-gray-400 hover:text-blue-600 rounded-lg"
-                    title="Voir"
-                  >
-                    <Eye className="w-4 h-4" />
-                  </button>
-                  {!isViewer && (
-                    <button
-                      onClick={() => setEditTask(task)}
-                      className="p-1 text-gray-400 hover:text-green-600 rounded-lg"
-                      title="Modifier"
-                    >
-                      <Edit2 className="w-4 h-4" />
-                    </button>
-                  )}
-                  {isSuperAdmin && (
-                    <button
-                      onClick={() => handleDeleteTask(task.id)}
-                      className="p-1 text-gray-400 hover:text-red-600 rounded-lg"
-                      title="Supprimer"
-                      disabled={loading}
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
-                  )}
-                </div>
-              </div>
+      {/* Liste des tâches */}
+      <div className="bg-white rounded-lg shadow-md">
+        <div className="p-6">
+          {filteredTasks.length === 0 ? (
+            <div className="text-center py-12">
+              <CheckSquare className="w-12 h-12 text-gray-300 mx-auto mb-4" />
+              <p className="text-gray-500">Aucune tâche ne correspond à vos critères</p>
             </div>
-          );
-        })}
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {filteredTasks.map((task) => {
+                const assignees = task.assignees;
+                const product = products.find(p => p.id === task.productId);
+                
+                return (
+                  <div
+                    key={task.id}
+                    className="border border-gray-100 rounded-lg p-4 hover:shadow-md transition-shadow"
+                  >
+                    {/* En-tête de la carte */}
+                    <div className="flex flex-col gap-2">
+                      <div className="flex justify-between items-start">
+                        <h3 className="font-medium text-gray-900 line-clamp-2">{task.title}</h3>
+                        <div className="flex flex-col gap-1">
+                          <span className={`px-2 py-1 rounded-full text-xs whitespace-nowrap ${
+                            task.priority === 'high' ? 'bg-red-100 text-red-800' :
+                            task.priority === 'medium' ? 'bg-yellow-100 text-yellow-800' :
+                            'bg-green-100 text-green-800'
+                          }`}>
+                            {task.priority}
+                          </span>
+                          <span className={`px-2 py-1 rounded-full text-xs whitespace-nowrap ${
+                            task.status === 'done' ? 'bg-green-100 text-green-800' :
+                            task.status === 'in-progress' ? 'bg-blue-100 text-blue-800' :
+                            task.status === 'review' ? 'bg-purple-100 text-purple-800' :
+                            'bg-gray-100 text-gray-800'
+                          }`}>
+                            {task.status}
+                          </span>
+                        </div>
+                      </div>
+                      
+                      <p className="text-sm text-gray-600 line-clamp-2">{task.description}</p>
+                    </div>
+
+                    {/* Informations du projet */}
+                    {product && (
+                      <div className="flex items-center gap-2 mt-3 text-sm text-gray-600">
+                        <Package className="w-4 h-4 text-gray-400 flex-shrink-0" />
+                        <span className="truncate">{product.name}</span>
+                      </div>
+                    )}
+
+                    {/* Dates */}
+                    <div className="flex items-center gap-2 mt-2 text-sm text-gray-600">
+                      <Clock className="w-4 h-4 text-gray-400 flex-shrink-0" />
+                      <span className="whitespace-nowrap">
+                        {new Date(task.dueDate.seconds * 1000).toLocaleDateString()}
+                      </span>
+                    </div>
+
+                    {/* Barre de progression */}
+                    {task.progress !== undefined && (
+                      <div className="mt-3">
+                        <div className="flex justify-between text-xs text-gray-500 mb-1">
+                          <span>Progression</span>
+                          <span>{task.progress}%</span>
+                        </div>
+                        <div className="w-full bg-gray-200 rounded-full h-1.5">
+                          <div
+                            className={`h-1.5 rounded-full transition-all ${
+                              task.progress >= 80 ? 'bg-green-500' :
+                              task.progress >= 40 ? 'bg-yellow-500' :
+                              'bg-red-500'
+                            }`}
+                            style={{ width: `${task.progress}%` }}
+                          />
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Assignés */}
+                    <div className="mt-3 flex items-center justify-between">
+                      <div className="flex -space-x-2">
+                        {assignees.slice(0, 3).map((assignee, index) => (
+                          <img
+                            key={index}
+                            src={assignee.avatar}
+                            alt={assignee.name}
+                            className="w-6 h-6 rounded-full border-2 border-white"
+                            title={assignee.name}
+                          />
+                        ))}
+                        {assignees.length > 3 && (
+                          <div className="w-6 h-6 rounded-full bg-gray-200 border-2 border-white flex items-center justify-center">
+                            <span className="text-xs text-gray-600">+{assignees.length - 3}</span>
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Actions */}
+                      <div className="flex items-center gap-1">
+                        <button
+                          onClick={() => setViewTask(task)}
+                          className="p-1 text-gray-400 hover:text-blue-600 rounded-lg"
+                          title="Voir"
+                        >
+                          <Eye className="w-4 h-4" />
+                        </button>
+                        {!isViewer && (
+                          <button
+                            onClick={() => setEditTask(task)}
+                            className="p-1 text-gray-400 hover:text-green-600 rounded-lg"
+                            title="Modifier"
+                          >
+                            <Edit2 className="w-4 h-4" />
+                          </button>
+                        )}
+                        {/* Only show delete button if user is superadmin */}
+                        {isSuperAdmin && (
+                          <button
+                            onClick={() => handleDeleteTask(task.id)}
+                            className="p-1 text-gray-400 hover:text-red-600 rounded-lg"
+                            title="Supprimer"
+                            disabled={loading}
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
       </div>
-    )}
-  </div>
-</div>
 
       {showAddModal && (
         <CreateTaskModal

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { User, Briefcase, Star, X } from 'lucide-react';
+import type { TeamMember } from '../../types/team';
 
 interface CreateTeamMemberFormProps {
   onSubmit: (member: {
@@ -8,22 +9,46 @@ interface CreateTeamMemberFormProps {
     email: string;
     avatar: string;
     skills: string[];
+    managerId?: string;
   }) => void;
   onClose: () => void;
+  teamMembers: TeamMember[]; // Ajout des membres pour la sélection du manager
 }
 
 const DEFAULT_AVATAR = 'https://cdn1.vc4a.com/media/2017/06/eyone-logo.png';
 
-const CreateTeamMemberForm: React.FC<CreateTeamMemberFormProps> = ({ onSubmit, onClose }) => {
+const CreateTeamMemberForm: React.FC<CreateTeamMemberFormProps> = ({ 
+  onSubmit, 
+  onClose,
+  teamMembers 
+}) => {
   const [formData, setFormData] = useState({
     name: '',
     role: '',
     email: '',
     avatar: '',
-    skills: [] as string[]
+    skills: [] as string[],
+    managerId: ''
   });
 
   const [skill, setSkill] = useState('');
+
+  // Filtrer les managers potentiels en fonction du rôle
+  const getPotentialManagers = (role: string) => {
+    const roleHierarchy: Record<string, string[]> = {
+      'developer': ['team_lead', 'manager', 'admin', 'superadmin'],
+      'designer': ['team_lead', 'manager', 'admin', 'superadmin'],
+      'team_lead': ['manager', 'admin', 'superadmin'],
+      'manager': ['admin', 'superadmin'],
+      'admin': ['superadmin'],
+      'superadmin': []
+    };
+
+    const allowedRoles = roleHierarchy[role.toLowerCase()] || [];
+    return teamMembers.filter(member => 
+      allowedRoles.includes(member.role.toLowerCase())
+    );
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -104,14 +129,41 @@ const CreateTeamMemberForm: React.FC<CreateTeamMemberFormProps> = ({ onSubmit, o
                 Rôle
               </div>
             </label>
-            <input
-              type="text"
+            <select
               value={formData.role}
               onChange={(e) => setFormData({ ...formData, role: e.target.value })}
               className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
               required
-            />
+            >
+              <option value="">Sélectionner un rôle</option>
+              <option value="developer">Développeur</option>
+              <option value="designer">Designer</option>
+              <option value="team_lead">Team Lead</option>
+              <option value="manager">Manager</option>
+              <option value="admin">Admin</option>
+            </select>
           </div>
+
+          {/* Supérieur hiérarchique */}
+          {formData.role && (
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Supérieur hiérarchique
+              </label>
+              <select
+                value={formData.managerId}
+                onChange={(e) => setFormData({ ...formData, managerId: e.target.value })}
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+              >
+                <option value="">Sélectionner un supérieur</option>
+                {getPotentialManagers(formData.role).map((manager) => (
+                  <option key={manager.id} value={manager.id}>
+                    {manager.name} ({manager.role})
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
 
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">

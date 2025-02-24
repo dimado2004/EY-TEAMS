@@ -13,6 +13,7 @@ import {
 } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import type { Task } from '../types/task';
+import { activityLogService } from './activityLogService';
 
 const COLLECTION_NAME = 'tasks';
 
@@ -28,7 +29,26 @@ export const taskService = {
       };
 
       const docRef = await addDoc(collection(db, COLLECTION_NAME), taskData);
-      return { id: docRef.id, ...taskData };
+      const newTask = { id: docRef.id, ...taskData };
+
+      // Créer le log d'activité
+      await activityLogService.createLog({
+        type: 'task',
+        action: 'create',
+        userId: data.assignees[0]?.id || '',
+        userName: data.assignees[0]?.name || '',
+        userAvatar: data.assignees[0]?.avatar || '',
+        targetId: newTask.id,
+        targetName: newTask.title,
+        details: `a créé la tâche "${newTask.title}"`,
+        metadata: {
+          priority: newTask.priority,
+          dueDate: newTask.dueDate,
+          projectId: newTask.projectId
+        }
+      });
+
+      return newTask;
     } catch (error) {
       console.error('Error creating task:', error);
       throw error;
@@ -42,7 +62,6 @@ export const taskService = {
         updatedAt: Timestamp.now()
       };
 
-      // Convertir les dates si elles sont présentes
       if (data.startDate) {
         updateData.startDate = Timestamp.fromDate(new Date(data.startDate));
       }
@@ -51,7 +70,28 @@ export const taskService = {
       }
 
       await updateDoc(doc(db, COLLECTION_NAME, id), updateData);
-      return { id, ...updateData };
+      const updatedTask = { id, ...updateData };
+
+      // Créer le log d'activité
+      await activityLogService.createLog({
+        type: 'task',
+        action: data.status === 'done' ? 'complete' : 'update',
+        userId: data.assignees?.[0]?.id || '',
+        userName: data.assignees?.[0]?.name || '',
+        userAvatar: data.assignees?.[0]?.avatar || '',
+        targetId: id,
+        targetName: data.title || '',
+        details: data.status === 'done' 
+          ? `a terminé la tâche "${data.title}"`
+          : `a mis à jour la tâche "${data.title}"`,
+        metadata: {
+          status: data.status,
+          progress: data.progress,
+          changes: Object.keys(data).filter(key => key !== 'updatedAt')
+        }
+      });
+
+      return updatedTask;
     } catch (error) {
       console.error('Error updating task:', error);
       throw error;

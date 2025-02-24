@@ -28,6 +28,8 @@ import SecuritySettings from './components/settings/SecuritySettings';
 import UserSettings from './components/settings/UserSettings';
 import UserManagement from './components/settings/UserManagement';
 import NotificationsPage from './components/NotificationsPage';
+import ActivityLogs from './components/ActivityLogs';
+import AttendanceManager from './components/AttendanceManager';
 
 const App: React.FC = () => {
   const { currentUser, userProfile, loading } = useAuth();
@@ -50,6 +52,7 @@ const App: React.FC = () => {
     return (
       <Routes>
         <Route path="/login" element={<LoginForm />} />
+        <Route path="/signup" element={<SignUpForm />} />
         <Route path="/signup" element={<SignUpForm />} />
         <Route path="/forgot-password" element={<ForgotPasswordForm />} />
         <Route path="*" element={<Navigate to="/login" replace />} />
@@ -88,6 +91,16 @@ const App: React.FC = () => {
             <Route path="/workload" element={
               <ProtectedRoute>
                 <WorkloadManager />
+              </ProtectedRoute>
+            } />
+            <Route path="/activity-logs" element={
+              <ProtectedRoute>
+                <ActivityLogs />
+              </ProtectedRoute>
+            } />
+            <Route path="/attendance" element={
+              <ProtectedRoute>
+                <AttendanceManager />
               </ProtectedRoute>
             } />
 

@@ -24,6 +24,8 @@ const TeamList: React.FC<TeamListProps> = ({ members, onMemberUpdated }) => {
   const [loading, setLoading] = useState(false);
 
   const handleDeleteMember = async (member: TeamMember) => {
+    if (!isSuperAdmin) return; // Extra security check
+    
     if (!window.confirm(`Êtes-vous sûr de vouloir supprimer ${member.name} ?`)) {
       return;
     }
@@ -57,68 +59,78 @@ const TeamList: React.FC<TeamListProps> = ({ members, onMemberUpdated }) => {
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        {members.map((member) => (
-          <div
-            key={member.id}
-            className="bg-white rounded-lg p-4 shadow-sm border border-gray-100 hover:shadow-md transition-shadow"
-          >
-            <div className="flex items-center gap-4">
-              <img
-                src={member.avatar}
-                alt={member.name}
-                className="w-12 h-12 rounded-full object-cover"
-              />
-              <div className="flex-1">
-                <h4 className="font-medium text-gray-900">{member.name}</h4>
-                <p className="text-sm text-gray-600">{member.role}</p>
-              </div>
-              <div className="flex flex-col items-end">
-                <div className="flex items-center gap-1">
-                  <Trophy className="w-4 h-4 text-yellow-500" />
-                  <span className="text-sm font-medium">Niv. {member.level}</span>
+        {members.map((member) => {
+          const manager = members.find(m => m.id === member.managerId);
+          
+          return (
+            <div
+              key={member.id}
+              className="bg-white rounded-lg p-4 shadow-sm border border-gray-100 hover:shadow-md transition-shadow"
+            >
+              <div className="flex items-center gap-4">
+                <img
+                  src={member.avatar}
+                  alt={member.name}
+                  className="w-12 h-12 rounded-full object-cover"
+                />
+                <div className="flex-1">
+                  <h4 className="font-medium text-gray-900">{member.name}</h4>
+                  <p className="text-sm text-gray-600">{member.role}</p>
+                  {manager && (
+                    <p className="text-xs text-gray-500 mt-1">
+                      Manager: {manager.name}
+                    </p>
+                  )}
                 </div>
-                <div className="text-xs text-gray-500">{member.points} pts</div>
+                <div className="flex flex-col items-end">
+                  <div className="flex items-center gap-1">
+                    <Trophy className="w-4 h-4 text-yellow-500" />
+                    <span className="text-sm font-medium">Niv. {member.level}</span>
+                  </div>
+                  <div className="text-xs text-gray-500">{member.points} pts</div>
+                </div>
+              </div>
+
+              {/* Actions */}
+              <div className="flex justify-end gap-2 mt-4">
+                <button
+                  onClick={() => setViewMember(member)}
+                  className="p-2 text-gray-600 hover:text-blue-600 rounded-lg"
+                  title="Voir"
+                >
+                  <Eye className="w-4 h-4" />
+                </button>
+                <button
+                  onClick={() => setSelectedMemberForAchievements(member)}
+                  className="p-2 text-gray-600 hover:text-purple-600 rounded-lg"
+                  title="Réalisations"
+                >
+                  <Trophy className="w-4 h-4" />
+                </button>
+                {!isViewer && (
+                  <button
+                    onClick={() => setEditMember(member)}
+                    className="p-2 text-gray-600 hover:text-green-600 rounded-lg"
+                    title="Modifier"
+                  >
+                    <Edit2 className="w-4 h-4" />
+                  </button>
+                )}
+                {/* Only show delete button if user is superadmin */}
+                {isSuperAdmin && (
+                  <button
+                    onClick={() => handleDeleteMember(member)}
+                    className="p-2 text-gray-600 hover:text-red-600 rounded-lg"
+                    title="Supprimer"
+                    disabled={loading}
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                )}
               </div>
             </div>
-
-            {/* Actions */}
-            <div className="flex justify-end gap-2 mt-4">
-              <button
-                onClick={() => setViewMember(member)}
-                className="p-2 text-gray-600 hover:text-blue-600 rounded-lg"
-                title="Voir"
-              >
-                <Eye className="w-4 h-4" />
-              </button>
-              <button
-                onClick={() => setSelectedMemberForAchievements(member)}
-                className="p-2 text-gray-600 hover:text-purple-600 rounded-lg"
-                title="Réalisations"
-              >
-                <Trophy className="w-4 h-4" />
-              </button>
-              {!isViewer && (
-                <button
-                  onClick={() => setEditMember(member)}
-                  className="p-2 text-gray-600 hover:text-green-600 rounded-lg"
-                  title="Modifier"
-                >
-                  <Edit2 className="w-4 h-4" />
-                </button>
-              )}
-              {isSuperAdmin && (
-                <button
-                  onClick={() => handleDeleteMember(member)}
-                  className="p-2 text-gray-600 hover:text-red-600 rounded-lg"
-                  title="Supprimer"
-                  disabled={loading}
-                >
-                  <Trash2 className="w-4 h-4" />
-                </button>
-              )}
-            </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
 
       {/* Modal des réalisations */}
@@ -161,6 +173,7 @@ const TeamList: React.FC<TeamListProps> = ({ members, onMemberUpdated }) => {
           onClose={() => setEditMember(null)}
           onSubmit={handleEditSubmit}
           loading={loading}
+          teamMembers={members} // Ajout de la prop teamMembers
         />
       )}
     </div>

@@ -58,6 +58,64 @@ service cloud.firestore {
       allow delete: if isSuperAdmin();
     }
 
+    // Règles pour la collection weeklySchedules
+    match /weeklySchedules/{scheduleId} {
+      allow read: if isAuthenticated() && (
+        isOwner(resource.data.userId) ||
+        hasPermission('manage_attendance') ||
+        isAdmin()
+      );
+      allow create: if isAuthenticated() && (
+        isOwner(request.resource.data.userId) ||
+        hasPermission('manage_attendance')
+      );
+      allow update: if isAuthenticated() && (
+        isOwner(resource.data.userId) ||
+        hasPermission('manage_attendance') ||
+        isAdmin()
+      );
+      allow delete: if isSuperAdmin();
+    }
+
+    // Règles pour la collection absences
+    match /absences/{absenceId} {
+      allow read: if isAuthenticated() && (
+        isOwner(resource.data.userId) ||
+        hasPermission('manage_attendance') ||
+        isAdmin()
+      );
+      allow create: if isAuthenticated() && (
+        isOwner(request.resource.data.userId) ||
+        hasPermission('manage_attendance')
+      );
+      allow update: if isAuthenticated() && (
+        isOwner(resource.data.userId) ||
+        hasPermission('manage_attendance') ||
+        isAdmin()
+      );
+      allow delete: if isSuperAdmin();
+    }
+
+    // Règles pour la collection attendanceRecords
+    match /attendanceRecords/{recordId} {
+      allow read: if isAuthenticated() && (
+        isOwner(resource.data.userId) ||
+        hasPermission('manage_attendance') ||
+        isAdmin()
+      );
+      allow create: if isAuthenticated() && (
+        isOwner(request.resource.data.userId) ||
+        hasPermission('manage_attendance')
+      );
+      allow update: if isAuthenticated() && (
+        isOwner(resource.data.userId) ||
+        hasPermission('manage_attendance') ||
+        isAdmin()
+      );
+      allow delete: if isSuperAdmin();
+    }
+
+    // [Existing rules continue below...]
     // Règles pour la collection feedback
     match /feedback/{feedbackId} {
       allow read: if isAuthenticated() && (
@@ -104,121 +162,14 @@ service cloud.firestore {
       );
     }
 
-    // Règles pour la collection tasks
-    match /tasks/{taskId} {
-      allow read: if isAuthenticated();
-      allow create: if isAuthenticated() && (
-        hasPermission('manage_tasks') || 
-        isAdmin()
-      );
-      allow update: if isAuthenticated() && (
-        hasPermission('manage_tasks') || 
-        request.auth.uid in resource.data.assignees.id || 
-        isAdmin()
-      );
-      allow delete: if isSuperAdmin();
-    }
-
-    // Règles pour la collection products
-    match /products/{productId} {
-      allow read: if isAuthenticated();
-      allow create: if isAuthenticated() && (
-        hasPermission('manage_products') || 
-        isAdmin()
-      );
-      allow update: if isAuthenticated() && (
-        hasPermission('manage_products') || 
-        isAdmin()
-      );
-      allow delete: if isSuperAdmin();
-    }
-
-    // Règles pour la collection teamMembers
-    match /teamMembers/{memberId} {
-      allow read: if isAuthenticated();
-      allow create: if isAuthenticated() && (
-        hasPermission('manage_team') || 
-        isAdmin()
-      );
-      allow update: if isAuthenticated() && (
-        hasPermission('manage_team') || 
-        isAdmin()
-      );
-      allow delete: if isSuperAdmin();
-    }
-
-     // Règles pour la collection gamification
-    match /gamification/{userId} {
+    // Règles pour la collection activityLogs
+    match /activityLogs/{logId} {
       allow read: if isAuthenticated() && (
-        isOwner(userId) ||
-        hasPermission('view_gamification') ||
+        hasPermission('view_logs') ||
         isAdmin() ||
-        isViewer() 
+        hasRole('viewer')
       );
-      allow create: if isAuthenticated() && isOwner(userId);
-      allow update: if isAuthenticated() && (
-        isOwner(userId) ||
-        hasPermission('manage_gamification') ||
-        isAdmin()
-      );
-      allow delete: if isSuperAdmin();
-    }
-
-    // Règles pour la collection achievements
-    match /achievements/{achievementId} {
-      allow read: if isAuthenticated();
-      allow create, update: if isAuthenticated() && (
-        hasPermission('manage_achievements') ||
-        isAdmin()
-      );
-      allow delete: if isSuperAdmin();
-    }
-
-    // Règles pour la collection badges
-    match /badges/{badgeId} {
-      allow read: if isAuthenticated();
-      allow create, update: if isAuthenticated() && (
-        hasPermission('manage_badges') ||
-        isAdmin()
-      );
-      allow delete: if isSuperAdmin();
-    }
-
-    // Règles pour la collection wellnessSurveys
-    match /wellnessSurveys/{surveyId} {
-      allow read: if isAuthenticated() && (
-        resource.data.employeeId == request.auth.uid ||
-        hasPermission('manage_wellness') ||
-        isAdmin()
-      );
-      allow create: if isAuthenticated() && (
-        request.resource.data.employeeId == request.auth.uid ||
-        hasPermission('manage_wellness')
-      );
-      allow update: if isAuthenticated() && (
-        resource.data.employeeId == request.auth.uid ||
-        hasPermission('manage_wellness') ||
-        isAdmin()
-      );
-      allow delete: if isSuperAdmin();
-    }
-
-    // Règles pour la collection careerDevelopment
-    match /careerDevelopment/{developmentId} {
-      allow read: if isAuthenticated() && (
-        resource.data.employeeId == request.auth.uid ||
-        hasPermission('manage_career') ||
-        isAdmin()
-      );
-      allow create: if isAuthenticated() && (
-        request.resource.data.employeeId == request.auth.uid ||
-        hasPermission('manage_career')
-      );
-      allow update: if isAuthenticated() && (
-        resource.data.employeeId == request.auth.uid ||
-        hasPermission('manage_career') ||
-        isAdmin()
-      );
+      allow create: if isAuthenticated();
       allow delete: if isSuperAdmin();
     }
   }

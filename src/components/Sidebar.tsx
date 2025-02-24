@@ -21,7 +21,9 @@ import {
   LogOut,
   Package,
   Shield,
-  BookOpen
+  BookOpen,
+  Activity,
+  Clock
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import NotificationCenter from './NotificationCenter';
@@ -45,6 +47,8 @@ const Sidebar: React.FC<{ activeTab: string; onTabChange: (tab: string) => void 
     { icon: Users, label: 'Team', value: 'team', path: '/team' },
     { icon: CheckSquare, label: 'Tasks', value: 'tasks', path: '/tasks' },
     ...(!isViewer ? [{ icon: Briefcase, label: 'Charge de travail', value: 'workload', path: '/workload' }] : []),
+    { icon: Activity, label: 'Journaux d\'Activités', value: 'activity-logs', path: '/activity-logs' },
+    { icon: Clock, label: 'Présences', value: 'attendance', path: '/attendance' },
   ];
 
   const analyticsMenuItems = [

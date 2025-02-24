@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
-import { X, User, Plus } from 'lucide-react';
+import { User, Briefcase, Star, X } from 'lucide-react';
 import type { TeamMember } from '../../types/team';
 
 interface EditMemberModalProps {
   member: TeamMember;
+  teamMembers: TeamMember[]; // Liste complète des membres
   onClose: () => void;
   onSubmit: (member: TeamMember) => Promise<void>;
   loading?: boolean;
@@ -11,12 +12,18 @@ interface EditMemberModalProps {
 
 const EditMemberModal: React.FC<EditMemberModalProps> = ({
   member,
+  teamMembers,
   onClose,
   onSubmit,
   loading
 }) => {
   const [formData, setFormData] = useState(member);
   const [newSkill, setNewSkill] = useState('');
+
+  // Obtenir tous les managers potentiels (tous les membres sauf le membre actuel)
+  const getPotentialManagers = () => {
+    return teamMembers.filter(m => m.id !== member.id);
+  };
 
   const handleAddSkill = () => {
     if (newSkill.trim() && !formData.skills.includes(newSkill.trim())) {
@@ -35,19 +42,14 @@ const EditMemberModal: React.FC<EditMemberModalProps> = ({
     });
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    try {
-      await onSubmit(formData);
-    } catch (error) {
-      console.error('Error updating member:', error);
-      alert('Erreur lors de la mise à jour du membre');
-    }
+    onSubmit(formData);
   };
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
-      <div className="bg-white rounded-lg w-full max-w-2xl">
+      <div className="bg-white rounded-lg w-full max-w-md">
         <div className="flex justify-between items-center p-6 border-b border-gray-200">
           <h2 className="text-xl font-semibold text-gray-900">Modifier le membre</h2>
           <button
@@ -59,7 +61,6 @@ const EditMemberModal: React.FC<EditMemberModalProps> = ({
         </div>
 
         <form onSubmit={handleSubmit} className="p-6 space-y-4">
-          {/* Avatar URL */}
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">
               URL de l'avatar
@@ -71,14 +72,14 @@ const EditMemberModal: React.FC<EditMemberModalProps> = ({
               placeholder="https://example.com/avatar.jpg"
               className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
             />
-            <p className="mt-1 text-sm text-gray-500">
-              Laissez vide pour utiliser l'avatar par défaut
-            </p>
           </div>
 
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">
-              Nom complet
+              <div className="flex items-center gap-2">
+                <User className="w-4 h-4" />
+                Nom complet
+              </div>
             </label>
             <input
               type="text"
@@ -104,20 +105,50 @@ const EditMemberModal: React.FC<EditMemberModalProps> = ({
 
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">
-              Rôle
+              <div className="flex items-center gap-2">
+                <Briefcase className="w-4 h-4" />
+                Rôle
+              </div>
             </label>
-            <input
-              type="text"
+            <select
               value={formData.role}
               onChange={(e) => setFormData({ ...formData, role: e.target.value })}
               className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
               required
-            />
+            >
+              <option value="developer">Développeur</option>
+              <option value="designer">Designer</option>
+              <option value="team_lead">Team Lead</option>
+              <option value="manager">Manager</option>
+              <option value="admin">Admin</option>
+              <option value="superadmin">Super Admin</option>
+            </select>
           </div>
 
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">
-              Compétences
+              Supérieur hiérarchique
+            </label>
+            <select
+              value={formData.managerId || ''}
+              onChange={(e) => setFormData({ ...formData, managerId: e.target.value || undefined })}
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+            >
+              <option value="">Sélectionner un supérieur</option>
+              {getPotentialManagers().map((manager) => (
+                <option key={manager.id} value={manager.id}>
+                  {manager.name} ({manager.role})
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              <div className="flex items-center gap-2">
+                <Star className="w-4 h-4" />
+                Compétences
+              </div>
             </label>
             <div className="flex gap-2 mb-2">
               <input
@@ -130,9 +161,8 @@ const EditMemberModal: React.FC<EditMemberModalProps> = ({
               <button
                 type="button"
                 onClick={handleAddSkill}
-                className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
+                className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
               >
-                <Plus className="w-4 h-4" />
                 Ajouter
               </button>
             </div>

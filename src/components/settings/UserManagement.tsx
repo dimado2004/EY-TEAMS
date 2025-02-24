@@ -1,11 +1,15 @@
 import React, { useState, useEffect } from 'react';
-import { Shield, UserPlus, Edit2, Trash2, Lock, Users, X, Save, Eye, EyeOff } from 'lucide-react';
+import { 
+  Shield, UserPlus, Edit2, Trash2, Lock, Users, X, Save, Eye, EyeOff, Image, Link2, AlertTriangle 
+} from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { collection, getDocs, doc, updateDoc, deleteDoc, setDoc } from 'firebase/firestore';
 import { createUserWithEmailAndPassword } from 'firebase/auth';
 import { db, auth } from '../../lib/firebase';
 import type { UserProfile, UserRole } from '../../types/auth';
+import type { TeamMember } from '../../types/team';
 import { ROLE_PERMISSIONS } from '../../types/auth';
+import { teamService } from '../../services/teamService';
 import LoadingState from '../LoadingState';
 import ErrorState from '../ErrorState';
 
@@ -14,10 +18,12 @@ const DEFAULT_AVATAR = 'https://images.unsplash.com/photo-1472099645785-5658abf4
 const UserManagement: React.FC = () => {
   const { userProfile } = useAuth();
   const [users, setUsers] = useState<UserProfile[]>([]);
+  const [teamMembers, setTeamMembers] = useState<TeamMember[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
   const [showAddModal, setShowAddModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
+  const [showLinkModal, setShowLinkModal] = useState(false);
   const [selectedUser, setSelectedUser] = useState<UserProfile | null>(null);
   const [showPassword, setShowPassword] = useState(false);
   const [passwordError, setPasswordError] = useState('');
@@ -27,29 +33,56 @@ const UserManagement: React.FC = () => {
     password: '',
     displayName: '',
     role: 'viewer' as UserRole,
-    avatar: ''
+    avatar: '',
+    managerId: ''
   });
 
+  // État pour la liaison utilisateur-membre
+  const [selectedMemberId, setSelectedMemberId] = useState<string>('');
+
   useEffect(() => {
-    loadUsers();
+    loadData();
   }, []);
 
-  const loadUsers = async () => {
+  const loadData = async () => {
     try {
       setLoading(true);
-      const usersSnapshot = await getDocs(collection(db, 'users'));
+      const [usersSnapshot, membersData] = await Promise.all([
+        getDocs(collection(db, 'users')),
+        teamService.getAllMembers()
+      ]);
+      
       const usersData = usersSnapshot.docs.map(doc => ({
         ...doc.data(),
         uid: doc.id
       })) as UserProfile[];
+      
       setUsers(usersData);
+      setTeamMembers(membersData);
       setError(null);
     } catch (err) {
-      console.error('Erreur lors du chargement des utilisateurs:', err);
+      console.error('Erreur lors du chargement des données:', err);
       setError(err as Error);
     } finally {
       setLoading(false);
     }
+  };
+
+  // Filtrer les managers potentiels en fonction du rôle
+  const getPotentialManagers = (role: UserRole) => {
+    const roleHierarchy = {
+      viewer: ['developer', 'team_lead', 'manager', 'admin', 'superadmin'],
+      developer: ['team_lead', 'manager', 'admin', 'superadmin'],
+      team_lead: ['manager', 'admin', 'superadmin'],
+      manager: ['admin', 'superadmin'],
+      admin: ['superadmin'],
+      superadmin: []
+    };
+
+    return users.filter(user => 
+      roleHierarchy[role].includes(user.role) && 
+      user.uid !== selectedUser?.uid
+    );
   };
 
   const validatePassword = (password: string) => {
@@ -85,6 +118,7 @@ const UserManagement: React.FC = () => {
         email: formData.email,
         displayName: formData.displayName,
         role: formData.role,
+        managerId: formData.managerId || null,
         avatar: formData.avatar || DEFAULT_AVATAR,
         permissions: ROLE_PERMISSIONS[formData.role],
         createdAt: new Date().toISOString(),
@@ -97,7 +131,7 @@ const UserManagement: React.FC = () => {
       
       setUsers(prev => [...prev, { ...newUser, uid: userCredential.user.uid }]);
       setShowAddModal(false);
-      setFormData({ email: '', password: '', displayName: '', role: 'viewer', avatar: '' });
+      setFormData({ email: '', password: '', displayName: '', role: 'viewer', avatar: '', managerId: '' });
     } catch (err) {
       console.error('Erreur lors de l\'ajout de l\'utilisateur:', err);
       setError(err as Error);
@@ -116,6 +150,7 @@ const UserManagement: React.FC = () => {
       const updates = {
         displayName: formData.displayName,
         role: formData.role,
+        managerId: formData.managerId || null,
         avatar: formData.avatar || selectedUser.avatar,
         permissions: ROLE_PERMISSIONS[formData.role],
         updatedAt: new Date().toISOString()
@@ -129,7 +164,7 @@ const UserManagement: React.FC = () => {
       
       setShowEditModal(false);
       setSelectedUser(null);
-      setFormData({ email: '', password: '', displayName: '', role: 'viewer', avatar: '' });
+      setFormData({ email: '', password: '', displayName: '', role: 'viewer', avatar: '', managerId: '' });
     } catch (err) {
       console.error('Erreur lors de la mise à jour:', err);
       setError(err as Error);
@@ -162,9 +197,53 @@ const UserManagement: React.FC = () => {
       password: '',
       displayName: user.displayName || '',
       role: user.role,
-      avatar: user.avatar || ''
+      avatar: user.avatar || '',
+      managerId: user.managerId || ''
     });
     setShowEditModal(true);
+  };
+
+  const handleLinkClick = (user: UserProfile) => {
+    setSelectedUser(user);
+    setSelectedMemberId(user.linkedMemberId || '');
+    setShowLinkModal(true);
+  };
+
+  const handleLinkSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedUser || !selectedMemberId) return;
+
+    try {
+      setLoading(true);
+      
+      // Mettre à jour l'utilisateur avec l'ID du membre
+      const userRef = doc(db, 'users', selectedUser.uid);
+      await updateDoc(userRef, {
+        linkedMemberId: selectedMemberId,
+        updatedAt: new Date().toISOString()
+      });
+
+      // Mettre à jour le membre avec l'ID de l'utilisateur
+      await teamService.updateMember(selectedMemberId, {
+        linkedUserId: selectedUser.uid
+      });
+
+      // Mettre à jour l'état local
+      setUsers(prev => prev.map(user => 
+        user.uid === selectedUser.uid 
+          ? { ...user, linkedMemberId: selectedMemberId }
+          : user
+      ));
+
+      setShowLinkModal(false);
+      setSelectedUser(null);
+      setSelectedMemberId('');
+    } catch (err) {
+      console.error('Erreur lors de la liaison:', err);
+      setError(err as Error);
+    } finally {
+      setLoading(false);
+    }
   };
 
   const UserModal = ({ isEdit = false }: { isEdit?: boolean }) => (
@@ -265,6 +344,24 @@ const UserManagement: React.FC = () => {
 
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">
+              Supérieur hiérarchique
+            </label>
+            <select
+              value={formData.managerId}
+              onChange={(e) => setFormData({ ...formData, managerId: e.target.value })}
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+            >
+              <option value="">Sélectionner un supérieur</option>
+              {getPotentialManagers(formData.role).map((manager) => (
+                <option key={manager.uid} value={manager.uid}>
+                  {manager.displayName || manager.email} ({manager.role})
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">
               URL de l'avatar
             </label>
             <input
@@ -281,6 +378,7 @@ const UserManagement: React.FC = () => {
               type="button"
               onClick={() => isEdit ? setShowEditModal(false) : setShowAddModal(false)}
               className="px-4 py-2 text-gray-700 hover:text-gray-900"
+              disabled={loading}
             >
               Annuler
             </button>
@@ -291,6 +389,80 @@ const UserManagement: React.FC = () => {
             >
               <Save className="w-4 h-4" />
               {isEdit ? 'Mettre à jour' : 'Ajouter'}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+
+  // Modal de liaison utilisateur-membre
+  const LinkModal = () => (
+    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+      <div className="bg-white rounded-lg w-full max-w-md">
+        <div className="flex justify-between items-center p-6 border-b border-gray-200">
+          <h2 className="text-xl font-semibold text-gray-900">
+            Lier à un membre de l'équipe
+          </h2>
+          <button
+            onClick={() => setShowLinkModal(false)}
+            className="text-gray-500 hover:text-gray-700"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+
+        <form onSubmit={handleLinkSubmit} className="p-6 space-y-4">
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              Utilisateur
+            </label>
+            <input
+              type="text"
+              value={selectedUser?.displayName || selectedUser?.email || ''}
+              disabled
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg bg-gray-50"
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              Membre de l'équipe
+            </label>
+            <select
+              value={selectedMemberId}
+              onChange={(e) => setSelectedMemberId(e.target.value)}
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+              required
+            >
+              <option value="">Sélectionner un membre</option>
+              {teamMembers
+                .filter(member => !member.linkedUserId || member.linkedUserId === selectedUser?.uid)
+                .map((member) => (
+                  <option key={member.id} value={member.id}>
+                    {member.name} ({member.role})
+                  </option>
+                ))
+              }
+            </select>
+          </div>
+
+          <div className="flex justify-end gap-4 mt-6">
+            <button
+              type="button"
+              onClick={() => setShowLinkModal(false)}
+              className="px-4 py-2 text-gray-700 hover:text-gray-900"
+              disabled={loading}
+            >
+              Annuler
+            </button>
+            <button
+              type="submit"
+              className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 flex items-center gap-2"
+              disabled={loading || !selectedMemberId}
+            >
+              <Link2 className="w-4 h-4" />
+              {loading ? 'Liaison...' : 'Lier'}
             </button>
           </div>
         </form>
@@ -311,7 +483,7 @@ const UserManagement: React.FC = () => {
   }
 
   if (error) {
-    return <ErrorState error={error} onRetry={loadUsers} />;
+    return <ErrorState error={error} onRetry={loadData} />;
   }
 
   return (
@@ -363,58 +535,80 @@ const UserManagement: React.FC = () => {
           </div>
 
           <div className="space-y-4">
-            {users.map((user) => (
-              <div
-                key={user.uid}
-                className="flex items-center justify-between p-4 bg-gray-50 rounded-lg hover:bg-gray-100"
-              >
-                <div className="flex items-center gap-4">
-                  <img
-                    src={user.avatar || DEFAULT_AVATAR}
-                    alt={user.displayName || user.email}
-                    className="w-10 h-10 rounded-full object-cover"
-                  />
-                  <div>
-                    <div className="font-medium text-gray-900">
-                      {user.displayName || user.email}
+            {users.map((user) => {
+              const manager = users.find(u => u.uid === user.managerId);
+              const linkedMember = teamMembers.find(m => m.id === user.linkedMemberId);
+              
+              return (
+                <div
+                  key={user.uid}
+                  className="flex items-center justify-between p-4 bg-gray-50 rounded-lg hover:bg-gray-100"
+                >
+                  <div className="flex items-center gap-4">
+                    <img
+                      src={user.avatar || DEFAULT_AVATAR}
+                      alt={user.displayName || user.email}
+                      className="w-10 h-10 rounded-full object-cover"
+                    />
+                    <div>
+                      <div className="font-medium text-gray-900">
+                        {user.displayName || user.email}
+                      </div>
+                      <div className="text-sm text-gray-500">{user.email}</div>
+                      {manager && (
+                        <div className="text-xs text-gray-500 mt-1">
+                          Manager: {manager.displayName || manager.email}
+                        </div>
+                      )}
+                      {linkedMember && (
+                        <div className="text-xs text-blue-600 mt-1">
+                          Lié à: {linkedMember.name}
+                        </div>
+                      )}
                     </div>
-                    <div className="text-sm text-gray-500">{user.email}</div>
                   </div>
-                </div>
 
-                <div className="flex items-center gap-4">
-                  <span className={`px-2 py-1 rounded-full text-xs ${
-                    user.role === 'superadmin' ? 'bg-purple-100 text-purple-800' :
-                    user.role === 'admin' ? 'bg-red-100 text-red-800' :
-                    user.role === 'manager' ? 'bg-blue-100 text-blue-800' :
-                    user.role === 'team_lead' ? 'bg-green-100 text-green-800' :
-                    user.role === 'developer' ? 'bg-yellow-100 text-yellow-800' :
-                    'bg-gray-100 text-gray-800'
-                  }`}>
-                    {user.role}
-                  </span>
+                  <div className="flex items-center gap-4">
+                    <span className={`px-2 py-1 rounded-full text-xs ${
+                      user.role === 'superadmin' ? 'bg-purple-100 text-purple-800' :
+                      user.role === 'admin' ? 'bg-red-100 text-red-800' :
+                      user.role === 'manager' ? 'bg-blue-100 text-blue-800' :
+                      user.role === 'team_lead' ? 'bg-green-100 text-green-800' :
+                      user.role === 'developer' ? 'bg-yellow-100 text-yellow-800' :
+                      'bg-gray-100 text-gray-800'
+                    }`}>
+                      {user.role}
+                    </span>
 
-                  <div className="flex items-center gap-2">
-                    <button
-                      onClick={() => handleEditClick(user)}
-                      className="p-2 text-gray-400 hover:text-blue-600 rounded-lg"
-                      title="Modifier"
-                    >
-                      <Edit2 className="w-4 h-4" />
-                    </button>
-                    {user.role !== 'superadmin' && (
+                    <div className="flex items-center gap-2">
                       <button
-                        onClick={() => handleDeleteUser(user.uid)}
-                        className="p-2 text-gray-400 hover:text-red-600 rounded-lg"
-                        title="Supprimer"
+                        onClick={() => handleLinkClick(user)}
+                        className="p-2 text-gray-400 hover:text-blue-600 rounded-lg"
+                        title="Lier à un membre"
                       >
-                        <Trash2 className="w-4 h-4" />
+                        <Link2 className="w-4 h-4" />
                       </button>
-                    )}
+                      <button
+                        onClick={() => handleEditClick(user)}
+                        className="p-2 text-gray-400 hover:text-blue-600 rounded-lg"
+                        title="Modifier"
+                      >
+                        <Edit2 className="w-4 h-4" />
+                      </button>
+                      {user.role !== 'superadmin' && (
+                        <button
+                          onClick={() => handleDeleteUser(user.uid)}
+                          className="p-2 text-gray-400 hover:text-red-600 rounded-lg"
+                          title="Supprimer"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      )}
+                    </div>
                   </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       </div>
@@ -422,6 +616,7 @@ const UserManagement: React.FC = () => {
       {/* Modals */}
       {showAddModal && <UserModal />}
       {showEditModal && <UserModal isEdit />}
+      {showLinkModal && <LinkModal />}
     </div>
   );
 };

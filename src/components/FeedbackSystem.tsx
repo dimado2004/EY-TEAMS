@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { MessageSquare, ThumbsUp, Flag, Send, Calendar, Tag, Eye, EyeOff, Clock, User, Filter, X } from 'lucide-react';
+import { MessageSquare, ThumbsUp, Flag, Send, Calendar, Tag, Eye, EyeOff, Clock, User, Filter, X, Reply } from 'lucide-react';
 import type { FeedbackEntry } from '../types';
 import type { UserProfile } from '../types/auth';
 import { useAuth } from '../contexts/AuthContext';
@@ -23,6 +23,10 @@ const FeedbackSystem: React.FC = () => {
     category: 'performance' as FeedbackEntry['category'],
     private: false
   });
+
+  // États pour la réponse
+  const [replyingTo, setReplyingTo] = useState<string | null>(null);
+  const [replyContent, setReplyContent] = useState('');
 
   // États pour les filtres
   const [filters, setFilters] = useState({
@@ -121,7 +125,53 @@ const FeedbackSystem: React.FC = () => {
     }
   };
 
-  // Fonction de filtrage des feedbacks
+  const handleReply = async (feedbackId: string) => {
+    if (!currentUser || !userProfile || !replyContent.trim()) return;
+
+    try {
+      setLoading(true);
+      const originalFeedback = feedback.find(f => f.id === feedbackId);
+      if (!originalFeedback) return;
+
+      const replyData = {
+        from: {
+          id: currentUser.uid,
+          name: userProfile.displayName || userProfile.email,
+          avatar: userProfile.avatar || ''
+        },
+        to: originalFeedback.from,
+        type: 'feedback',
+        category: originalFeedback.category,
+        content: replyContent,
+        private: originalFeedback.private,
+        replyTo: {
+          id: feedbackId,
+          content: originalFeedback.content
+        }
+      };
+
+      const createdReply = await feedbackService.createFeedback(replyData);
+
+      await notificationService.createNotification({
+        userId: originalFeedback.from.id,
+        type: 'feedback',
+        title: 'Nouvelle réponse à votre feedback',
+        message: `${userProfile.displayName || userProfile.email} a répondu à votre feedback`,
+        priority: 'medium',
+        link: `/feedback/${createdReply.id}`
+      });
+
+      setFeedback(prev => [createdReply, ...prev]);
+      setReplyingTo(null);
+      setReplyContent('');
+    } catch (err) {
+      console.error('Error submitting reply:', err);
+      setError(err as Error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const filteredFeedback = feedback.filter(entry => {
     if (filters.type !== 'all' && entry.type !== filters.type) return false;
     if (filters.category !== 'all' && entry.category !== filters.category) return false;
@@ -425,17 +475,15 @@ const FeedbackSystem: React.FC = () => {
                       </span>
                     </button>
                     <button
-                      onClick={() => handleReaction(entry.id, 'helpful')}
+                      onClick={() => setReplyingTo(replyingTo === entry.id ? null : entry.id)}
                       className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-colors ${
-                        entry.reactions.some(r => r.userId === currentUser?.uid && r.type === 'helpful')
-                          ? 'bg-green-100 text-green-700'
+                        replyingTo === entry.id
+                          ? 'bg-purple-100 text-purple-700'
                           : 'text-gray-600 hover:bg-gray-100'
                       }`}
                     >
-                      <MessageSquare className="w-4 h-4" />
-                      <span className="text-sm font-medium">
-                        {entry.reactions.filter(r => r.type === 'helpful').length}
-                      </span>
+                      <Reply className="w-4 h-4" />
+                      <span className="text-sm font-medium">Répondre</span>
                     </button>
                     {!entry.private && (
                       <button 
@@ -446,6 +494,49 @@ const FeedbackSystem: React.FC = () => {
                       </button>
                     )}
                   </div>
+
+                  {/* Formulaire de réponse */}
+                  {replyingTo === entry.id && (
+                    <div className="mt-4 pt-4 border-t border-gray-100">
+                      <div className="flex gap-4">
+                        <img
+                          src={userProfile?.avatar || 'https://cdn1.vc4a.com/media/2017/06/eyone-logo.png'}
+                          alt={userProfile?.displayName || 'Profile'}
+                          className="w-8 h-8 rounded-full"
+                        />
+                        <div className="flex-1">
+                          <textarea
+                            value={replyContent}
+                            onChange={(e) => setReplyContent(e.target.value)}
+                            placeholder="Votre réponse..."
+                            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 resize-none"
+                            rows={3}
+                          />
+                          <div className="flex justify-end gap-2 mt-2">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setReplyingTo(null);
+                                setReplyContent('');
+                              }}
+                              className="px-3 py-1.5 text-gray-600 hover:text-gray-900"
+                            >
+                              Annuler
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleReply(entry.id)}
+                              disabled={!replyContent.trim() || loading}
+                              className="flex items-center gap-2 px-3 py-1.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50"
+                            >
+                              <Send className="w-4 h-4" />
+                              Répondre
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
             ))

@@ -10,6 +10,7 @@ export interface TeamMember {
   points: number;
   badges: string[];
   skills: string[];
+  managerId?: string; // ID du supérieur hiérarchique
   createdAt: Timestamp;
   updatedAt: Timestamp;
 }

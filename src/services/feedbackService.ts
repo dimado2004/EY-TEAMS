@@ -12,6 +12,7 @@ import {
 } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import type { FeedbackEntry } from '../types/feedback';
+import { activityLogService } from './activityLogService';
 
 const COLLECTION_NAME = 'feedback';
 
@@ -25,7 +26,27 @@ export const feedbackService = {
       };
 
       const docRef = await addDoc(collection(db, COLLECTION_NAME), feedbackData);
-      return { id: docRef.id, ...feedbackData };
+      const newFeedback = { id: docRef.id, ...feedbackData };
+
+      // Créer le log d'activité
+      if (!data.private) {
+        await activityLogService.createLog({
+          type: 'feedback',
+          action: 'create',
+          userId: data.from.id,
+          userName: data.from.name,
+          userAvatar: data.from.avatar,
+          targetId: data.to.id,
+          targetName: data.to.name,
+          details: `a donné un feedback à ${data.to.name}`,
+          metadata: {
+            type: data.type,
+            category: data.category
+          }
+        });
+      }
+
+      return newFeedback;
     } catch (error) {
       console.error('Error creating feedback:', error);
       throw error;
@@ -78,6 +99,8 @@ export const feedbackService = {
   async addReaction(feedbackId: string, userId: string, type: 'like' | 'helpful') {
     try {
       const feedbackRef = doc(db, COLLECTION_NAME, feedbackId);
+      const feedback = await this.getFeedback(feedbackId);
+      
       const reaction = {
         type,
         userId,
@@ -85,8 +108,25 @@ export const feedbackService = {
       };
 
       await updateDoc(feedbackRef, {
-        reactions: [...(await this.getFeedback(feedbackId)).reactions, reaction]
+        reactions: [...feedback.reactions, reaction]
       });
+
+      // Créer le log d'activité
+      if (!feedback.private) {
+        await activityLogService.createLog({
+          type: 'feedback',
+          action: 'update',
+          userId,
+          userName: 'Utilisateur', // À adapter selon votre logique
+          userAvatar: '',
+          targetId: feedbackId,
+          targetName: feedback.from.name,
+          details: `a réagi au feedback de ${feedback.from.name}`,
+          metadata: {
+            reactionType: type
+          }
+        });
+      }
     } catch (error) {
       console.error('Error adding reaction:', error);
       throw error;

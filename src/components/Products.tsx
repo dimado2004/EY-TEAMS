@@ -227,21 +227,6 @@ const Products: React.FC = () => {
     }
   };
 
-  const toggleFilter = (type: keyof typeof filters, value: any) => {
-    setFilters(prev => {
-      if (Array.isArray(prev[type])) {
-        const array = prev[type] as any[];
-        return {
-          ...prev,
-          [type]: array.includes(value)
-            ? array.filter(item => item !== value)
-            : [...array, value]
-        };
-      }
-      return prev;
-    });
-  };
-
   const resetFilters = () => {
     setFilters({
       status: [],
@@ -367,48 +352,17 @@ const Products: React.FC = () => {
                       <input
                         type="checkbox"
                         checked={filters.status.includes(value as Product['status'])}
-                        onChange={() => toggleFilter('status', value)}
+                        onChange={() => {
+                          const newStatus = filters.status.includes(value as Product['status'])
+                            ? filters.status.filter(s => s !== value)
+                            : [...filters.status, value as Product['status']];
+                          setFilters(prev => ({ ...prev, status: newStatus }));
+                        }}
                         className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
                       />
                       <span className="text-sm text-gray-700">{label}</span>
                     </label>
                   ))}
-                </div>
-              </div>
-
-              {/* Priorité */}
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Priorité
-                </label>
-                <div className="space-y-2">
-                  <label className="flex items-center gap-2">
-                    <input
-                      type="checkbox"
-                      checked={filters.priority.includes('high')}
-                      onChange={() => toggleFilter('priority', 'high')}
-                      className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
-                    />
-                    <span className="text-sm text-gray-700">Haute</span>
-                  </label>
-                  <label className="flex items-center gap-2">
-                    <input
-                      type="checkbox"
-                      checked={filters.priority.includes('medium')}
-                      onChange={() => toggleFilter('priority', 'medium')}
-                      className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
-                    />
-                    <span className="text-sm text-gray-700">Moyenne</span>
-                  </label>
-                  <label className="flex items-center gap-2">
-                    <input
-                      type="checkbox"
-                      checked={filters.priority.includes('low')}
-                      onChange={() => toggleFilter('priority', 'low')}
-                      className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
-                    />
-                    <span className="text-sm text-gray-700">Basse</span>
-                  </label>
                 </div>
               </div>
 
@@ -492,7 +446,12 @@ const Products: React.FC = () => {
                         <input
                           type="checkbox"
                           checked={filters.technologies.includes(tech)}
-                          onChange={() => toggleFilter('technologies', tech)}
+                          onChange={() => {
+                            const newTech = filters.technologies.includes(tech)
+                              ? filters.technologies.filter(t => t !== tech)
+                              : [...filters.technologies, tech];
+                            setFilters(prev => ({ ...prev, technologies: newTech }));
+                          }}
                           className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
                         />
                         <span className="text-sm text-gray-700">{tech}</span>
@@ -514,7 +473,12 @@ const Products: React.FC = () => {
                         <input
                           type="checkbox"
                           checked={filters.tags.includes(tag)}
-                          onChange={() => toggleFilter('tags', tag)}
+                          onChange={() => {
+                            const newTags = filters.tags.includes(tag)
+                              ? filters.tags.filter(t => t !== tag)
+                              : [...filters.tags, tag];
+                            setFilters(prev => ({ ...prev, tags: newTags }));
+                          }}
                           className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
                         />
                         <span className="text-sm text-gray-700">{tag}</span>
@@ -554,12 +518,15 @@ const Products: React.FC = () => {
                         <p className="text-sm text-gray-600">{product.description}</p>
                         
                         <div className="flex items-center gap-4 mt-3">
-                          <div className="flex items-center gap-2">
-                            <DollarSign className="w-4 h-4 text-gray-400" />
-                            <span className="text-sm font-medium">
-                              {product.metadata?.budget?.allocated?.toLocaleString() || 0}€
-                            </span>
-                          </div>
+                          {/* Only show price if user is superadmin */}
+                          {isSuperAdmin && (
+                            <div className="flex items-center gap-2">
+                              <DollarSign className="w-4 h-4 text-gray-400" />
+                              <span className="text-sm font-medium">
+                                {product.metadata?.budget?.allocated?.toLocaleString() || 0}€
+                              </span>
+                            </div>
+                          )}
                           <div className="flex items-center gap-2">
                             <Clock className="w-4 h-4 text-gray-400" />
                             <span className="text-sm text-gray-500">
@@ -595,6 +562,7 @@ const Products: React.FC = () => {
                             <Edit2 className="w-4 h-4" />
                           </button>
                         )}
+                        {/* Only show delete button if user is superadmin */}
                         {isSuperAdmin && (
                           <button
                             onClick={() => handleDeleteProduct(product.id)}

@@ -6,6 +6,7 @@ export interface UserProfile {
   displayName?: string;
   role: UserRole;
   teamId?: string;
+  managerId?: string; // ID du supérieur hiérarchique
   createdAt: string;
   lastLogin: string;
   isActive: boolean;

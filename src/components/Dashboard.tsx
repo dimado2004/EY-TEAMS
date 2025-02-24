@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { 
   BarChart2, Users, Calendar, CheckSquare, TrendingUp, Target, Award, 
-  Brain, Clock, DollarSign, Star, Package, AlertTriangle, Filter,
+  Brain, Clock, Star, Package, AlertTriangle, Filter,
   ChevronRight, ArrowUp, ArrowDown, Minus, Activity, Zap, Info, X,
   Eye, Search
 } from 'lucide-react';
@@ -35,11 +35,7 @@ const Dashboard: React.FC = () => {
       start: '',
       end: ''
     },
-    search: '',
-    budgetRange: {
-      min: '',
-      max: ''
-    }
+    search: ''
   });
 
   useEffect(() => {
@@ -103,18 +99,6 @@ const Dashboard: React.FC = () => {
       }
     },
 
-    // Budget et ressources
-    budget: {
-      total: products.reduce((acc, p) => acc + (p.metadata?.budget?.allocated || 0), 0),
-      spent: products.reduce((acc, p) => acc + (p.metadata?.budget?.spent || 0), 0),
-      remaining: products.reduce((acc, p) => {
-        const allocated = p.metadata?.budget?.allocated || 0;
-        const spent = p.metadata?.budget?.spent || 0;
-        return acc + (allocated - spent);
-      }, 0),
-      info: 'Budget calculé sur l\'ensemble des projets actifs'
-    },
-
     // Risques et alertes
     risks: {
       highPriority: tasks.filter(t => t.priority === 'high' && t.status !== 'done').length,
@@ -136,11 +120,7 @@ const Dashboard: React.FC = () => {
         start: '',
         end: ''
       },
-      search: '',
-      budgetRange: {
-        min: '',
-        max: ''
-      }
+      search: ''
     });
   };
 
@@ -164,14 +144,6 @@ const Dashboard: React.FC = () => {
     if (filters.dateRange.end) {
       const endDate = new Date(filters.dateRange.end);
       if (product.endDate && product.endDate.toDate() > endDate) return false;
-    }
-
-    // Filtre de budget
-    if (filters.budgetRange.min && (product.metadata?.budget?.allocated || 0) < parseInt(filters.budgetRange.min)) {
-      return false;
-    }
-    if (filters.budgetRange.max && (product.metadata?.budget?.allocated || 0) > parseInt(filters.budgetRange.max)) {
-      return false;
     }
 
     // Filtre de recherche
@@ -213,10 +185,10 @@ const Dashboard: React.FC = () => {
               <button
                 key={period}
                 onClick={() => setTimeframe(period)}
-                className={`px-4 py-2 rounded-lg text-sm transition-colors ${
+                className={`px-3 py-1 rounded-lg text-sm ${
                   timeframe === period
                     ? 'bg-white text-eyone-blue'
-                    : 'bg-white/10 text-white hover:bg-white/20'
+                    : 'text-white hover:bg-white/10'
                 }`}
               >
                 {period === 'week' ? 'Semaine' :
@@ -226,7 +198,6 @@ const Dashboard: React.FC = () => {
           </div>
         </div>
 
-        {/* KPIs principaux */}
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
           <div className="bg-white/10 rounded-lg p-4">
             <div className="flex items-center gap-2 mb-2">
@@ -277,24 +248,24 @@ const Dashboard: React.FC = () => {
 
           <div className="bg-white/10 rounded-lg p-4">
             <div className="flex items-center gap-2 mb-2">
-              <DollarSign className="w-5 h-5" />
-              <span>Budget restant</span>
+              <Brain className="w-5 h-5" />
+              <span>Productivité</span>
               <button
-                onClick={() => setShowInfoTooltip(showInfoTooltip === 'budget' ? null : 'budget')}
+                onClick={() => setShowInfoTooltip(showInfoTooltip === 'productivity' ? null : 'productivity')}
                 className="ml-auto"
               >
                 <Info className="w-4 h-4" />
               </button>
             </div>
             <div className="text-3xl font-bold">
-              {(kpis.budget.remaining / 1000).toFixed(0)}k€
+              {kpis.teamPerformance.productivity.score}%
             </div>
-            <div className="text-sm text-blue-200">
-              sur {(kpis.budget.total / 1000).toFixed(0)}k€
+            <div className="text-sm text-green-300">
+              {kpis.teamPerformance.productivity.trend}
             </div>
-            {showInfoTooltip === 'budget' && (
+            {showInfoTooltip === 'productivity' && (
               <div className="mt-2 p-2 bg-black/20 rounded-lg text-xs">
-                {kpis.budget.info}
+                {kpis.teamPerformance.productivity.info}
               </div>
             )}
           </div>
@@ -321,155 +292,6 @@ const Dashboard: React.FC = () => {
             )}
           </div>
         </div>
-      </div>
-
-      {/* Filtres */}
-      <div className="bg-white rounded-lg shadow-md p-4">
-        <div className="flex items-center justify-between mb-4">
-          <div className="flex items-center gap-4">
-            <button
-              onClick={() => setShowFilters(!showFilters)}
-              className="flex items-center gap-2 px-4 py-2 text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-50"
-            >
-              <Filter className="w-4 h-4" />
-              Filtres
-            </button>
-            <div className="relative flex-1">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
-              <input
-                type="text"
-                value={filters.search}
-                onChange={(e) => setFilters(prev => ({ ...prev, search: e.target.value }))}
-                placeholder="Rechercher un projet..."
-                className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-              />
-            </div>
-          </div>
-        </div>
-
-        {showFilters && (
-          <div className="border-t border-gray-200 pt-4 space-y-4">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              {/* Statut */}
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Statut
-                </label>
-                <select
-                  multiple
-                  value={filters.projectStatus}
-                  onChange={(e) => {
-                    const values = Array.from(e.target.selectedOptions, option => option.value);
-                    setFilters(prev => ({ ...prev, projectStatus: values }));
-                  }}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                >
-                  <option value="draft">Brouillon</option>
-                  <option value="planning">En planification</option>
-                  <option value="in_development">En développement</option>
-                  <option value="testing">En test</option>
-                  <option value="deployed">Déployé</option>
-                </select>
-              </div>
-
-              {/* Priorité */}
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Priorité
-                </label>
-                <select
-                  multiple
-                  value={filters.priority}
-                  onChange={(e) => {
-                    const values = Array.from(e.target.selectedOptions, option => option.value) as ('low' | 'medium' | 'high')[];
-                    setFilters(prev => ({ ...prev, priority: values }));
-                  }}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                >
-                  <option value="low">Basse</option>
-                  <option value="medium">Moyenne</option>
-                  <option value="high">Haute</option>
-                </select>
-              </div>
-
-              {/* Budget */}
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Budget (k€)
-                </label>
-                <div className="grid grid-cols-2 gap-2">
-                  <input
-                    type="number"
-                    placeholder="Min"
-                    value={filters.budgetRange.min}
-                    onChange={(e) => setFilters(prev => ({
-                      ...prev,
-                      budgetRange: { ...prev.budgetRange, min: e.target.value }
-                    }))}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                  />
-                  <input
-                    type="number"
-                    placeholder="Max"
-                    value={filters.budgetRange.max}
-                    onChange={(e) => setFilters(prev => ({
-                      ...prev,
-                      budgetRange: { ...prev.budgetRange, max: e.target.value }
-                    }))}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                  />
-                </div>
-              </div>
-            </div>
-
-            {/* Période */}
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Date de début
-                </label>
-                <input
-                  type="date"
-                  value={filters.dateRange.start}
-                  onChange={(e) => setFilters(prev => ({
-                    ...prev,
-                    dateRange: { ...prev.dateRange, start: e.target.value }
-                  }))}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Date de fin
-                </label>
-                <input
-                  type="date"
-                  value={filters.dateRange.end}
-                  onChange={(e) => setFilters(prev => ({
-                    ...prev,
-                    dateRange: { ...prev.dateRange, end: e.target.value }
-                  }))}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                />
-              </div>
-            </div>
-
-            {/* Réinitialiser les filtres */}
-            {(filters.projectStatus.length > 0 || filters.priority.length > 0 || 
-              filters.dateRange.start || filters.dateRange.end || filters.search ||
-              filters.budgetRange.min || filters.budgetRange.max) && (
-              <div className="flex justify-end">
-                <button
-                  onClick={resetFilters}
-                  className="flex items-center gap-2 px-4 py-2 text-gray-600 hover:text-gray-900"
-                >
-                  <X className="w-4 h-4" />
-                  Réinitialiser les filtres
-                </button>
-              </div>
-            )}
-          </div>
-        )}
       </div>
 
       {/* Grille principale */}
@@ -626,13 +448,7 @@ const Dashboard: React.FC = () => {
                       </span>
                     </div>
 
-                    <div className="grid grid-cols-3 gap-4 mb-4">
-                      <div className="text-sm">
-                        <span className="text-gray-500">Budget:</span>
-                        <span className="ml-1 font-medium">
-                          {product.metadata?.budget?.allocated?.toLocaleString()}€
-                        </span>
-                      </div>
+                    <div className="grid grid-cols-2 gap-4 mb-4">
                       <div className="text-sm">
                         <span className="text-gray-500">Équipe:</span>
                         <span className="ml-1 font-medium">
@@ -692,7 +508,6 @@ const Dashboard: React.FC = () => {
                 <div className="flex items-center gap-2 text-yellow-800 mb-2">
                   <Clock className="w-5 h-5" />
                   <h3 className="font-medium">Tâches en retard</h3>
-
                 </div>
                 <p className="text-sm text-yellow-600">
                   {kpis.risks.overdue} tâches ont dépassé leur date d'échéance
@@ -708,18 +523,6 @@ const Dashboard: React.FC = () => {
                 </div>
                 <p className="text-sm text-orange-600">
                   {kpis.projects.delayed} projets sont en retard sur le planning
-                </p>
-              </div>
-            )}
-
-            {kpis.budget.remaining < 0 && (
-              <div className="p-4 bg-purple-50 border border-purple-200 rounded-lg">
-                <div className="flex items-center gap-2 text-purple-800 mb-2">
-                  <DollarSign className="w-5 h-5" />
-                  <h3 className="font-medium">Dépassement de budget</h3>
-                </div>
-                <p className="text-sm text-purple-600">
-                  Dépassement de {Math.abs(kpis.budget.remaining).toLocaleString()}€
                 </p>
               </div>
             )}

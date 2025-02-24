@@ -12,6 +12,7 @@ import {
 } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import type { Product } from '../types/product';
+import { activityLogService } from './activityLogService';
 
 const COLLECTION_NAME = 'products';
 const DEFAULT_PRODUCT_IMAGE = 'https://cdn3d.iconscout.com/3d/premium/thumb/product-3d-icon-download-in-png-blend-fbx-gltf-file-formats--tag-packages-box-marketing-advertisement-pack-branding-icons-4863042.png';
@@ -29,7 +30,26 @@ export const productService = {
       };
 
       const docRef = await addDoc(collection(db, COLLECTION_NAME), productData);
-      return { id: docRef.id, ...productData };
+      const newProduct = { id: docRef.id, ...productData };
+
+      // Créer le log d'activité
+      await activityLogService.createLog({
+        type: 'project',
+        action: 'create',
+        userId: data.metadata?.teamMembers?.[0] || '',
+        userName: 'Administrateur', // À adapter selon votre logique
+        userAvatar: '',
+        targetId: newProduct.id,
+        targetName: newProduct.name,
+        details: `a créé le projet "${newProduct.name}"`,
+        metadata: {
+          category: newProduct.category,
+          client: newProduct.metadata?.client,
+          budget: newProduct.metadata?.budget?.allocated
+        }
+      });
+
+      return newProduct;
     } catch (error) {
       console.error('Error creating product:', error);
       throw error;
@@ -43,7 +63,6 @@ export const productService = {
         updatedAt: Timestamp.now()
       };
 
-      // Convertir les dates si elles sont présentes
       if (updateData.startDate) {
         updateData.startDate = Timestamp.fromDate(new Date(updateData.startDate));
       }
@@ -52,7 +71,27 @@ export const productService = {
       }
 
       await updateDoc(doc(db, COLLECTION_NAME, id), updateData);
-      return { id, ...updateData };
+      const updatedProduct = { id, ...updateData };
+
+      // Créer le log d'activité
+      await activityLogService.createLog({
+        type: 'project',
+        action: data.status === 'deployed' ? 'complete' : 'update',
+        userId: data.metadata?.teamMembers?.[0] || '',
+        userName: 'Administrateur', // À adapter selon votre logique
+        userAvatar: '',
+        targetId: id,
+        targetName: data.name || '',
+        details: data.status === 'deployed'
+          ? `a déployé le projet "${data.name}"`
+          : `a mis à jour le projet "${data.name}"`,
+        metadata: {
+          status: data.status,
+          changes: Object.keys(data).filter(key => key !== 'updatedAt')
+        }
+      });
+
+      return updatedProduct;
     } catch (error) {
       console.error('Error updating product:', error);
       throw error;

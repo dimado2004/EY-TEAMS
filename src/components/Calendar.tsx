@@ -1,13 +1,232 @@
-import React from 'react';
-import ComingSoonBanner from './ComingSoonBanner';
+import React, { useState } from 'react';
+import { Calendar as CalendarIcon, ChevronLeft, ChevronRight, Plus, Filter, Search, X } from 'lucide-react';
+import { useAuth } from '../contexts/AuthContext';
+import MonthlyCalendar from './calendar/MonthlyCalendar';
+import EventForm from './calendar/EventForm';
+import type { CalendarEvent } from '../types/calendar';
 
 const Calendar: React.FC = () => {
+  const { userProfile } = useAuth();
+  const [currentDate, setCurrentDate] = useState(new Date());
+  const [showEventForm, setShowEventForm] = useState(false);
+  const [selectedEvent, setSelectedEvent] = useState<CalendarEvent | null>(null);
+  const [showFilters, setShowFilters] = useState(false);
+
+  // États des filtres
+  const [filters, setFilters] = useState({
+    type: 'all' as 'all' | 'meeting' | 'deadline' | 'event',
+    team: 'all',
+    search: ''
+  });
+
+  // Simuler des événements
+  const events: CalendarEvent[] = [
+    {
+      id: '1',
+      title: 'Réunion d\'équipe',
+      description: 'Point hebdomadaire sur l\'avancement des projets',
+      start: new Date(2024, 2, 15, 10, 0),
+      end: new Date(2024, 2, 15, 11, 30),
+      type: 'meeting',
+      teamId: 'team1',
+      attendees: ['user1', 'user2'],
+      location: 'Salle de réunion A',
+      color: 'blue'
+    },
+    {
+      id: '2',
+      title: 'Deadline projet X',
+      description: 'Livraison de la première phase',
+      start: new Date(2024, 2, 20),
+      end: new Date(2024, 2, 20),
+      type: 'deadline',
+      teamId: 'team1',
+      color: 'red'
+    }
+  ];
+
+  const handlePreviousMonth = () => {
+    const newDate = new Date(currentDate);
+    newDate.setMonth(newDate.getMonth() - 1);
+    setCurrentDate(newDate);
+  };
+
+  const handleNextMonth = () => {
+    const newDate = new Date(currentDate);
+    newDate.setMonth(newDate.getMonth() + 1);
+    setCurrentDate(newDate);
+  };
+
+  const resetFilters = () => {
+    setFilters({
+      type: 'all',
+      team: 'all',
+      search: ''
+    });
+  };
+
   return (
-    <div>
-      <ComingSoonBanner />
-      {/* Contenu existant */}
+    <div className="space-y-6">
+      {/* En-tête */}
+      <div className="bg-gradient-to-r from-purple-600 to-indigo-600 rounded-lg p-6 text-white">
+        <div className="flex items-center justify-between mb-6">
+          <div className="flex items-center gap-3">
+            <CalendarIcon className="w-8 h-8" />
+            <div>
+              <h2 className="text-2xl font-bold">Calendrier</h2>
+              <p className="text-purple-100">Gérez vos événements et réunions</p>
+            </div>
+          </div>
+          <button
+            onClick={() => setShowEventForm(true)}
+            className="flex items-center gap-2 bg-white text-purple-600 px-4 py-2 rounded-lg hover:bg-purple-50 transition-colors"
+          >
+            <Plus className="w-4 h-4" />
+            Nouvel événement
+          </button>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+          <div className="bg-white/10 rounded-lg p-4">
+            <div className="text-lg mb-1">Événements du mois</div>
+            <div className="text-3xl font-bold">12</div>
+          </div>
+
+          <div className="bg-white/10 rounded-lg p-4">
+            <div className="text-lg mb-1">Réunions</div>
+            <div className="text-3xl font-bold">5</div>
+          </div>
+
+          <div className="bg-white/10 rounded-lg p-4">
+            <div className="text-lg mb-1">Deadlines</div>
+            <div className="text-3xl font-bold">3</div>
+          </div>
+
+          <div className="bg-white/10 rounded-lg p-4">
+            <div className="text-lg mb-1">À venir</div>
+            <div className="text-3xl font-bold">8</div>
+          </div>
+        </div>
+      </div>
+
+      {/* Filtres */}
+      <div className="bg-white rounded-lg shadow-md p-4">
+        <div className="flex items-center justify-between mb-4">
+          <div className="flex items-center gap-4">
+            <button
+              onClick={() => setShowFilters(!showFilters)}
+              className="flex items-center gap-2 px-4 py-2 text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-50"
+            >
+              <Filter className="w-4 h-4" />
+              Filtres
+            </button>
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
+              <input
+                type="text"
+                value={filters.search}
+                onChange={(e) => setFilters(prev => ({ ...prev, search: e.target.value }))}
+                placeholder="Rechercher un événement..."
+                className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500"
+              />
+            </div>
+          </div>
+
+          <div className="flex items-center gap-4">
+            <button
+              onClick={handlePreviousMonth}
+              className="p-2 hover:bg-gray-100 rounded-lg"
+            >
+              <ChevronLeft className="w-5 h-5" />
+            </button>
+            <h3 className="text-lg font-medium text-gray-900">
+              {currentDate.toLocaleString('default', { month: 'long', year: 'numeric' })}
+            </h3>
+            <button
+              onClick={handleNextMonth}
+              className="p-2 hover:bg-gray-100 rounded-lg"
+            >
+              <ChevronRight className="w-5 h-5" />
+            </button>
+          </div>
+        </div>
+
+        {showFilters && (
+          <div className="border-t border-gray-200 pt-4 space-y-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Type d'événement
+                </label>
+                <select
+                  value={filters.type}
+                  onChange={(e) => setFilters(prev => ({ 
+                    ...prev, 
+                    type: e.target.value as typeof filters.type 
+                  }))}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500"
+                >
+                  <option value="all">Tous les types</option>
+                  <option value="meeting">Réunions</option>
+                  <option value="deadline">Deadlines</option>
+                  <option value="event">Événements</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Équipe
+                </label>
+                <select
+                  value={filters.team}
+                  onChange={(e) => setFilters(prev => ({ ...prev, team: e.target.value }))}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500"
+                >
+                  <option value="all">Toutes les équipes</option>
+                  <option value="team1">Équipe 1</option>
+                  <option value="team2">Équipe 2</option>
+                  <option value="team3">Équipe 3</option>
+                </select>
+              </div>
+            </div>
+
+            {/* Réinitialiser les filtres */}
+            {(filters.type !== 'all' || filters.team !== 'all' || filters.search) && (
+              <div className="flex justify-end">
+                <button
+                  onClick={resetFilters}
+                  className="flex items-center gap-2 px-4 py-2 text-gray-600 hover:text-gray-900"
+                >
+                  <X className="w-4 h-4" />
+                  Réinitialiser les filtres
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* Calendrier */}
+      <MonthlyCalendar
+        currentDate={currentDate}
+        events={events}
+        onEventClick={setSelectedEvent}
+      />
+
+      {/* Modales */}
+      {showEventForm && (
+        <EventForm
+          onClose={() => setShowEventForm(false)}
+          onSubmit={async (eventData) => {
+            // Implémenter la logique de soumission
+            console.log('New event:', eventData);
+            setShowEventForm(false);
+          }}
+          event={selectedEvent}
+        />
+      )}
     </div>
   );
-}
+};
 
 export default Calendar;

@@ -167,6 +167,17 @@ service cloud.firestore {
         isAdmin()
       );
     }
+
+    // Règles pour la collection activityLogs
+    match /activityLogs/{logId} {
+      allow read: if isAuthenticated() && (
+        hasPermission('view_logs') ||
+        isAdmin() ||
+        hasRole('viewer')
+      );
+      allow create: if isAuthenticated();
+      allow delete: if isSuperAdmin();
+    }
   }
 }`;
 

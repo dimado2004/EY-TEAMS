@@ -1,0 +1,42 @@
+import React from 'react';
+import { Grid, List, Network } from 'lucide-react';
+
+export type ViewMode = 'list' | 'grid' | 'org';
+
+interface TeamViewSelectorProps {
+  currentView: ViewMode;
+  onViewChange: (view: ViewMode) => void;
+}
+
+const TeamViewSelector: React.FC<TeamViewSelectorProps> = ({
+  currentView,
+  onViewChange
+}) => {
+  const views = [
+    { id: 'list' as const, icon: List, label: 'Liste' },
+    { id: 'grid' as const, icon: Grid, label: 'Grille' },
+    { id: 'org' as const, icon: Network, label: 'Organigramme' }
+  ];
+
+  return (
+    <div className="flex items-center gap-2 bg-white rounded-lg shadow p-1">
+      {views.map(({ id, icon: Icon, label }) => (
+        <button
+          key={id}
+          onClick={() => onViewChange(id)}
+          className={`flex items-center gap-2 px-4 py-2 rounded-lg transition-colors ${
+            currentView === id
+              ? 'bg-blue-100 text-blue-800'
+              : 'text-gray-600 hover:bg-gray-100'
+          }`}
+          title={label}
+        >
+          <Icon className="w-4 h-4" />
+          <span className="hidden sm:inline">{label}</span>
+        </button>
+      ))}
+    </div>
+  );
+};
+
+export default TeamViewSelector;
