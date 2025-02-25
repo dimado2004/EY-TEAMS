@@ -14,7 +14,6 @@ import {
   Brain, 
   Heart, 
   MessageSquare,
-  DollarSign,
   ChevronDown,
   ChevronRight,
   Battery,
@@ -27,6 +26,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import NotificationCenter from './NotificationCenter';
+import ThemeSwitch from './ThemeSwitch';
 
 const DEFAULT_AVATAR = 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=150';
 
@@ -54,13 +54,10 @@ const Sidebar: React.FC<{ activeTab: string; onTabChange: (tab: string) => void 
   const analyticsMenuItems = [
     { icon: BarChart2, label: 'Performance', value: 'performance-analytics', path: '/performance-analytics' },
     { icon: Battery, label: 'Ressources', value: 'resource-analytics', path: '/resource-analytics' },
-    { icon: DollarSign, label: 'Budget', value: 'budget-analytics', path: '/budget-analytics' },
   ];
 
   const featureMenuItems = [
-    // Gamification caché pour les viewers
     { icon: Trophy, label: 'Gamification', value: 'gamification', path: '/gamification' },
-    // Développement caché pour les viewers
     ...(!isViewer ? [{ icon: Brain, label: 'Développement', value: 'career', path: '/career' }] : []),
     ...(!isViewer ? [{ icon: MessageSquare, label: 'Feedback', value: 'feedback', path: '/feedback' }] : []),
     { icon: Heart, label: 'Bien-être', value: 'wellness', path: '/wellness' },
@@ -99,7 +96,7 @@ const Sidebar: React.FC<{ activeTab: string; onTabChange: (tab: string) => void 
   };
 
   return (
-    <div className="w-64 bg-eyone-gray-dark h-screen fixed left-0 top-0 text-white p-4 flex flex-col">
+    <div className="w-64 bg-eyone-gray-dark dark:bg-gray-900 h-screen fixed left-0 top-0 text-white p-4 flex flex-col">
       <div className="flex items-center justify-between mb-8">
         <div className="flex items-center gap-2">
           <img 
@@ -109,11 +106,14 @@ const Sidebar: React.FC<{ activeTab: string; onTabChange: (tab: string) => void 
           />
           <span className="text-xl font-bold">EY-TEAMS</span>
         </div>
-        <NotificationCenter />
+        <div className="flex items-center gap-2">
+          <ThemeSwitch />
+          <NotificationCenter />
+        </div>
       </div>
 
       {/* Profil utilisateur */}
-      <div className="mb-6 p-4 bg-black/20 rounded-lg">
+      <div className="mb-6 p-4 bg-black/20 dark:bg-white/5 rounded-lg">
         <div className="flex items-center gap-3">
           <img
             src={userProfile?.avatar || DEFAULT_AVATAR}
@@ -136,7 +136,9 @@ const Sidebar: React.FC<{ activeTab: string; onTabChange: (tab: string) => void 
             key={value}
             onClick={() => handleNavigation(path, value)}
             className={`flex items-center gap-3 w-full p-3 rounded-lg transition-colors ${
-              location.pathname === path ? 'bg-eyone-orange' : 'hover:bg-white/10'
+              location.pathname === path 
+                ? 'bg-eyone-orange dark:bg-orange-600' 
+                : 'hover:bg-white/10 dark:hover:bg-white/5'
             }`}
           >
             <Icon className="w-5 h-5" />
@@ -149,7 +151,7 @@ const Sidebar: React.FC<{ activeTab: string; onTabChange: (tab: string) => void 
           <div className="py-2">
             <button
               onClick={() => setShowAnalytics(!showAnalytics)}
-              className="flex items-center justify-between w-full p-3 hover:bg-white/10 rounded-lg transition-colors"
+              className="flex items-center justify-between w-full p-3 hover:bg-white/10 dark:hover:bg-white/5 rounded-lg transition-colors"
             >
               <div className="flex items-center gap-3">
                 <BarChart2 className="w-5 h-5" />
@@ -169,7 +171,9 @@ const Sidebar: React.FC<{ activeTab: string; onTabChange: (tab: string) => void 
                     key={value}
                     onClick={() => handleNavigation(path, value)}
                     className={`flex items-center gap-3 w-full p-2 rounded-lg transition-colors ${
-                      location.pathname === path ? 'bg-eyone-orange' : 'hover:bg-white/10'
+                      location.pathname === path 
+                        ? 'bg-eyone-orange dark:bg-orange-600' 
+                        : 'hover:bg-white/10 dark:hover:bg-white/5'
                     }`}
                   >
                     <Icon className="w-4 h-4" />
@@ -187,7 +191,9 @@ const Sidebar: React.FC<{ activeTab: string; onTabChange: (tab: string) => void 
             key={value}
             onClick={() => handleNavigation(path, value, external)}
             className={`flex items-center gap-3 w-full p-3 rounded-lg transition-colors ${
-              location.pathname === path ? 'bg-eyone-orange' : 'hover:bg-white/10'
+              location.pathname === path 
+                ? 'bg-eyone-orange dark:bg-orange-600' 
+                : 'hover:bg-white/10 dark:hover:bg-white/5'
             }`}
           >
             <Icon className="w-5 h-5" />
@@ -197,13 +203,15 @@ const Sidebar: React.FC<{ activeTab: string; onTabChange: (tab: string) => void 
         ))}
       </nav>
 
-      <div className="pt-4 space-y-2 border-t border-gray-700">
+      <div className="pt-4 space-y-2 border-t border-gray-700 dark:border-gray-800">
         {bottomMenuItems.map(({ icon: Icon, label, value, path }) => (
           <button
             key={value}
             onClick={() => handleNavigation(path, value)}
             className={`flex items-center gap-3 w-full p-3 rounded-lg transition-colors ${
-              location.pathname === path ? 'bg-eyone-orange' : 'hover:bg-white/10'
+              location.pathname === path 
+                ? 'bg-eyone-orange dark:bg-orange-600' 
+                : 'hover:bg-white/10 dark:hover:bg-white/5'
             }`}
           >
             <Icon className="w-5 h-5" />

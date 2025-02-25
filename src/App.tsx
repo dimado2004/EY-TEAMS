@@ -13,7 +13,6 @@ import Products from './components/Products';
 import Tasks from './components/Tasks';
 import WorkloadManager from './components/WorkloadManager';
 import AIAnalytics from './components/AIAnalytics';
-import BudgetAnalytics from './components/analytics/BudgetAnalytics';
 import PerformanceMetrics from './components/analytics/PerformanceMetrics';
 import ProjectAnalytics from './components/analytics/ProjectAnalytics';
 import ResourceUtilization from './components/analytics/ResourceUtilization';
@@ -50,18 +49,19 @@ const App: React.FC = () => {
 
   if (isPublicPage) {
     return (
-      <Routes>
-        <Route path="/login" element={<LoginForm />} />
-        <Route path="/signup" element={<SignUpForm />} />
-        <Route path="/signup" element={<SignUpForm />} />
-        <Route path="/forgot-password" element={<ForgotPasswordForm />} />
-        <Route path="*" element={<Navigate to="/login" replace />} />
-      </Routes>
+      <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
+        <Routes>
+          <Route path="/login" element={<LoginForm />} />
+          <Route path="/signup" element={<SignUpForm />} />
+          <Route path="/forgot-password" element={<ForgotPasswordForm />} />
+          <Route path="*" element={<Navigate to="/login" replace />} />
+        </Routes>
+      </div>
     );
   }
 
   return (
-    <div className="flex h-screen bg-gray-100">
+    <div className="flex h-screen bg-gray-100 dark:bg-gray-900">
       <Sidebar activeTab={activeTab} onTabChange={setActiveTab} />
       
       <main className="flex-1 overflow-y-auto pl-64">
@@ -113,11 +113,6 @@ const App: React.FC = () => {
             <Route path="/resource-analytics" element={
               <ProtectedRoute>
                 <ResourceUtilization members={[]} timeframe="week" />
-              </ProtectedRoute>
-            } />
-            <Route path="/budget-analytics" element={
-              <ProtectedRoute>
-                <BudgetAnalytics />
               </ProtectedRoute>
             } />
             <Route path="/team-analytics" element={

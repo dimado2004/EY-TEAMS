@@ -4,6 +4,7 @@ import { BrowserRouter } from 'react-router-dom';
 import App from './App.tsx';
 import { AuthProvider } from './contexts/AuthContext';
 import { FirestoreProvider } from './contexts/FirestoreContext';
+import { ThemeProvider } from './contexts/ThemeContext';
 import ErrorBoundary from './components/ErrorBoundary';
 import './index.css';
 
@@ -16,7 +17,9 @@ createRoot(root).render(
       <BrowserRouter>
         <AuthProvider>
           <FirestoreProvider>
-            <App />
+            <ThemeProvider>
+              <App />
+            </ThemeProvider>
           </FirestoreProvider>
         </AuthProvider>
       </BrowserRouter>

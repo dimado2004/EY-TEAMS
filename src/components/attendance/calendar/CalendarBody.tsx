@@ -64,14 +64,14 @@ const CalendarBody: React.FC<CalendarBodyProps> = ({
   };
 
   return (
-    <tbody className="divide-y divide-gray-200">
+    <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
       {teamMembers.map((member) => {
         const isCurrentUser = member.id === currentUser?.uid;
         
         return (
           <tr 
             key={member.id}
-            className={isCurrentUser ? 'bg-blue-50/30' : ''}
+            className={`${isCurrentUser ? 'bg-blue-50/30 dark:bg-blue-900/20' : 'dark:bg-gray-800'}`}
           >
             <td className="py-4 px-6 relative">
               <div className="flex items-center justify-between">
@@ -79,7 +79,7 @@ const CalendarBody: React.FC<CalendarBodyProps> = ({
                 {isCurrentUser && onEditSchedule && (
                   <button
                     onClick={onEditSchedule}
-                    className="ml-4 p-2 text-blue-600 hover:bg-blue-100 rounded-lg transition-colors"
+                    className="ml-4 p-2 text-blue-600 dark:text-blue-400 hover:bg-blue-100 dark:hover:bg-blue-900/50 rounded-lg transition-colors"
                     title="Modifier mon planning"
                   >
                     <Edit2 className="w-4 h-4" />

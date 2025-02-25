@@ -14,8 +14,8 @@ const MemberInfo: React.FC<MemberInfoProps> = ({ member }) => {
         className="w-8 h-8 rounded-full"
       />
       <div>
-        <div className="font-medium text-gray-900">{member.name}</div>
-        <div className="text-sm text-gray-500">{member.role}</div>
+        <div className="font-medium text-gray-900 dark:text-white">{member.name}</div>
+        <div className="text-sm text-gray-500 dark:text-gray-400">{member.role}</div>
       </div>
     </div>
   );

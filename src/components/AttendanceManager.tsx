@@ -137,36 +137,6 @@ const AttendanceManager: React.FC = () => {
 
   const stats = calculateStats();
 
-  // Filtrer les membres selon les critères
-  const filteredMembers = teamMembers.filter(member => {
-    // Filtre de recherche
-    if (filters.search && !member.name.toLowerCase().includes(filters.search.toLowerCase())) {
-      return false;
-    }
-
-    // Filtre de rôle
-    if (filters.role !== 'all' && member.role !== filters.role) {
-      return false;
-    }
-
-    // Filtre de mode de travail
-    if (filters.workMode !== 'all') {
-      const memberSchedule = weeklySchedules.find(s => s.userId === member.id);
-      if (!memberSchedule) return false;
-
-      const today = new Date();
-      const dayOfWeek = today.getDay();
-      const days = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
-      const today_key = days[dayOfWeek] as keyof WeeklySchedule['schedule'];
-
-      if (memberSchedule.schedule[today_key] !== filters.workMode) {
-        return false;
-      }
-    }
-
-    return true;
-  });
-
   if (loading) {
     return <LoadingState message="Chargement des données de présence..." />;
   }
@@ -178,33 +148,33 @@ const AttendanceManager: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* En-tête */}
-      <div className="bg-gradient-to-r from-blue-600 to-indigo-600 rounded-lg p-6 text-white">
+      <div className="bg-gradient-to-r from-blue-600 to-indigo-600 dark:from-blue-900 dark:to-indigo-900 rounded-lg p-6 text-white">
         <div className="flex items-center justify-between mb-6">
           <div className="flex items-center gap-3">
             <Calendar className="w-8 h-8" />
             <div>
               <h2 className="text-2xl font-bold">Planning des présences</h2>
-              <p className="text-blue-100">Gérez les présences et le télétravail de l'équipe</p>
+              <p className="text-blue-100 dark:text-blue-200">Gérez les présences et le télétravail de l'équipe</p>
             </div>
           </div>
           <div className="flex gap-2">
             <button
               onClick={() => setSelectedWeek(new Date())}
-              className="flex items-center gap-2 bg-white/10 text-white px-4 py-2 rounded-lg hover:bg-white/20 transition-colors"
+              className="flex items-center gap-2 bg-white/10 dark:bg-white/5 text-white px-4 py-2 rounded-lg hover:bg-white/20 dark:hover:bg-white/10 transition-colors"
             >
               <Calendar className="w-4 h-4" />
               Semaine en cours
             </button>
             <button
               onClick={() => setShowScheduleForm(true)}
-              className="flex items-center gap-2 bg-white text-blue-600 px-4 py-2 rounded-lg hover:bg-blue-50 transition-colors"
+              className="flex items-center gap-2 bg-white text-blue-600 dark:bg-white/90 dark:text-blue-700 px-4 py-2 rounded-lg hover:bg-blue-50 dark:hover:bg-white/80 transition-colors"
             >
               <Calendar className="w-4 h-4" />
               Planning hebdo
             </button>
             <button
               onClick={() => setShowAbsenceForm(true)}
-              className="flex items-center gap-2 bg-white/10 text-white px-4 py-2 rounded-lg hover:bg-white/20 transition-colors"
+              className="flex items-center gap-2 bg-white/10 dark:bg-white/5 text-white px-4 py-2 rounded-lg hover:bg-white/20 dark:hover:bg-white/10 transition-colors"
             >
               <Clock className="w-4 h-4" />
               Absence
@@ -213,7 +183,7 @@ const AttendanceManager: React.FC = () => {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-          <div className="bg-white/10 rounded-lg p-4">
+          <div className="bg-white/10 dark:bg-white/5 rounded-lg p-4">
             <div className="flex items-center gap-2 mb-2">
               <Users className="w-5 h-5" />
               <span>Total équipe</span>
@@ -226,13 +196,13 @@ const AttendanceManager: React.FC = () => {
             </div>
             <div className="text-3xl font-bold">{stats.total}</div>
             {showInfoTooltip === 'total' && (
-              <div className="mt-2 p-2 bg-black/20 rounded-lg text-xs">
+              <div className="mt-2 p-2 bg-black/20 dark:bg-white/10 rounded-lg text-xs">
                 Nombre total de membres dans l'équipe
               </div>
             )}
           </div>
 
-          <div className="bg-white/10 rounded-lg p-4">
+          <div className="bg-white/10 dark:bg-white/5 rounded-lg p-4">
             <div className="flex items-center gap-2 mb-2">
               <Building2 className="w-5 h-5" />
               <span>Au bureau</span>
@@ -245,13 +215,13 @@ const AttendanceManager: React.FC = () => {
             </div>
             <div className="text-3xl font-bold">{stats.office}</div>
             {showInfoTooltip === 'office' && (
-              <div className="mt-2 p-2 bg-black/20 rounded-lg text-xs">
+              <div className="mt-2 p-2 bg-black/20 dark:bg-white/10 rounded-lg text-xs">
                 Membres présents au bureau aujourd'hui
               </div>
             )}
           </div>
 
-          <div className="bg-white/10 rounded-lg p-4">
+          <div className="bg-white/10 dark:bg-white/5 rounded-lg p-4">
             <div className="flex items-center gap-2 mb-2">
               <Home className="w-5 h-5" />
               <span>En télétravail</span>
@@ -264,13 +234,13 @@ const AttendanceManager: React.FC = () => {
             </div>
             <div className="text-3xl font-bold">{stats.remote}</div>
             {showInfoTooltip === 'remote' && (
-              <div className="mt-2 p-2 bg-black/20 rounded-lg text-xs">
+              <div className="mt-2 p-2 bg-black/20 dark:bg-white/10 rounded-lg text-xs">
                 Membres en télétravail aujourd'hui
               </div>
             )}
           </div>
 
-          <div className="bg-white/10 rounded-lg p-4">
+          <div className="bg-white/10 dark:bg-white/5 rounded-lg p-4">
             <div className="flex items-center gap-2 mb-2">
               <AlertTriangle className="w-5 h-5" />
               <span>Absences à venir</span>
@@ -283,7 +253,7 @@ const AttendanceManager: React.FC = () => {
             </div>
             <div className="text-3xl font-bold">{stats.upcomingAbsences}</div>
             {showInfoTooltip === 'upcoming' && (
-              <div className="mt-2 p-2 bg-black/20 rounded-lg text-xs">
+              <div className="mt-2 p-2 bg-black/20 dark:bg-white/10 rounded-lg text-xs">
                 Absences prévues dans les 7 prochains jours
               </div>
             )}
@@ -292,12 +262,12 @@ const AttendanceManager: React.FC = () => {
       </div>
 
       {/* Filtres avancés */}
-      <div className="bg-white rounded-lg shadow-md p-4">
+      <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md p-4">
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-4">
             <button
               onClick={() => setShowFilters(!showFilters)}
-              className="flex items-center gap-2 px-4 py-2 text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-50"
+              className="flex items-center gap-2 px-4 py-2 text-gray-700 dark:text-gray-200 border border-gray-300 dark:border-gray-600 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700"
             >
               <Filter className="w-4 h-4" />
               Filtres avancés
@@ -309,17 +279,17 @@ const AttendanceManager: React.FC = () => {
                 value={filters.search}
                 onChange={(e) => setFilters(prev => ({ ...prev, search: e.target.value }))}
                 placeholder="Rechercher un membre..."
-                className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                className="w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white dark:placeholder-gray-400"
               />
             </div>
           </div>
         </div>
 
         {showFilters && (
-          <div className="border-t border-gray-200 pt-4 space-y-4">
+          <div className="border-t border-gray-200 dark:border-gray-700 pt-4 space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                   Mode de travail
                 </label>
                 <select
@@ -328,7 +298,7 @@ const AttendanceManager: React.FC = () => {
                     ...prev, 
                     workMode: e.target.value as typeof filters.workMode 
                   }))}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white"
                 >
                   <option value="all">Tous les modes</option>
                   <option value="office">Bureau</option>
@@ -338,13 +308,13 @@ const AttendanceManager: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                   Rôle
                 </label>
                 <select
                   value={filters.role}
                   onChange={(e) => setFilters(prev => ({ ...prev, role: e.target.value }))}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white"
                 >
                   <option value="all">Tous les rôles</option>
                   <option value="developer">Développeur</option>
@@ -354,13 +324,13 @@ const AttendanceManager: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                   Équipe
                 </label>
                 <select
                   value={filters.team}
                   onChange={(e) => setFilters(prev => ({ ...prev, team: e.target.value }))}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white"
                 >
                   <option value="all">Toutes les équipes</option>
                   <option value="team1">Équipe 1</option>
@@ -371,12 +341,12 @@ const AttendanceManager: React.FC = () => {
             </div>
 
             {/* Réinitialiser les filtres */}
-            {(filters.workMode !== 'all' || filters.role !== 'all' || 
-              filters.team !== 'all' || filters.search) && (
+            {(filters.workMode !== 'all' || filters.role !== 'all' || filters.team !== 'all' || 
+              filters.dateRange.start || filters.dateRange.end || filters.search) && (
               <div className="flex justify-end">
                 <button
                   onClick={resetFilters}
-                  className="flex items-center gap-2 px-4 py-2 text-gray-600 hover:text-gray-900"
+                  className="flex items-center gap-2 px-4 py-2 text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white"
                 >
                   <X className="w-4 h-4" />
                   Réinitialiser les filtres
@@ -391,7 +361,7 @@ const AttendanceManager: React.FC = () => {
       <AttendanceCalendar
         selectedWeek={selectedWeek}
         onWeekChange={setSelectedWeek}
-        teamMembers={filteredMembers}
+        teamMembers={teamMembers}
       />
 
       {/* Modales */}

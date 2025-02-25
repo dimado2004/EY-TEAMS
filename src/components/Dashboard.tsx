@@ -61,9 +61,8 @@ const Dashboard: React.FC = () => {
     }
   };
 
-  // Calcul des KPIs avec filtrage
+  // Calcul des KPIs
   const kpis = {
-    // Performance de l'équipe
     teamPerformance: {
       taskCompletion: {
         rate: tasks.filter(t => t.status === 'done').length / tasks.length * 100 || 0,
@@ -85,7 +84,6 @@ const Dashboard: React.FC = () => {
       }
     },
 
-    // Projets et tâches
     projects: {
       active: products.filter(p => p.status === 'in_development').length,
       delayed: products.filter(p => {
@@ -99,7 +97,6 @@ const Dashboard: React.FC = () => {
       }
     },
 
-    // Risques et alertes
     risks: {
       highPriority: tasks.filter(t => t.priority === 'high' && t.status !== 'done').length,
       overdue: tasks.filter(t => {
@@ -110,54 +107,6 @@ const Dashboard: React.FC = () => {
       info: 'Tâches à risque basées sur la priorité, les délais et les blocages'
     }
   };
-
-  const resetFilters = () => {
-    setFilters({
-      projectStatus: [],
-      priority: [],
-      teamMembers: [],
-      dateRange: {
-        start: '',
-        end: ''
-      },
-      search: ''
-    });
-  };
-
-  // Filtrer les projets
-  const filteredProducts = products.filter(product => {
-    // Filtre de statut
-    if (filters.projectStatus.length > 0 && !filters.projectStatus.includes(product.status)) {
-      return false;
-    }
-
-    // Filtre de priorité
-    if (filters.priority.length > 0 && !filters.priority.includes(product.metadata?.priority || 'medium')) {
-      return false;
-    }
-
-    // Filtre de date
-    if (filters.dateRange.start) {
-      const startDate = new Date(filters.dateRange.start);
-      if (product.startDate.toDate() < startDate) return false;
-    }
-    if (filters.dateRange.end) {
-      const endDate = new Date(filters.dateRange.end);
-      if (product.endDate && product.endDate.toDate() > endDate) return false;
-    }
-
-    // Filtre de recherche
-    if (filters.search) {
-      const searchLower = filters.search.toLowerCase();
-      return (
-        product.name.toLowerCase().includes(searchLower) ||
-        product.description.toLowerCase().includes(searchLower) ||
-        product.metadata?.client?.toLowerCase().includes(searchLower)
-      );
-    }
-
-    return true;
-  });
 
   if (loading) {
     return <LoadingState message="Chargement du tableau de bord..." />;
@@ -170,13 +119,13 @@ const Dashboard: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* En-tête */}
-      <div className="bg-gradient-to-r from-eyone-blue to-eyone-blue/80 rounded-lg p-6 text-white">
+      <div className="bg-gradient-to-r from-eyone-blue to-eyone-blue/80 dark:from-blue-900 dark:to-indigo-900 rounded-lg p-6 text-white">
         <div className="flex items-center justify-between mb-6">
           <div>
             <h1 className="text-2xl font-bold">
               Bonjour, {userProfile?.displayName || 'Manager'}
             </h1>
-            <p className="text-blue-100 mt-1">
+            <p className="text-blue-100 dark:text-blue-200 mt-1">
               Voici une vue d'ensemble de votre équipe et de vos projets
             </p>
           </div>
@@ -187,7 +136,7 @@ const Dashboard: React.FC = () => {
                 onClick={() => setTimeframe(period)}
                 className={`px-3 py-1 rounded-lg text-sm ${
                   timeframe === period
-                    ? 'bg-white text-eyone-blue'
+                    ? 'bg-white text-eyone-blue dark:bg-white/90'
                     : 'text-white hover:bg-white/10'
                 }`}
               >
@@ -199,7 +148,7 @@ const Dashboard: React.FC = () => {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-          <div className="bg-white/10 rounded-lg p-4">
+          <div className="bg-white/10 dark:bg-white/5 rounded-lg p-4">
             <div className="flex items-center gap-2 mb-2">
               <Activity className="w-5 h-5" />
               <span>Performance équipe</span>
@@ -218,13 +167,13 @@ const Dashboard: React.FC = () => {
               {kpis.teamPerformance.taskCompletion.trend}
             </div>
             {showInfoTooltip === 'performance' && (
-              <div className="mt-2 p-2 bg-black/20 rounded-lg text-xs">
+              <div className="mt-2 p-2 bg-black/20 dark:bg-white/10 rounded-lg text-xs">
                 {kpis.teamPerformance.taskCompletion.info}
               </div>
             )}
           </div>
 
-          <div className="bg-white/10 rounded-lg p-4">
+          <div className="bg-white/10 dark:bg-white/5 rounded-lg p-4">
             <div className="flex items-center gap-2 mb-2">
               <Package className="w-5 h-5" />
               <span>Projets actifs</span>
@@ -236,17 +185,17 @@ const Dashboard: React.FC = () => {
               </button>
             </div>
             <div className="text-3xl font-bold">{kpis.projects.active}</div>
-            <div className="text-sm text-blue-200">
+            <div className="text-sm text-blue-200 dark:text-blue-300">
               {kpis.projects.delayed} en retard
             </div>
             {showInfoTooltip === 'projects' && (
-              <div className="mt-2 p-2 bg-black/20 rounded-lg text-xs">
+              <div className="mt-2 p-2 bg-black/20 dark:bg-white/10 rounded-lg text-xs">
                 {kpis.projects.completion.info}
               </div>
             )}
           </div>
 
-          <div className="bg-white/10 rounded-lg p-4">
+          <div className="bg-white/10 dark:bg-white/5 rounded-lg p-4">
             <div className="flex items-center gap-2 mb-2">
               <Brain className="w-5 h-5" />
               <span>Productivité</span>
@@ -260,17 +209,17 @@ const Dashboard: React.FC = () => {
             <div className="text-3xl font-bold">
               {kpis.teamPerformance.productivity.score}%
             </div>
-            <div className="text-sm text-green-300">
+            <div className="text-sm text-green-300 dark:text-green-400">
               {kpis.teamPerformance.productivity.trend}
             </div>
             {showInfoTooltip === 'productivity' && (
-              <div className="mt-2 p-2 bg-black/20 rounded-lg text-xs">
+              <div className="mt-2 p-2 bg-black/20 dark:bg-white/10 rounded-lg text-xs">
                 {kpis.teamPerformance.productivity.info}
               </div>
             )}
           </div>
 
-          <div className="bg-white/10 rounded-lg p-4">
+          <div className="bg-white/10 dark:bg-white/5 rounded-lg p-4">
             <div className="flex items-center gap-2 mb-2">
               <AlertTriangle className="w-5 h-5" />
               <span>Risques</span>
@@ -282,11 +231,11 @@ const Dashboard: React.FC = () => {
               </button>
             </div>
             <div className="text-3xl font-bold">{kpis.risks.highPriority}</div>
-            <div className="text-sm text-blue-200">
+            <div className="text-sm text-blue-200 dark:text-blue-300">
               {kpis.risks.overdue} tâches en retard
             </div>
             {showInfoTooltip === 'risks' && (
-              <div className="mt-2 p-2 bg-black/20 rounded-lg text-xs">
+              <div className="mt-2 p-2 bg-black/20 dark:bg-white/10 rounded-lg text-xs">
                 {kpis.risks.info}
               </div>
             )}
@@ -297,68 +246,68 @@ const Dashboard: React.FC = () => {
       {/* Grille principale */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Performance de l'équipe */}
-        <div className="lg:col-span-2 bg-white rounded-lg shadow-md p-6">
+        <div className="lg:col-span-2 bg-white dark:bg-gray-800 rounded-lg shadow-md p-6">
           <div className="flex items-center justify-between mb-6">
-            <h2 className="text-lg font-semibold text-gray-900">Performance de l'équipe</h2>
+            <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Performance de l'équipe</h2>
             <button 
               onClick={() => navigate('/performance-analytics')}
-              className="text-sm text-blue-600 hover:text-blue-700"
+              className="text-sm text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300"
             >
               Voir détails
             </button>
           </div>
 
           <div className="grid grid-cols-3 gap-4 mb-6">
-            <div className="p-4 bg-gray-50 rounded-lg">
+            <div className="p-4 bg-gray-50 dark:bg-gray-700/50 rounded-lg">
               <div className="flex items-center justify-between mb-2">
-                <span className="text-sm text-gray-600">Productivité</span>
-                <span className="text-xs text-green-600">
+                <span className="text-sm text-gray-600 dark:text-gray-300">Productivité</span>
+                <span className="text-xs text-green-600 dark:text-green-400">
                   {kpis.teamPerformance.productivity.trend}
                 </span>
               </div>
-              <div className="text-2xl font-bold text-gray-900">
+              <div className="text-2xl font-bold text-gray-900 dark:text-white">
                 {kpis.teamPerformance.productivity.score}%
               </div>
             </div>
 
-            <div className="p-4 bg-gray-50 rounded-lg">
+            <div className="p-4 bg-gray-50 dark:bg-gray-700/50 rounded-lg">
               <div className="flex items-center justify-between mb-2">
-                <span className="text-sm text-gray-600">Tâches complétées</span>
-                <span className="text-xs text-green-600">
+                <span className="text-sm text-gray-600 dark:text-gray-300">Tâches complétées</span>
+                <span className="text-xs text-green-600 dark:text-green-400">
                   {kpis.teamPerformance.taskCompletion.trend}
                 </span>
               </div>
-              <div className="text-2xl font-bold text-gray-900">
+              <div className="text-2xl font-bold text-gray-900 dark:text-white">
                 {kpis.teamPerformance.taskCompletion.rate.toFixed(1)}%
               </div>
             </div>
 
-            <div className="p-4 bg-gray-50 rounded-lg">
+            <div className="p-4 bg-gray-50 dark:bg-gray-700/50 rounded-lg">
               <div className="flex items-center justify-between mb-2">
-                <span className="text-sm text-gray-600">Charge moyenne</span>
-                <span className="text-xs text-red-600">
+                <span className="text-sm text-gray-600 dark:text-gray-300">Charge moyenne</span>
+                <span className="text-xs text-red-600 dark:text-red-400">
                   {kpis.teamPerformance.workload.trend}
                 </span>
               </div>
-              <div className="text-2xl font-bold text-gray-900">
+              <div className="text-2xl font-bold text-gray-900 dark:text-white">
                 {kpis.teamPerformance.workload.score.toFixed(1)}
               </div>
             </div>
           </div>
 
           {/* Graphique de performance */}
-          <div className="h-64 bg-gray-50 rounded-lg flex items-center justify-center">
+          <div className="h-64 bg-gray-50 dark:bg-gray-700/50 rounded-lg flex items-center justify-center">
             [Graphique de performance]
           </div>
         </div>
 
         {/* Top contributeurs */}
-        <div className="bg-white rounded-lg shadow-md p-6">
+        <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md p-6">
           <div className="flex items-center justify-between mb-6">
-            <h2 className="text-lg font-semibold text-gray-900">Top contributeurs</h2>
+            <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Top contributeurs</h2>
             <button 
               onClick={() => navigate('/team')}
-              className="text-sm text-blue-600 hover:text-blue-700"
+              className="text-sm text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300"
             >
               Voir l'équipe
             </button>
@@ -374,7 +323,7 @@ const Dashboard: React.FC = () => {
 
               return (
                 <div key={member.id} className="flex items-center gap-4">
-                  <div className="w-8 h-8 flex-shrink-0 flex items-center justify-center bg-blue-100 text-blue-600 rounded-full font-bold">
+                  <div className="w-8 h-8 flex-shrink-0 flex items-center justify-center bg-blue-100 dark:bg-blue-900 text-blue-600 dark:text-blue-400 rounded-full font-bold">
                     {index + 1}
                   </div>
                   <div className="flex-1 min-w-0">
@@ -386,17 +335,17 @@ const Dashboard: React.FC = () => {
                           className="w-8 h-8 rounded-full"
                         />
                         <div>
-                          <h3 className="font-medium text-gray-900 truncate max-w-[150px]">
+                          <h3 className="font-medium text-gray-900 dark:text-white truncate max-w-[150px]">
                             {member.name}
                           </h3>
-                          <p className="text-sm text-gray-500 truncate max-w-[150px]">{member.role}</p>
+                          <p className="text-sm text-gray-500 dark:text-gray-400 truncate max-w-[150px]">{member.role}</p>
                         </div>
                       </div>
                       <div className="text-right">
-                        <div className="font-medium text-gray-900">
+                        <div className="font-medium text-gray-900 dark:text-white">
                           {completionRate.toFixed(0)}%
                         </div>
-                        <div className="text-sm text-gray-500">
+                        <div className="text-sm text-gray-500 dark:text-gray-400">
                           {completedTasks.length}/{memberTasks.length} tâches
                         </div>
                       </div>
@@ -409,19 +358,19 @@ const Dashboard: React.FC = () => {
         </div>
 
         {/* Projets en cours */}
-        <div className="lg:col-span-2 bg-white rounded-lg shadow-md p-6">
+        <div className="lg:col-span-2 bg-white dark:bg-gray-800 rounded-lg shadow-md p-6">
           <div className="flex items-center justify-between mb-6">
-            <h2 className="text-lg font-semibold text-gray-900">Projets en cours</h2>
+            <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Projets en cours</h2>
             <button 
               onClick={() => navigate('/products')}
-              className="text-sm text-blue-600 hover:text-blue-700"
+              className="text-sm text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300"
             >
               Voir tous les projets
             </button>
           </div>
 
           <div className="space-y-4">
-            {filteredProducts
+            {products
               .filter(p => p.status === 'in_development')
               .slice(0, 3)
               .map(product => {
@@ -431,18 +380,18 @@ const Dashboard: React.FC = () => {
                   (completedTasks.length / productTasks.length) * 100 : 0;
 
                 return (
-                  <div key={product.id} className="p-4 bg-gray-50 rounded-lg">
+                  <div key={product.id} className="p-4 bg-gray-50 dark:bg-gray-700/50 rounded-lg">
                     <div className="flex items-start justify-between mb-4">
                       <div>
-                        <h3 className="font-medium text-gray-900">{product.name}</h3>
-                        <p className="text-sm text-gray-600 mt-1">
+                        <h3 className="font-medium text-gray-900 dark:text-white">{product.name}</h3>
+                        <p className="text-sm text-gray-600 dark:text-gray-300 mt-1">
                           {product.description}
                         </p>
                       </div>
                       <span className={`px-2 py-1 rounded-full text-xs ${
-                        progress >= 75 ? 'bg-green-100 text-green-800' :
-                        progress >= 50 ? 'bg-yellow-100 text-yellow-800' :
-                        'bg-red-100 text-red-800'
+                        progress >= 75 ? 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300' :
+                        progress >= 50 ? 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-300' :
+                        'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300'
                       }`}>
                         {progress.toFixed(0)}% complété
                       </span>
@@ -450,20 +399,20 @@ const Dashboard: React.FC = () => {
 
                     <div className="grid grid-cols-2 gap-4 mb-4">
                       <div className="text-sm">
-                        <span className="text-gray-500">Équipe:</span>
-                        <span className="ml-1 font-medium">
+                        <span className="text-gray-500 dark:text-gray-400">Équipe:</span>
+                        <span className="ml-1 font-medium text-gray-900 dark:text-white">
                           {product.metadata?.teamSize || 0} membres
                         </span>
                       </div>
                       <div className="text-sm">
-                        <span className="text-gray-500">Tâches:</span>
-                        <span className="ml-1 font-medium">
+                        <span className="text-gray-500 dark:text-gray-400">Tâches:</span>
+                        <span className="ml-1 font-medium text-gray-900 dark:text-white">
                           {completedTasks.length}/{productTasks.length}
                         </span>
                       </div>
                     </div>
 
-                    <div className="w-full bg-gray-200 rounded-full h-2">
+                    <div className="w-full bg-gray-200 dark:bg-gray-600 rounded-full h-2">
                       <div
                         className={`h-2 rounded-full transition-all ${
                           progress >= 75 ? 'bg-green-500' :
@@ -480,48 +429,48 @@ const Dashboard: React.FC = () => {
         </div>
 
         {/* Alertes et risques */}
-        <div className="bg-white rounded-lg shadow-md p-6">
+        <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md p-6">
           <div className="flex items-center justify-between mb-6">
-            <h2 className="text-lg font-semibold text-gray-900">Alertes et risques</h2>
+            <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Alertes et risques</h2>
             <button 
               onClick={() => navigate('/tasks')}
-              className="text-sm text-blue-600 hover:text-blue-700"
+              className="text-sm text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300"
             >
               Voir les tâches
             </button>
           </div>
           <div className="space-y-4">
             {kpis.risks.highPriority > 0 && (
-              <div className="p-4 bg-red-50 border border-red-200 rounded-lg">
-                <div className="flex items-center gap-2 text-red-800 mb-2">
+              <div className="p-4 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg">
+                <div className="flex items-center gap-2 text-red-800 dark:text-red-300 mb-2">
                   <AlertTriangle className="w-5 h-5" />
                   <h3 className="font-medium">Tâches prioritaires</h3>
                 </div>
-                <p className="text-sm text-red-600">
+                <p className="text-sm text-red-600 dark:text-red-400">
                   {kpis.risks.highPriority} tâches haute priorité nécessitent votre attention
                 </p>
               </div>
             )}
 
             {kpis.risks.overdue > 0 && (
-              <div className="p-4 bg-yellow-50 border border-yellow-200 rounded-lg">
-                <div className="flex items-center gap-2 text-yellow-800 mb-2">
+              <div className="p-4 bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-lg">
+                <div className="flex items-center gap-2 text-yellow-800 dark:text-yellow-300 mb-2">
                   <Clock className="w-5 h-5" />
                   <h3 className="font-medium">Tâches en retard</h3>
                 </div>
-                <p className="text-sm text-yellow-600">
+                <p className="text-sm text-yellow-600 dark:text-yellow-400">
                   {kpis.risks.overdue} tâches ont dépassé leur date d'échéance
                 </p>
               </div>
             )}
 
             {kpis.projects.delayed > 0 && (
-              <div className="p-4 bg-orange-50 border border-orange-200 rounded-lg">
-                <div className="flex items-center gap-2 text-orange-800 mb-2">
+              <div className="p-4 bg-orange-50 dark:bg-orange-900/20 border border-orange-200 dark:border-orange-800 rounded-lg">
+                <div className="flex items-center gap-2 text-orange-800 dark:text-orange-300 mb-2">
                   <Package className="w-5 h-5" />
                   <h3 className="font-medium">Projets en retard</h3>
                 </div>
-                <p className="text-sm text-orange-600">
+                <p className="text-sm text-orange-600 dark:text-orange-400">
                   {kpis.projects.delayed} projets sont en retard sur le planning
                 </p>
               </div>

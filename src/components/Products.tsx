@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Package, Plus, Search, Tag, Clock, Eye, Edit2, Trash2, Filter, X, ChevronDown, ChevronUp, DollarSign } from 'lucide-react';
+import { Package, Plus, Search, Tag, Clock, Eye, Edit2, Trash2, Filter, X, ChevronDown, ChevronUp } from 'lucide-react';
 import { productService } from '../services/productService';
 import type { Product } from '../types/product';
 import { useAuth } from '../contexts/AuthContext';
@@ -34,10 +34,6 @@ const Products: React.FC = () => {
       end: ''
     },
     teamSize: {
-      min: '',
-      max: ''
-    },
-    budget: {
       min: '',
       max: ''
     },
@@ -132,33 +128,7 @@ const Products: React.FC = () => {
       );
     }
 
-    // Filtre de taille d'équipe
-    if (filters.teamSize.min) {
-      filtered = filtered.filter(product => 
-        product.metadata?.teamSize && product.metadata.teamSize >= parseInt(filters.teamSize.min)
-      );
-    }
-    if (filters.teamSize.max) {
-      filtered = filtered.filter(product => 
-        product.metadata?.teamSize && product.metadata.teamSize <= parseInt(filters.teamSize.max)
-      );
-    }
-
-    // Filtre de budget
-    if (filters.budget.min) {
-      filtered = filtered.filter(product => 
-        product.metadata?.budget?.allocated && 
-        product.metadata.budget.allocated >= parseInt(filters.budget.min)
-      );
-    }
-    if (filters.budget.max) {
-      filtered = filtered.filter(product => 
-        product.metadata?.budget?.allocated && 
-        product.metadata.budget.allocated <= parseInt(filters.budget.max)
-      );
-    }
-
-    // Filtres de technologies
+    // Filtre de technologies
     if (filters.technologies.length > 0) {
       filtered = filtered.filter(product => 
         product.metadata?.technologies?.some(tech => 
@@ -167,7 +137,7 @@ const Products: React.FC = () => {
       );
     }
 
-    // Filtres de tags
+    // Filtre de tags
     if (filters.tags.length > 0) {
       filtered = filtered.filter(product => 
         product.metadata?.tags?.some(tag => 
@@ -177,10 +147,6 @@ const Products: React.FC = () => {
     }
 
     setFilteredProducts(filtered);
-  };
-
-  const handleSearch = (query: string) => {
-    setSearchQuery(query);
   };
 
   const handleCreateProduct = async (productData: Omit<Product, 'id' | 'createdAt' | 'updatedAt'>) => {
@@ -236,18 +202,11 @@ const Products: React.FC = () => {
       client: [],
       dateRange: { start: '', end: '' },
       teamSize: { min: '', max: '' },
-      budget: { min: '', max: '' },
       technologies: [],
       tags: []
     });
     setSearchQuery('');
   };
-
-  // Extraire les valeurs uniques pour les filtres
-  const uniqueCategories = Array.from(new Set(products.map(p => p.category).filter(Boolean)));
-  const uniqueClients = Array.from(new Set(products.map(p => p.metadata?.client).filter(Boolean)));
-  const uniqueTechnologies = Array.from(new Set(products.flatMap(p => p.metadata?.technologies || [])));
-  const uniqueTags = Array.from(new Set(products.flatMap(p => p.metadata?.tags || [])));
 
   if (loading && !products.length) {
     return <LoadingState message="Chargement des projets..." />;
@@ -260,19 +219,19 @@ const Products: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* En-tête */}
-      <div className="bg-gradient-to-r from-eyone-blue to-eyone-blue/80 rounded-lg p-6 text-white">
+      <div className="bg-gradient-to-r from-blue-600 to-indigo-600 dark:from-blue-900 dark:to-indigo-900 rounded-lg p-6 text-white">
         <div className="flex items-center justify-between mb-6">
           <div className="flex items-center gap-3">
             <Package className="w-8 h-8" />
             <div>
               <h2 className="text-2xl font-bold">Projets</h2>
-              <p className="text-blue-100">Gérez vos projets et leur avancement</p>
+              <p className="text-blue-100 dark:text-blue-200">Gérez et suivez vos projets</p>
             </div>
           </div>
           {!isViewer && (
             <button
               onClick={() => setShowAddModal(true)}
-              className="flex items-center gap-2 bg-white text-eyone-blue px-4 py-2 rounded-lg hover:bg-blue-50 transition-colors"
+              className="flex items-center gap-2 bg-white text-blue-600 dark:bg-white/90 dark:text-blue-700 px-4 py-2 rounded-lg hover:bg-blue-50 dark:hover:bg-white/80 transition-colors"
             >
               <Plus className="w-4 h-4" />
               Nouveau projet
@@ -280,20 +239,30 @@ const Products: React.FC = () => {
           )}
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div className="bg-white/10 rounded-lg p-4">
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+          <div className="bg-white/10 dark:bg-white/5 rounded-lg p-4">
             <div className="text-lg mb-1">Total</div>
             <div className="text-3xl font-bold">{products.length}</div>
           </div>
 
-          <div className="bg-white/10 rounded-lg p-4">
+          <div className="bg-white/10 dark:bg-white/5 rounded-lg p-4">
             <div className="text-lg mb-1">En cours</div>
             <div className="text-3xl font-bold">
               {products.filter(p => p.status === 'in_development').length}
             </div>
           </div>
 
-          <div className="bg-white/10 rounded-lg p-4">
+          <div className="bg-white/10 dark:bg-white/5 rounded-lg p-4">
+            <div className="text-lg mb-1">En retard</div>
+            <div className="text-3xl font-bold">
+              {products.filter(p => {
+                const endDate = p.endDate?.toDate();
+                return endDate && endDate < new Date() && p.status !== 'deployed';
+              }).length}
+            </div>
+          </div>
+
+          <div className="bg-white/10 dark:bg-white/5 rounded-lg p-4">
             <div className="text-lg mb-1">Déployés</div>
             <div className="text-3xl font-bold">
               {products.filter(p => p.status === 'deployed').length}
@@ -302,8 +271,8 @@ const Products: React.FC = () => {
         </div>
       </div>
 
-      {/* Barre de recherche et filtres */}
-      <div className="bg-white rounded-lg shadow-md p-4">
+      {/* Filtres */}
+      <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md p-4">
         <div className="flex flex-col md:flex-row gap-4">
           <div className="flex-1">
             <div className="relative">
@@ -311,15 +280,15 @@ const Products: React.FC = () => {
               <input
                 type="text"
                 value={searchQuery}
-                onChange={(e) => handleSearch(e.target.value)}
+                onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Rechercher un projet..."
-                className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                className="w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white dark:placeholder-gray-400"
               />
             </div>
           </div>
           <button
             onClick={() => setShowFilters(!showFilters)}
-            className="flex items-center gap-2 px-4 py-2 text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-50"
+            className="flex items-center gap-2 px-4 py-2 text-gray-700 dark:text-gray-200 border border-gray-300 dark:border-gray-600 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700"
           >
             <Filter className="w-4 h-4" />
             Filtres
@@ -329,12 +298,12 @@ const Products: React.FC = () => {
 
         {/* Panneau de filtres */}
         {showFilters && (
-          <div className="mt-4 p-4 border-t border-gray-200">
+          <div className="mt-4 p-4 border-t border-gray-200 dark:border-gray-700">
             <div className="flex justify-between items-center mb-4">
-              <h3 className="font-medium text-gray-900">Filtres avancés</h3>
+              <h3 className="font-medium text-gray-900 dark:text-white">Filtres avancés</h3>
               <button
                 onClick={resetFilters}
-                className="text-sm text-gray-600 hover:text-gray-900"
+                className="text-sm text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white"
               >
                 Réinitialiser les filtres
               </button>
@@ -343,7 +312,7 @@ const Products: React.FC = () => {
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               {/* Statut */}
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                   Statut
                 </label>
                 <div className="space-y-2">
@@ -358,153 +327,78 @@ const Products: React.FC = () => {
                             : [...filters.status, value as Product['status']];
                           setFilters(prev => ({ ...prev, status: newStatus }));
                         }}
-                        className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                        className="rounded border-gray-300 dark:border-gray-600 text-blue-600 focus:ring-blue-500 dark:bg-gray-700"
                       />
-                      <span className="text-sm text-gray-700">{label}</span>
+                      <span className="text-sm text-gray-700 dark:text-gray-300">{label}</span>
                     </label>
                   ))}
                 </div>
               </div>
 
-              {/* Budget */}
+              {/* Technologies */}
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Budget (€)
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                  Technologies
                 </label>
-                <div className="grid grid-cols-2 gap-2">
-                  <div>
-                    <label className="block text-xs text-gray-600 mb-1">Min</label>
-                    <input
-                      type="number"
-                      min="0"
-                      value={filters.budget.min}
-                      onChange={(e) => setFilters(prev => ({
-                        ...prev,
-                        budget: { ...prev.budget, min: e.target.value }
-                      }))}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs text-gray-600 mb-1">Max</label>
-                    <input
-                      type="number"
-                      min="0"
-                      value={filters.budget.max}
-                      onChange={(e) => setFilters(prev => ({
-                        ...prev,
-                        budget: { ...prev.budget, max: e.target.value }
-                      }))}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                    />
-                  </div>
-                </div>
+                <select
+                  multiple
+                  value={filters.technologies}
+                  onChange={(e) => {
+                    const values = Array.from(e.target.selectedOptions, option => option.value);
+                    setFilters(prev => ({ ...prev, technologies: values }));
+                  }}
+                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white"
+                >
+                  {Array.from(new Set(products.flatMap(p => p.metadata?.technologies || []))).map(tech => (
+                    <option key={tech} value={tech}>{tech}</option>
+                  ))}
+                </select>
               </div>
 
               {/* Dates */}
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                   Période
                 </label>
                 <div className="grid grid-cols-2 gap-2">
-                  <div>
-                    <label className="block text-xs text-gray-600 mb-1">Début</label>
-                    <input
-                      type="date"
-                      value={filters.dateRange.start}
-                      onChange={(e) => setFilters(prev => ({
-                        ...prev,
-                        dateRange: { ...prev.dateRange, start: e.target.value }
-                      }))}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs text-gray-600 mb-1">Fin</label>
-                    <input
-                      type="date"
-                      value={filters.dateRange.end}
-                      onChange={(e) => setFilters(prev => ({
-                        ...prev,
-                        dateRange: { ...prev.dateRange, end: e.target.value }
-                      }))}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                    />
-                  </div>
+                  <input
+                    type="date"
+                    value={filters.dateRange.start}
+                    onChange={(e) => setFilters(prev => ({
+                      ...prev,
+                      dateRange: { ...prev.dateRange, start: e.target.value }
+                    }))}
+                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white"
+                  />
+                  <input
+                    type="date"
+                    value={filters.dateRange.end}
+                    onChange={(e) => setFilters(prev => ({
+                      ...prev,
+                      dateRange: { ...prev.dateRange, end: e.target.value }
+                    }))}
+                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white"
+                  />
                 </div>
               </div>
-
-              {/* Technologies */}
-              {uniqueTechnologies.length > 0 && (
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Technologies
-                  </label>
-                  <div className="space-y-2">
-                    {uniqueTechnologies.map((tech) => (
-                      <label key={tech} className="flex items-center gap-2">
-                        <input
-                          type="checkbox"
-                          checked={filters.technologies.includes(tech)}
-                          onChange={() => {
-                            const newTech = filters.technologies.includes(tech)
-                              ? filters.technologies.filter(t => t !== tech)
-                              : [...filters.technologies, tech];
-                            setFilters(prev => ({ ...prev, technologies: newTech }));
-                          }}
-                          className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
-                        />
-                        <span className="text-sm text-gray-700">{tech}</span>
-                      </label>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {/* Tags */}
-              {uniqueTags.length > 0 && (
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Tags
-                  </label>
-                  <div className="space-y-2">
-                    {uniqueTags.map((tag) => (
-                      <label key={tag} className="flex items-center gap-2">
-                        <input
-                          type="checkbox"
-                          checked={filters.tags.includes(tag)}
-                          onChange={() => {
-                            const newTags = filters.tags.includes(tag)
-                              ? filters.tags.filter(t => t !== tag)
-                              : [...filters.tags, tag];
-                            setFilters(prev => ({ ...prev, tags: newTags }));
-                          }}
-                          className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
-                        />
-                        <span className="text-sm text-gray-700">{tag}</span>
-                      </label>
-                    ))}
-                  </div>
-                </div>
-              )}
             </div>
           </div>
         )}
       </div>
 
       {/* Liste des projets */}
-      <div className="bg-white rounded-lg shadow-md">
+      <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md">
         <div className="p-6">
           {filteredProducts.length === 0 ? (
             <div className="text-center py-8">
-              <p className="text-gray-500">Aucun projet ne correspond aux critères de recherche</p>
+              <p className="text-gray-500 dark:text-gray-400">Aucun projet ne correspond aux critères de recherche</p>
             </div>
           ) : (
             <div className="space-y-4">
               {filteredProducts.map((product) => (
                 <div
                   key={product.id}
-                  className="border border-gray-100 rounded-lg p-4 hover:shadow-md transition-shadow"
+                  className="border border-gray-100 dark:border-gray-700 rounded-lg p-4 hover:shadow-md dark:hover:shadow-lg dark:hover:shadow-black/5 transition-shadow"
                 >
                   <div className="flex items-start justify-between">
                     <div className="flex gap-4">
@@ -514,22 +408,13 @@ const Products: React.FC = () => {
                         className="w-16 h-16 rounded-lg object-cover"
                       />
                       <div>
-                        <h3 className="font-medium text-gray-900">{product.name}</h3>
-                        <p className="text-sm text-gray-600">{product.description}</p>
+                        <h3 className="font-medium text-gray-900 dark:text-white">{product.name}</h3>
+                        <p className="text-sm text-gray-600 dark:text-gray-300">{product.description}</p>
                         
                         <div className="flex items-center gap-4 mt-3">
-                          {/* Only show price if user is superadmin */}
-                          {isSuperAdmin && (
-                            <div className="flex items-center gap-2">
-                              <DollarSign className="w-4 h-4 text-gray-400" />
-                              <span className="text-sm font-medium">
-                                {product.metadata?.budget?.allocated?.toLocaleString() || 0}€
-                              </span>
-                            </div>
-                          )}
                           <div className="flex items-center gap-2">
-                            <Clock className="w-4 h-4 text-gray-400" />
-                            <span className="text-sm text-gray-500">
+                            <Clock className="w-4 h-4 text-gray-400 dark:text-gray-500" />
+                            <span className="text-sm text-gray-500 dark:text-gray-400">
                               Mis à jour le {product.updatedAt.toDate().toLocaleDateString()}
                             </span>
                           </div>
@@ -539,8 +424,8 @@ const Products: React.FC = () => {
                     
                     <div className="flex items-center gap-2">
                       <span className={`px-2 py-1 rounded-full text-xs ${
-                        PRODUCT_STATUS_COLORS[product.status]?.bg || 'bg-gray-100'
-                      } ${PRODUCT_STATUS_COLORS[product.status]?.text || 'text-gray-800'}`}>
+                        PRODUCT_STATUS_COLORS[product.status]?.bg || 'bg-gray-100 dark:bg-gray-700'
+                      } ${PRODUCT_STATUS_COLORS[product.status]?.text || 'text-gray-800 dark:text-gray-200'}`}>
                         {PRODUCT_STATUS_LABELS[product.status]}
                       </span>
 
@@ -548,7 +433,7 @@ const Products: React.FC = () => {
                       <div className="flex items-center gap-2 ml-4">
                         <button
                           onClick={() => setViewProduct(product)}
-                          className="p-1 text-gray-400 hover:text-blue-600 rounded-lg"
+                          className="p-1 text-gray-400 hover:text-blue-600 dark:text-gray-500 dark:hover:text-blue-400 rounded-lg"
                           title="Voir"
                         >
                           <Eye className="w-4 h-4" />
@@ -556,17 +441,16 @@ const Products: React.FC = () => {
                         {!isViewer && (
                           <button
                             onClick={() => setEditProduct(product)}
-                            className="p-1 text-gray-400 hover:text-green-600 rounded-lg"
+                            className="p-1 text-gray-400 hover:text-green-600 dark:text-gray-500 dark:hover:text-green-400 rounded-lg"
                             title="Modifier"
                           >
                             <Edit2 className="w-4 h-4" />
                           </button>
                         )}
-                        {/* Only show delete button if user is superadmin */}
                         {isSuperAdmin && (
                           <button
                             onClick={() => handleDeleteProduct(product.id)}
-                            className="p-1 text-gray-400 hover:text-red-600 rounded-lg"
+                            className="p-1 text-gray-400 hover:text-red-600 dark:text-gray-500 dark:hover:text-red-400 rounded-lg"
                             title="Supprimer"
                             disabled={loading}
                           >

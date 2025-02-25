@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { BarChart2, TrendingUp, Users, Award, Target, Brain, Filter, Search, X, Calendar, Star, ArrowUp, ArrowDown, Minus, Clock } from 'lucide-react';
+import { BarChart2, TrendingUp, Users, Award, Target, Brain, Filter, Calendar, Search, X, Star, ArrowUp, ArrowDown, Minus, Clock } from 'lucide-react';
 import type { TeamMember } from '../../types/team';
-import type { Task } from '../../types/task';
+import { teamService } from '../../services/teamService';
 import { taskService } from '../../services/taskService';
 import LoadingState from '../LoadingState';
 import ErrorState from '../ErrorState';
@@ -14,7 +14,7 @@ interface PerformanceMetricsProps {
 const PerformanceMetrics: React.FC<PerformanceMetricsProps> = ({ member, timeframe }) => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
-  const [tasks, setTasks] = useState<Task[]>([]);
+  const [tasks, setTasks] = useState<any[]>([]);
   const [showFilters, setShowFilters] = useState(false);
 
   // États des filtres
@@ -43,27 +43,7 @@ const PerformanceMetrics: React.FC<PerformanceMetricsProps> = ({ member, timefra
     try {
       setLoading(true);
       const tasksData = await taskService.getTasksByMultipleAssignees([member.id]);
-      
-      // Filtrer les tâches en fonction du timeframe
-      const now = new Date();
-      const filteredTasks = tasksData.filter(task => {
-        const taskDate = new Date(task.dueDate.seconds * 1000);
-        switch (timeframe) {
-          case 'week':
-            const weekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
-            return taskDate >= weekAgo;
-          case 'month':
-            const monthAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
-            return taskDate >= monthAgo;
-          case 'quarter':
-            const quarterAgo = new Date(now.getTime() - 90 * 24 * 60 * 60 * 1000);
-            return taskDate >= quarterAgo;
-          default:
-            return true;
-        }
-      });
-
-      setTasks(filteredTasks);
+      setTasks(tasksData);
       setError(null);
     } catch (err) {
       console.error('Error loading tasks:', err);
@@ -71,18 +51,6 @@ const PerformanceMetrics: React.FC<PerformanceMetricsProps> = ({ member, timefra
     } finally {
       setLoading(false);
     }
-  };
-
-  const resetFilters = () => {
-    setFilters({
-      type: 'all',
-      priority: 'all',
-      dateRange: {
-        start: '',
-        end: ''
-      },
-      search: ''
-    });
   };
 
   // Calcul des métriques de performance
@@ -98,7 +66,9 @@ const PerformanceMetrics: React.FC<PerformanceMetricsProps> = ({ member, timefra
     efficiency: tasks.length > 0 ? (tasks.filter(t => t.status === 'done').length / tasks.length) * 100 : 0
   };
 
-  
+  if (loading) {
+    return <LoadingState message="Chargement des métriques de performance..." />;
+  }
 
   if (error) {
     return <ErrorState error={error} onRetry={loadData} />;
@@ -107,240 +77,205 @@ const PerformanceMetrics: React.FC<PerformanceMetricsProps> = ({ member, timefra
   return (
     <div className="space-y-6">
       {/* En-tête */}
-      <div className="bg-gradient-to-r from-blue-600 to-indigo-600 rounded-lg p-6 text-white">
+      <div className="bg-gradient-to-r from-blue-600 to-indigo-600 dark:from-blue-900 dark:to-indigo-900 rounded-lg p-6 text-white">
         <div className="flex items-center gap-4 mb-6">
           <img
             src={member.avatar}
             alt={member.name}
-            className="w-16 h-16 rounded-full border-2 border-white"
+            className="w-16 h-16 rounded-full border-2 border-white dark:border-gray-800"
           />
           <div>
             <h2 className="text-2xl font-bold">{member.name}</h2>
-            <p className="text-blue-100">{member.role}</p>
+            <p className="text-blue-100 dark:text-blue-200">{member.role}</p>
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-          <div className="bg-white/10 rounded-lg p-4">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="bg-white/10 dark:bg-white/5 rounded-lg p-4 backdrop-blur-sm">
             <div className="flex items-center gap-2 mb-2">
               <Target className="w-5 h-5" />
-              <span>Tâches totales</span>
+              <span>Niveau</span>
             </div>
-            <div className="text-3xl font-bold">{metrics.totalTasks}</div>
+            <div className="text-2xl font-bold">{member.level}</div>
           </div>
-
-          <div className="bg-white/10 rounded-lg p-4">
+          
+          <div className="bg-white/10 dark:bg-white/5 rounded-lg p-4 backdrop-blur-sm">
             <div className="flex items-center gap-2 mb-2">
               <Award className="w-5 h-5" />
-              <span>Complétées</span>
+              <span>Points</span>
             </div>
-            <div className="text-3xl font-bold">{metrics.completedTasks}</div>
-            <div className="text-sm text-blue-200">
-              {((metrics.completedTasks / metrics.totalTasks) * 100).toFixed(1)}%
-            </div>
+            <div className="text-2xl font-bold">{member.points}</div>
           </div>
-
-          <div className="bg-white/10 rounded-lg p-4">
-            <div className="flex items-center gap-2 mb-2">
-              <Clock className="w-5 h-5" />
-              <span>En retard</span>
-            </div>
-            <div className="text-3xl font-bold">{metrics.overdueTasks}</div>
-          </div>
-
-          <div className="bg-white/10 rounded-lg p-4">
+          
+          <div className="bg-white/10 dark:bg-white/5 rounded-lg p-4 backdrop-blur-sm">
             <div className="flex items-center gap-2 mb-2">
               <Brain className="w-5 h-5" />
-              <span>Efficacité</span>
+              <span>Badges</span>
             </div>
-            <div className="text-3xl font-bold">
-              {metrics.efficiency.toFixed(1)}%
-            </div>
+            <div className="text-2xl font-bold">{member.badges?.length}</div>
           </div>
         </div>
       </div>
 
       {/* Filtres */}
-      <div className="bg-white rounded-lg shadow-md p-4">
-        <div className="flex items-center justify-between mb-4">
-          <div className="flex items-center gap-4">
-            <button
-              onClick={() => setShowFilters(!showFilters)}
-              className="flex items-center gap-2 px-4 py-2 text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-50"
-            >
-              <Filter className="w-4 h-4" />
-              Filtres
-            </button>
+      <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md p-4">
+        <div className="flex flex-wrap gap-4 items-center">
+          <div className="flex-1 min-w-[200px]">
             <div className="relative">
               <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
               <input
                 type="text"
+                placeholder="Rechercher..."
                 value={filters.search}
                 onChange={(e) => setFilters(prev => ({ ...prev, search: e.target.value }))}
-                placeholder="Rechercher une tâche..."
-                className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                className="w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white dark:placeholder-gray-400"
+              />
+            </div>
+          </div>
+
+          <select
+            value={filters.type}
+            onChange={(e) => setFilters(prev => ({ ...prev, type: e.target.value as typeof filters.type }))}
+            className="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white"
+          >
+            <option value="all">Tous les types</option>
+            <option value="completed">Complétées</option>
+            <option value="overdue">En retard</option>
+          </select>
+
+          <select
+            value={filters.priority}
+            onChange={(e) => setFilters(prev => ({ ...prev, priority: e.target.value as typeof filters.priority }))}
+            className="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white"
+          >
+            <option value="all">Toutes les priorités</option>
+            <option value="high">Haute</option>
+            <option value="medium">Moyenne</option>
+            <option value="low">Basse</option>
+          </select>
+
+          <select
+            value={filters.dateRange}
+            onChange={(e) => setFilters(prev => ({ ...prev, dateRange: e.target.value }))}
+            className="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white"
+          >
+            <option value="all">Toutes les dates</option>
+            <option value="today">Aujourd'hui</option>
+            <option value="week">Cette semaine</option>
+            <option value="month">Ce mois</option>
+          </select>
+
+          {(filters.type !== 'all' || filters.priority !== 'all' || 
+            filters.dateRange.start || filters.dateRange.end || filters.search) && (
+            <button
+              onClick={() => setFilters({
+                type: 'all',
+                priority: 'all',
+                dateRange: {
+                  start: '',
+                  end: ''
+                },
+                search: ''
+              })}
+              className="flex items-center gap-1 px-3 py-2 text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white"
+            >
+              <X className="w-4 h-4" />
+              Réinitialiser
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Métriques de Performance */}
+      <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md p-6">
+        <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-6">Métriques de Performance</h3>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {Object.entries({
+            productivity: metrics.averageCompletion,
+            quality: 92,
+            collaboration: 95,
+            innovation: 88
+          }).map(([key, value]) => (
+            <div key={key} className="space-y-2">
+              <div className="flex justify-between items-center">
+                <span className="text-sm font-medium text-gray-600 dark:text-gray-300 capitalize">
+                  {key}
+                </span>
+                <span className="text-sm font-medium text-gray-900 dark:text-white">{value}%</span>
+              </div>
+              <div className="h-2 bg-gray-200 dark:bg-gray-700 rounded-full">
+                <div
+                  className={`h-2 rounded-full ${
+                    key === 'productivity' ? 'bg-green-500' :
+                    key === 'quality' ? 'bg-blue-500' :
+                    key === 'collaboration' ? 'bg-purple-500' :
+                    'bg-yellow-500'
+                  }`}
+                  style={{ width: `${value}%` }}
+                />
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Tendances */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md p-6">
+          <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-6 flex items-center gap-2">
+            <TrendingUp className="w-5 h-5 text-blue-600 dark:text-blue-400" />
+            Tendances de Croissance
+          </h3>
+          <div className="space-y-4">
+            {[
+              { period: 'Hebdomadaire', value: 5 },
+              { period: 'Mensuelle', value: 12 },
+              { period: 'Trimestrielle', value: 8 }
+            ].map(({ period, value }) => (
+              <div key={period} className="flex items-center justify-between">
+                <span className="text-sm text-gray-600 dark:text-gray-400">{period}</span>
+                <span className={`text-sm font-medium ${
+                  value > 0 ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'
+                }`}>
+                  {value > 0 ? '+' : ''}{value}%
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md p-6">
+          <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-6 flex items-center gap-2">
+            <Target className="w-5 h-5 text-blue-600 dark:text-blue-400" />
+            Objectifs
+          </h3>
+          <div className="space-y-4">
+            <div className="text-center">
+              <div className="text-3xl font-bold text-blue-600 dark:text-blue-400">
+                8/10
+              </div>
+              <p className="text-sm text-gray-600 dark:text-gray-400 mt-2">Objectifs Complétés</p>
+            </div>
+            <div className="h-2 bg-gray-200 dark:bg-gray-700 rounded-full">
+              <div
+                className="h-2 bg-blue-600 dark:bg-blue-500 rounded-full"
+                style={{ width: '80%' }}
               />
             </div>
           </div>
         </div>
-
-        {showFilters && (
-          <div className="border-t border-gray-200 pt-4 space-y-4">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Type
-                </label>
-                <select
-                  value={filters.type}
-                  onChange={(e) => setFilters(prev => ({ 
-                    ...prev, 
-                    type: e.target.value as typeof filters.type 
-                  }))}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                >
-                  <option value="all">Toutes les tâches</option>
-                  <option value="completed">Complétées</option>
-                  <option value="overdue">En retard</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Priorité
-                </label>
-                <select
-                  value={filters.priority}
-                  onChange={(e) => setFilters(prev => ({ 
-                    ...prev, 
-                    priority: e.target.value as typeof filters.priority 
-                  }))}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                >
-                  <option value="all">Toutes les priorités</option>
-                  <option value="high">Haute</option>
-                  <option value="medium">Moyenne</option>
-                  <option value="low">Basse</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Période
-                </label>
-                <div className="grid grid-cols-2 gap-2">
-                  <input
-                    type="date"
-                    value={filters.dateRange.start}
-                    onChange={(e) => setFilters(prev => ({
-                      ...prev,
-                      dateRange: { ...prev.dateRange, start: e.target.value }
-                    }))}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                  />
-                  <input
-                    type="date"
-                    value={filters.dateRange.end}
-                    onChange={(e) => setFilters(prev => ({
-                      ...prev,
-                      dateRange: { ...prev.dateRange, end: e.target.value }
-                    }))}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                  />
-                </div>
-              </div>
-            </div>
-
-            {/* Réinitialiser les filtres */}
-            {(filters.type !== 'all' || filters.priority !== 'all' || 
-              filters.dateRange.start || filters.dateRange.end || filters.search) && (
-              <div className="flex justify-end">
-                <button
-                  onClick={resetFilters}
-                  className="flex items-center gap-2 px-4 py-2 text-gray-600 hover:text-gray-900"
-                >
-                  <X className="w-4 h-4" />
-                  Réinitialiser les filtres
-                </button>
-              </div>
-            )}
-          </div>
-        )}
       </div>
 
-      {/* Liste des tâches */}
-      <div className="bg-white rounded-lg shadow-md">
-        <div className="p-6 space-y-4">
-          {tasks.length === 0 ? (
-            <div className="text-center py-12">
-              <Target className="w-12 h-12 text-gray-300 mx-auto mb-4" />
-              <p className="text-gray-500">Aucune tâche trouvée</p>
+      {/* Badges et Récompenses */}
+      <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md p-6">
+        <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-6">Badges et Récompenses</h3>
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+          {member.badges?.map((badge, index) => (
+            <div key={index} className="text-center p-4 bg-gray-50 dark:bg-gray-700/50 rounded-lg">
+              <Award className="w-8 h-8 text-yellow-500 dark:text-yellow-400 mx-auto mb-2" />
+              <span className="text-sm font-medium text-gray-900 dark:text-white">{badge}</span>
             </div>
-          ) : (
-            tasks.map(task => (
-              <div key={task.id} className="border border-gray-100 rounded-lg p-4 hover:shadow-md transition-shadow">
-                <div className="flex items-center justify-between mb-4">
-                  <div>
-                    <h4 className="font-medium text-gray-900">{task.title}</h4>
-                    <p className="text-sm text-gray-600">{task.description}</p>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <span className={`px-2 py-1 rounded-full text-xs ${
-                      task.priority === 'high' ? 'bg-red-100 text-red-800' :
-                      task.priority === 'medium' ? 'bg-yellow-100 text-yellow-800' :
-                      'bg-green-100 text-green-800'
-                    }`}>
-                      {task.priority}
-                    </span>
-                    <span className={`px-2 py-1 rounded-full text-xs ${
-                      task.status === 'done' ? 'bg-green-100 text-green-800' :
-                      task.status === 'in-progress' ? 'bg-blue-100 text-blue-800' :
-                      task.status === 'review' ? 'bg-purple-100 text-purple-800' :
-                      'bg-gray-100 text-gray-800'
-                    }`}>
-                      {task.status}
-                    </span>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-3 gap-4 mb-4">
-                  <div>
-                    <div className="text-sm text-gray-600">Date d'échéance</div>
-                    <div className="font-medium text-gray-900">
-                      {new Date(task.dueDate.seconds * 1000).toLocaleDateString()}
-                    </div>
-                  </div>
-                  <div>
-                    <div className="text-sm text-gray-600">Points XP</div>
-                    <div className="font-medium text-gray-900">{task.xpReward}</div>
-                  </div>
-                  <div>
-                    <div className="text-sm text-gray-600">Temps estimé</div>
-                    <div className="font-medium text-gray-900">
-                      {task.estimatedHours}h
-                    </div>
-                  </div>
-                </div>
-
-                <div>
-                  <div className="flex justify-between text-sm mb-1">
-                    <span className="text-gray-600">Progression</span>
-                    <span className="font-medium text-gray-900">{task.progress}%</span>
-                  </div>
-                  <div className="w-full bg-gray-200 rounded-full h-2">
-                    <div
-                      className={`h-2 rounded-full transition-all ${
-                        task.progress >= 80 ? 'bg-green-500' :
-                        task.progress >= 40 ? 'bg-yellow-500' :
-                        'bg-red-500'
-                      }`}
-                      style={{ width: `${task.progress}%` }}
-                    />
-                  </div>
-                </div>
-              </div>
-            ))
-          )}
+          ))}
         </div>
       </div>
     </div>

@@ -68,18 +68,18 @@ const Calendar: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* En-tête */}
-      <div className="bg-gradient-to-r from-purple-600 to-indigo-600 rounded-lg p-6 text-white">
+      <div className="bg-gradient-to-r from-purple-600 to-indigo-600 dark:from-purple-900 dark:to-indigo-900 rounded-lg p-6 text-white">
         <div className="flex items-center justify-between mb-6">
           <div className="flex items-center gap-3">
             <CalendarIcon className="w-8 h-8" />
             <div>
               <h2 className="text-2xl font-bold">Calendrier</h2>
-              <p className="text-purple-100">Gérez vos événements et réunions</p>
+              <p className="text-purple-100 dark:text-purple-200">Gérez vos événements et réunions</p>
             </div>
           </div>
           <button
             onClick={() => setShowEventForm(true)}
-            className="flex items-center gap-2 bg-white text-purple-600 px-4 py-2 rounded-lg hover:bg-purple-50 transition-colors"
+            className="flex items-center gap-2 bg-white text-purple-600 dark:bg-white/90 dark:text-purple-700 px-4 py-2 rounded-lg hover:bg-purple-50 dark:hover:bg-white/80 transition-colors"
           >
             <Plus className="w-4 h-4" />
             Nouvel événement
@@ -87,22 +87,22 @@ const Calendar: React.FC = () => {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-          <div className="bg-white/10 rounded-lg p-4">
+          <div className="bg-white/10 dark:bg-white/5 rounded-lg p-4">
             <div className="text-lg mb-1">Événements du mois</div>
             <div className="text-3xl font-bold">12</div>
           </div>
 
-          <div className="bg-white/10 rounded-lg p-4">
+          <div className="bg-white/10 dark:bg-white/5 rounded-lg p-4">
             <div className="text-lg mb-1">Réunions</div>
             <div className="text-3xl font-bold">5</div>
           </div>
 
-          <div className="bg-white/10 rounded-lg p-4">
+          <div className="bg-white/10 dark:bg-white/5 rounded-lg p-4">
             <div className="text-lg mb-1">Deadlines</div>
             <div className="text-3xl font-bold">3</div>
           </div>
 
-          <div className="bg-white/10 rounded-lg p-4">
+          <div className="bg-white/10 dark:bg-white/5 rounded-lg p-4">
             <div className="text-lg mb-1">À venir</div>
             <div className="text-3xl font-bold">8</div>
           </div>
@@ -110,12 +110,12 @@ const Calendar: React.FC = () => {
       </div>
 
       {/* Filtres */}
-      <div className="bg-white rounded-lg shadow-md p-4">
+      <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md p-4">
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-4">
             <button
               onClick={() => setShowFilters(!showFilters)}
-              className="flex items-center gap-2 px-4 py-2 text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-50"
+              className="flex items-center gap-2 px-4 py-2 text-gray-700 dark:text-gray-200 border border-gray-300 dark:border-gray-600 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700"
             >
               <Filter className="w-4 h-4" />
               Filtres
@@ -127,7 +127,7 @@ const Calendar: React.FC = () => {
                 value={filters.search}
                 onChange={(e) => setFilters(prev => ({ ...prev, search: e.target.value }))}
                 placeholder="Rechercher un événement..."
-                className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500"
+                className="w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500 dark:bg-gray-700 dark:text-white dark:placeholder-gray-400"
               />
             </div>
           </div>
@@ -135,16 +135,16 @@ const Calendar: React.FC = () => {
           <div className="flex items-center gap-4">
             <button
               onClick={handlePreviousMonth}
-              className="p-2 hover:bg-gray-100 rounded-lg"
+              className="p-2 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg text-gray-600 dark:text-gray-300"
             >
               <ChevronLeft className="w-5 h-5" />
             </button>
-            <h3 className="text-lg font-medium text-gray-900">
+            <h3 className="text-lg font-medium text-gray-900 dark:text-white">
               {currentDate.toLocaleString('default', { month: 'long', year: 'numeric' })}
             </h3>
             <button
               onClick={handleNextMonth}
-              className="p-2 hover:bg-gray-100 rounded-lg"
+              className="p-2 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg text-gray-600 dark:text-gray-300"
             >
               <ChevronRight className="w-5 h-5" />
             </button>
@@ -152,10 +152,10 @@ const Calendar: React.FC = () => {
         </div>
 
         {showFilters && (
-          <div className="border-t border-gray-200 pt-4 space-y-4">
+          <div className="border-t border-gray-200 dark:border-gray-700 pt-4 space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                   Type d'événement
                 </label>
                 <select
@@ -164,7 +164,7 @@ const Calendar: React.FC = () => {
                     ...prev, 
                     type: e.target.value as typeof filters.type 
                   }))}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500"
+                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500 dark:bg-gray-700 dark:text-white"
                 >
                   <option value="all">Tous les types</option>
                   <option value="meeting">Réunions</option>
@@ -174,13 +174,13 @@ const Calendar: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                   Équipe
                 </label>
                 <select
                   value={filters.team}
                   onChange={(e) => setFilters(prev => ({ ...prev, team: e.target.value }))}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500"
+                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500 dark:bg-gray-700 dark:text-white"
                 >
                   <option value="all">Toutes les équipes</option>
                   <option value="team1">Équipe 1</option>
@@ -195,7 +195,7 @@ const Calendar: React.FC = () => {
               <div className="flex justify-end">
                 <button
                   onClick={resetFilters}
-                  className="flex items-center gap-2 px-4 py-2 text-gray-600 hover:text-gray-900"
+                  className="flex items-center gap-2 px-4 py-2 text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white"
                 >
                   <X className="w-4 h-4" />
                   Réinitialiser les filtres

@@ -55,13 +55,13 @@ const MonthlyCalendar: React.FC<MonthlyCalendarProps> = ({
   };
 
   return (
-    <div className="bg-white rounded-lg shadow-md overflow-hidden">
+    <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md overflow-hidden">
       {/* En-tête des jours de la semaine */}
-      <div className="grid grid-cols-7 border-b border-gray-200">
+      <div className="grid grid-cols-7 border-b border-gray-200 dark:border-gray-700">
         {['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'].map((day) => (
           <div
             key={day}
-            className="py-2 text-center text-sm font-medium text-gray-500"
+            className="py-2 text-center text-sm font-medium text-gray-500 dark:text-gray-400"
           >
             {day}
           </div>
@@ -69,7 +69,7 @@ const MonthlyCalendar: React.FC<MonthlyCalendarProps> = ({
       </div>
 
       {/* Grille des jours */}
-      <div className="grid grid-cols-7 border-b border-gray-200">
+      <div className="grid grid-cols-7">
         {days.map(({ date, isCurrentMonth }, index) => {
           const dayEvents = getEventsForDate(date);
           const isToday = date.toDateString() === new Date().toDateString();
@@ -77,16 +77,16 @@ const MonthlyCalendar: React.FC<MonthlyCalendarProps> = ({
           return (
             <div
               key={index}
-              className={`min-h-[120px] p-2 border-r border-b border-gray-200 ${
-                !isCurrentMonth ? 'bg-gray-50' : ''
+              className={`min-h-[120px] p-2 border-r border-b border-gray-200 dark:border-gray-700 ${
+                !isCurrentMonth ? 'bg-gray-50 dark:bg-gray-800/50' : ''
               }`}
             >
               <div className={`text-right mb-2 ${
                 isToday
-                  ? 'bg-purple-100 text-purple-800 rounded-full w-7 h-7 flex items-center justify-center ml-auto'
+                  ? 'bg-purple-100 dark:bg-purple-900 text-purple-800 dark:text-purple-200 rounded-full w-7 h-7 flex items-center justify-center ml-auto'
                   : isCurrentMonth
-                  ? 'text-gray-900'
-                  : 'text-gray-400'
+                  ? 'text-gray-900 dark:text-white'
+                  : 'text-gray-400 dark:text-gray-500'
               }`}>
                 {date.getDate()}
               </div>
@@ -98,10 +98,10 @@ const MonthlyCalendar: React.FC<MonthlyCalendarProps> = ({
                     onClick={() => onEventClick(event)}
                     className={`w-full text-left px-2 py-1 rounded text-xs truncate ${
                       event.type === 'meeting'
-                        ? 'bg-blue-100 text-blue-800'
+                        ? 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-300'
                         : event.type === 'deadline'
-                        ? 'bg-red-100 text-red-800'
-                        : 'bg-green-100 text-green-800'
+                        ? 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300'
+                        : 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300'
                     }`}
                   >
                     {event.title}
