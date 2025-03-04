@@ -52,8 +52,8 @@ const WeeklyScheduleForm: React.FC<WeeklyScheduleFormProps> = ({
       weekEnd.setDate(weekEnd.getDate() + 4); // Vendredi
       weekEnd.setHours(23, 59, 59, 999);
 
-      // Soumettre le planning
-      await attendanceService.submitWeeklySchedule(
+      // Soumettre le planning en utilisant le service directement
+      await attendanceService.schedule.submitWeeklySchedule(
         selectedUserId,
         weekStart,
         weekEnd,

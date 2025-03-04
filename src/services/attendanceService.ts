@@ -8,7 +8,8 @@ import {
   getDocs,
   where,
   Timestamp,
-  orderBy
+  orderBy,
+  getDoc
 } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import type { WeeklySchedule, Absence, AttendanceRecord, WorkMode } from '../types/attendance';
@@ -39,15 +40,36 @@ const scheduleService = {
         updatedAt: Timestamp.now()
       };
 
+      let result;
       if (existingSchedule) {
         // Mettre à jour le planning existant
         await updateDoc(doc(db, SCHEDULES_COLLECTION, existingSchedule.id), scheduleData);
-        return { id: existingSchedule.id, ...scheduleData };
+        result = { id: existingSchedule.id, ...scheduleData };
       } else {
         // Créer un nouveau planning
-        const docRef = await addDoc(collection(db, SCHEDULES_COLLECTION), scheduleData);
-        return { id: docRef.id, ...scheduleData };
+        const docRef = await addDoc(collection(db, SCHEDULES_COLLECTION), {
+          ...scheduleData,
+          createdAt: Timestamp.now()
+        });
+        result = { id: docRef.id, ...scheduleData };
       }
+
+      // Créer un log d'activité
+      await activityLogService.createLog({
+        type: 'attendance',
+        action: existingSchedule ? 'update' : 'create',
+        userId,
+        userName: 'Utilisateur', // À adapter selon votre logique
+        userAvatar: '',
+        targetId: result.id,
+        targetName: 'Planning hebdomadaire',
+        details: "Mise à jour du planning hebdomadaire du " + startDate.toLocaleDateString() + " au " + endDate.toLocaleDateString(),
+        metadata: {
+          schedule
+        }
+      });
+
+      return result;
     } catch (error) {
       console.error('Error submitting weekly schedule:', error);
       throw error;
@@ -129,7 +151,7 @@ const absenceService = {
       await notificationService.createNotification({
         userId: data.userId,
         type: 'reminder',
-        title: 'Nouvelle demande d\'absence',
+        title: "Nouvelle demande d'absence",
         message: "Une nouvelle absence a été déclarée du " + data.startDate.toDate().toLocaleDateString() + " au " + data.endDate.toDate().toLocaleDateString(),
         priority: 'medium'
       });
@@ -161,8 +183,11 @@ const absenceService = {
   async updateAbsenceStatus(absenceId: string, status: 'approved' | 'rejected', managerId: string) {
     try {
       const absenceRef = doc(db, ABSENCES_COLLECTION, absenceId);
-      const absenceDoc = await getDocs(absenceRef);
-      const absence = absenceDoc.data() as Absence;
+      const absenceSnap = await getDoc(absenceRef);
+      if (!absenceSnap.exists()) {
+        throw new Error('Absence not found');
+      }
+      const absence = absenceSnap.data() as Absence;
 
       await updateDoc(absenceRef, {
         status,
