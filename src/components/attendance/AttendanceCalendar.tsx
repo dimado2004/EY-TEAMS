@@ -1,5 +1,5 @@
 import React from 'react';
-import type { TeamMember } from '../../types/team';
+import type { UserProfile } from '../../types/auth';
 import type { AttendanceRecord, WeeklySchedule } from '../../types/attendance';
 import WeekNavigation from './calendar/WeekNavigation';
 import CalendarHeader from './calendar/CalendarHeader';
@@ -8,7 +8,7 @@ import CalendarBody from './calendar/CalendarBody';
 interface AttendanceCalendarProps {
   selectedWeek: Date;
   onWeekChange: (date: Date) => void;
-  teamMembers: TeamMember[];
+  users: UserProfile[];
   weeklySchedules?: WeeklySchedule[];
   attendanceRecords?: AttendanceRecord[];
   onEditSchedule?: () => void;
@@ -17,7 +17,7 @@ interface AttendanceCalendarProps {
 const AttendanceCalendar: React.FC<AttendanceCalendarProps> = ({
   selectedWeek,
   onWeekChange,
-  teamMembers,
+  users,
   weeklySchedules = [],
   attendanceRecords = [],
   onEditSchedule
@@ -50,7 +50,7 @@ const AttendanceCalendar: React.FC<AttendanceCalendarProps> = ({
         <table className="w-full">
           <CalendarHeader weekDates={weekDates} />
           <CalendarBody
-            teamMembers={teamMembers}
+            users={users}
             weekDates={weekDates}
             weeklySchedules={weeklySchedules}
             attendanceRecords={attendanceRecords}

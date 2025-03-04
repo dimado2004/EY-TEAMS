@@ -1,13 +1,13 @@
 import React from 'react';
 import { Building2, Home, X, HelpCircle, Edit2 } from 'lucide-react';
-import type { TeamMember } from '../../../types/team';
+import type { UserProfile } from '../../../types/auth';
 import type { AttendanceRecord, WeeklySchedule } from '../../../types/attendance';
 import AttendanceCell from './AttendanceCell';
-import MemberInfo from './MemberInfo';
+import UserInfo from './UserInfo';
 import { useAuth } from '../../../contexts/AuthContext';
 
 interface CalendarBodyProps {
-  teamMembers: TeamMember[];
+  users: UserProfile[];
   weekDates: Date[];
   weeklySchedules: WeeklySchedule[];
   attendanceRecords: AttendanceRecord[];
@@ -15,7 +15,7 @@ interface CalendarBodyProps {
 }
 
 const CalendarBody: React.FC<CalendarBodyProps> = ({
-  teamMembers,
+  users,
   weekDates,
   weeklySchedules,
   attendanceRecords,
@@ -23,10 +23,10 @@ const CalendarBody: React.FC<CalendarBodyProps> = ({
 }) => {
   const { currentUser } = useAuth();
 
-  const getMemberSchedule = (memberId: string, date: Date) => {
-    // Trouver le planning hebdomadaire du membre
+  const getUserSchedule = (userId: string, date: Date) => {
+    // Trouver le planning hebdomadaire de l'utilisateur
     const schedule = weeklySchedules.find(s => 
-      s.userId === memberId && 
+      s.userId === userId && 
       new Date(s.weekStartDate.seconds * 1000).toDateString() === weekDates[0].toDateString()
     );
 
@@ -51,31 +51,31 @@ const CalendarBody: React.FC<CalendarBodyProps> = ({
     return schedule.schedule[days[dayOfWeek]];
   };
 
-  const getMemberAttendance = (memberId: string, date: Date) => {
+  const getUserAttendance = (userId: string, date: Date) => {
     // D'abord vérifier les présences enregistrées
     const record = attendanceRecords.find(r => 
-      r.userId === memberId && 
+      r.userId === userId && 
       new Date(r.date.seconds * 1000).toDateString() === date.toDateString()
     );
     if (record) return record.mode;
 
     // Sinon, vérifier le planning hebdomadaire
-    return getMemberSchedule(memberId, date);
+    return getUserSchedule(userId, date);
   };
 
   return (
     <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
-      {teamMembers.map((member) => {
-        const isCurrentUser = member.id === currentUser?.uid;
+      {users.map((user) => {
+        const isCurrentUser = user.uid === currentUser?.uid;
         
         return (
           <tr 
-            key={member.id}
+            key={user.uid}
             className={`${isCurrentUser ? 'bg-blue-50/30 dark:bg-blue-900/20' : 'dark:bg-gray-800'}`}
           >
             <td className="py-4 px-6 relative">
               <div className="flex items-center justify-between">
-                <MemberInfo member={member} />
+                <UserInfo user={user} />
                 {isCurrentUser && onEditSchedule && (
                   <button
                     onClick={onEditSchedule}
@@ -89,7 +89,7 @@ const CalendarBody: React.FC<CalendarBodyProps> = ({
             </td>
             {weekDates.map((date) => (
               <td key={date.toISOString()} className="py-4 px-6">
-                <AttendanceCell status={getMemberAttendance(member.id, date)} />
+                <AttendanceCell status={getUserAttendance(user.uid, date)} />
               </td>
             ))}
           </tr>

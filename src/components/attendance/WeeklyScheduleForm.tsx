@@ -3,19 +3,20 @@ import { X, Calendar, Home, Building2, Save } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { attendanceService } from '../../services/attendanceService';
 import type { WeeklySchedule } from '../../types/attendance';
-import type { TeamMember } from '../../types/team';
+import type { UserProfile } from '../../types/auth';
+import LoadingState from '../LoadingState';
 
 interface WeeklyScheduleFormProps {
   onClose: () => void;
   onSubmit: (schedule: WeeklySchedule) => Promise<void>;
   selectedWeek: Date;
-  teamMembers: TeamMember[];
+  users: UserProfile[];
 }
 
 const WeeklyScheduleForm: React.FC<WeeklyScheduleFormProps> = ({ 
   onClose, 
   selectedWeek,
-  teamMembers
+  users
 }) => {
   const { currentUser, userProfile } = useAuth();
   const isSuperAdmin = userProfile?.role === 'superadmin';
@@ -31,6 +32,7 @@ const WeeklyScheduleForm: React.FC<WeeklyScheduleFormProps> = ({
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [success, setSuccess] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -39,6 +41,7 @@ const WeeklyScheduleForm: React.FC<WeeklyScheduleFormProps> = ({
     try {
       setLoading(true);
       setError(null);
+      setSuccess(false);
 
       // Calculer les dates de début et fin de la semaine
       const weekStart = new Date(selectedWeek);
@@ -57,7 +60,13 @@ const WeeklyScheduleForm: React.FC<WeeklyScheduleFormProps> = ({
         schedule
       );
 
-      onClose();
+      setSuccess(true);
+      
+      // Attendre un peu pour montrer le message de succès
+      setTimeout(() => {
+        onClose();
+      }, 1500);
+
     } catch (err) {
       console.error('Error saving weekly schedule:', err);
       setError('Erreur lors de l\'enregistrement du planning');
@@ -73,6 +82,16 @@ const WeeklyScheduleForm: React.FC<WeeklyScheduleFormProps> = ({
     { key: 'thursday' as const, label: 'Jeudi' },
     { key: 'friday' as const, label: 'Vendredi' }
   ];
+
+  if (loading) {
+    return (
+      <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+        <div className="bg-white rounded-lg w-full max-w-lg p-6">
+          <LoadingState message="Enregistrement du planning..." />
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
@@ -96,6 +115,12 @@ const WeeklyScheduleForm: React.FC<WeeklyScheduleFormProps> = ({
           </div>
         )}
 
+        {success && (
+          <div className="mx-6 mt-6 p-4 bg-green-50 border-l-4 border-green-500 text-green-700">
+            Planning enregistré avec succès !
+          </div>
+        )}
+
         <form onSubmit={handleSubmit} className="p-6 space-y-6">
           {/* Sélection de l'utilisateur */}
           <div>
@@ -110,9 +135,9 @@ const WeeklyScheduleForm: React.FC<WeeklyScheduleFormProps> = ({
                 required
               >
                 <option value="">Sélectionner un utilisateur</option>
-                {teamMembers.map((member) => (
-                  <option key={member.id} value={member.id}>
-                    {member.name}
+                {users.map((user) => (
+                  <option key={user.uid} value={user.uid}>
+                    {user.displayName || user.email}
                   </option>
                 ))}
               </select>

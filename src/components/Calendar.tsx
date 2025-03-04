@@ -1,9 +1,12 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Calendar as CalendarIcon, ChevronLeft, ChevronRight, Plus, Filter, Search, X } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import MonthlyCalendar from './calendar/MonthlyCalendar';
 import EventForm from './calendar/EventForm';
 import type { CalendarEvent } from '../types/calendar';
+import { calendarService } from '../services/calendarService';
+import LoadingState from './LoadingState';
+import ErrorState from './ErrorState';
 
 const Calendar: React.FC = () => {
   const { userProfile } = useAuth();
@@ -11,6 +14,9 @@ const Calendar: React.FC = () => {
   const [showEventForm, setShowEventForm] = useState(false);
   const [selectedEvent, setSelectedEvent] = useState<CalendarEvent | null>(null);
   const [showFilters, setShowFilters] = useState(false);
+  const [events, setEvents] = useState<CalendarEvent[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<Error | null>(null);
 
   // États des filtres
   const [filters, setFilters] = useState({
@@ -19,31 +25,74 @@ const Calendar: React.FC = () => {
     search: ''
   });
 
-  // Simuler des événements
-  const events: CalendarEvent[] = [
-    {
-      id: '1',
-      title: 'Réunion d\'équipe',
-      description: 'Point hebdomadaire sur l\'avancement des projets',
-      start: new Date(2024, 2, 15, 10, 0),
-      end: new Date(2024, 2, 15, 11, 30),
-      type: 'meeting',
-      teamId: 'team1',
-      attendees: ['user1', 'user2'],
-      location: 'Salle de réunion A',
-      color: 'blue'
-    },
-    {
-      id: '2',
-      title: 'Deadline projet X',
-      description: 'Livraison de la première phase',
-      start: new Date(2024, 2, 20),
-      end: new Date(2024, 2, 20),
-      type: 'deadline',
-      teamId: 'team1',
-      color: 'red'
+  useEffect(() => {
+    loadEvents();
+  }, [currentDate]);
+
+  const loadEvents = async () => {
+    try {
+      setLoading(true);
+      // Calculer le premier et dernier jour du mois
+      const startDate = new Date(currentDate.getFullYear(), currentDate.getMonth(), 1);
+      const endDate = new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, 0);
+      
+      // Charger les événements pour le mois en cours
+      const data = await calendarService.getEvents(startDate, endDate);
+      setEvents(data);
+      setError(null);
+    } catch (err) {
+      console.error('Error loading events:', err);
+      setError(err as Error);
+    } finally {
+      setLoading(false);
     }
-  ];
+  };
+
+  const handleCreateEvent = async (eventData: Omit<CalendarEvent, 'id'>) => {
+    try {
+      setLoading(true);
+      await calendarService.createEvent(eventData);
+      await loadEvents();
+      setShowEventForm(false);
+    } catch (err) {
+      console.error('Error creating event:', err);
+      setError(err as Error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleUpdateEvent = async (eventId: string, eventData: Partial<CalendarEvent>) => {
+    try {
+      setLoading(true);
+      await calendarService.updateEvent(eventId, eventData);
+      await loadEvents();
+      setSelectedEvent(null);
+    } catch (err) {
+      console.error('Error updating event:', err);
+      setError(err as Error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleDeleteEvent = async (eventId: string) => {
+    if (!window.confirm('Êtes-vous sûr de vouloir supprimer cet événement ?')) {
+      return;
+    }
+
+    try {
+      setLoading(true);
+      await calendarService.deleteEvent(eventId);
+      await loadEvents();
+      setSelectedEvent(null);
+    } catch (err) {
+      console.error('Error deleting event:', err);
+      setError(err as Error);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const handlePreviousMonth = () => {
     const newDate = new Date(currentDate);
@@ -64,6 +113,37 @@ const Calendar: React.FC = () => {
       search: ''
     });
   };
+
+  // Filtrer les événements
+  const filteredEvents = events.filter(event => {
+    if (filters.type !== 'all' && event.type !== filters.type) return false;
+    if (filters.team !== 'all' && event.teamId !== filters.team) return false;
+    if (filters.search) {
+      const searchLower = filters.search.toLowerCase();
+      return (
+        event.title.toLowerCase().includes(searchLower) ||
+        event.description?.toLowerCase().includes(searchLower) ||
+        event.location?.toLowerCase().includes(searchLower)
+      );
+    }
+    return true;
+  });
+
+  // Calculer les statistiques
+  const stats = {
+    total: events.length,
+    meetings: events.filter(e => e.type === 'meeting').length,
+    deadlines: events.filter(e => e.type === 'deadline').length,
+    upcoming: events.filter(e => new Date(e.start) > new Date()).length
+  };
+
+  if (loading && !events.length) {
+    return <LoadingState message="Chargement des événements..." />;
+  }
+
+  if (error) {
+    return <ErrorState error={error} onRetry={loadEvents} />;
+  }
 
   return (
     <div className="space-y-6">
@@ -89,22 +169,22 @@ const Calendar: React.FC = () => {
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
           <div className="bg-white/10 dark:bg-white/5 rounded-lg p-4">
             <div className="text-lg mb-1">Événements du mois</div>
-            <div className="text-3xl font-bold">12</div>
+            <div className="text-3xl font-bold">{stats.total}</div>
           </div>
 
           <div className="bg-white/10 dark:bg-white/5 rounded-lg p-4">
             <div className="text-lg mb-1">Réunions</div>
-            <div className="text-3xl font-bold">5</div>
+            <div className="text-3xl font-bold">{stats.meetings}</div>
           </div>
 
           <div className="bg-white/10 dark:bg-white/5 rounded-lg p-4">
             <div className="text-lg mb-1">Deadlines</div>
-            <div className="text-3xl font-bold">3</div>
+            <div className="text-3xl font-bold">{stats.deadlines}</div>
           </div>
 
           <div className="bg-white/10 dark:bg-white/5 rounded-lg p-4">
             <div className="text-lg mb-1">À venir</div>
-            <div className="text-3xl font-bold">8</div>
+            <div className="text-3xl font-bold">{stats.upcoming}</div>
           </div>
         </div>
       </div>
@@ -209,18 +289,23 @@ const Calendar: React.FC = () => {
       {/* Calendrier */}
       <MonthlyCalendar
         currentDate={currentDate}
-        events={events}
+        events={filteredEvents}
         onEventClick={setSelectedEvent}
       />
 
       {/* Modales */}
-      {showEventForm && (
+      {(showEventForm || selectedEvent) && (
         <EventForm
-          onClose={() => setShowEventForm(false)}
-          onSubmit={async (eventData) => {
-            // Implémenter la logique de soumission
-            console.log('New event:', eventData);
+          onClose={() => {
             setShowEventForm(false);
+            setSelectedEvent(null);
+          }}
+          onSubmit={async (eventData) => {
+            if (selectedEvent) {
+              await handleUpdateEvent(selectedEvent.id, eventData);
+            } else {
+              await handleCreateEvent(eventData);
+            }
           }}
           event={selectedEvent}
         />

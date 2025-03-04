@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { X, Calendar, Clock, FileText, Save } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
-import { attendanceService } from '../../services/attendanceService';
+import { Timestamp } from 'firebase/firestore';
+import LoadingState from '../LoadingState';
 
 interface AbsenceFormProps {
   onClose: () => void;
@@ -9,26 +10,29 @@ interface AbsenceFormProps {
 }
 
 interface AbsenceData {
-  startDate: string;
-  endDate: string;
+  userId: string;
+  startDate: Timestamp;
+  endDate: Timestamp;
   type: 'vacation' | 'sick' | 'personal' | 'other';
   reason: string;
   halfDay?: boolean;
   period?: 'morning' | 'afternoon';
 }
 
-const AbsenceForm: React.FC<AbsenceFormProps> = ({ onClose }) => {
+const AbsenceForm: React.FC<AbsenceFormProps> = ({ onClose, onSubmit }) => {
   const { currentUser } = useAuth();
-  const [formData, setFormData] = useState<AbsenceData>({
+  const [formData, setFormData] = useState({
     startDate: '',
     endDate: '',
-    type: 'vacation',
+    type: 'vacation' as AbsenceData['type'],
     reason: '',
-    halfDay: false
+    halfDay: false,
+    period: '' as '' | 'morning' | 'afternoon'
   });
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [success, setSuccess] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -37,6 +41,7 @@ const AbsenceForm: React.FC<AbsenceFormProps> = ({ onClose }) => {
     try {
       setLoading(true);
       setError(null);
+      setSuccess(false);
 
       // Valider les dates
       const startDate = new Date(formData.startDate);
@@ -47,18 +52,26 @@ const AbsenceForm: React.FC<AbsenceFormProps> = ({ onClose }) => {
         return;
       }
 
-      // Soumettre l'absence
-      await attendanceService.submitAbsence({
+      // Préparer les données d'absence
+      const absenceData: AbsenceData = {
         userId: currentUser.uid,
-        startDate: startDate,
-        endDate: endDate,
+        startDate: Timestamp.fromDate(startDate),
+        endDate: Timestamp.fromDate(endDate),
         type: formData.type,
         reason: formData.reason,
         halfDay: formData.halfDay,
-        period: formData.halfDay ? formData.period : undefined
-      });
+        // N'inclure period que si halfDay est true et qu'une période est sélectionnée
+        ...(formData.halfDay && formData.period ? { period: formData.period } : {})
+      };
 
-      onClose();
+      await onSubmit(absenceData);
+      setSuccess(true);
+      
+      // Attendre un peu pour montrer le message de succès
+      setTimeout(() => {
+        onClose();
+      }, 1500);
+
     } catch (err) {
       console.error('Error submitting absence:', err);
       setError('Erreur lors de la soumission de l\'absence');
@@ -66,6 +79,16 @@ const AbsenceForm: React.FC<AbsenceFormProps> = ({ onClose }) => {
       setLoading(false);
     }
   };
+
+  if (loading) {
+    return (
+      <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+        <div className="bg-white rounded-lg w-full max-w-lg p-6">
+          <LoadingState message="Enregistrement de l'absence..." />
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
@@ -86,6 +109,12 @@ const AbsenceForm: React.FC<AbsenceFormProps> = ({ onClose }) => {
         {error && (
           <div className="mx-6 mt-6 p-4 bg-red-50 border-l-4 border-red-500 text-red-700">
             {error}
+          </div>
+        )}
+
+        {success && (
+          <div className="mx-6 mt-6 p-4 bg-green-50 border-l-4 border-green-500 text-green-700">
+            Absence enregistrée avec succès !
           </div>
         )}
 
@@ -157,7 +186,12 @@ const AbsenceForm: React.FC<AbsenceFormProps> = ({ onClose }) => {
               <input
                 type="checkbox"
                 checked={formData.halfDay}
-                onChange={(e) => setFormData({ ...formData, halfDay: e.target.checked })}
+                onChange={(e) => setFormData({ 
+                  ...formData, 
+                  halfDay: e.target.checked,
+                  // Réinitialiser la période si on décoche la demi-journée
+                  period: e.target.checked ? formData.period : ''
+                })}
                 className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
               />
               <span className="text-sm text-gray-700">Demi-journée</span>
@@ -181,6 +215,7 @@ const AbsenceForm: React.FC<AbsenceFormProps> = ({ onClose }) => {
                       period: e.target.value as 'morning' | 'afternoon'
                     })}
                     className="rounded-full border-gray-300 text-blue-600 focus:ring-blue-500"
+                    required={formData.halfDay}
                   />
                   <span className="text-sm text-gray-700">Matin</span>
                 </label>
@@ -195,6 +230,7 @@ const AbsenceForm: React.FC<AbsenceFormProps> = ({ onClose }) => {
                       period: e.target.value as 'morning' | 'afternoon'
                     })}
                     className="rounded-full border-gray-300 text-blue-600 focus:ring-blue-500"
+                    required={formData.halfDay}
                   />
                   <span className="text-sm text-gray-700">Après-midi</span>
                 </label>
