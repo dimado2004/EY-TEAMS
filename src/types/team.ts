@@ -11,6 +11,7 @@ export interface TeamMember {
   badges: string[];
   skills: string[];
   managerId?: string; // ID du supérieur hiérarchique
+  linkedUserId?: string; // ID de l'utilisateur lié
   createdAt: Timestamp;
   updatedAt: Timestamp;
 }

@@ -15,10 +15,12 @@ import { db } from '../lib/firebase';
 import type { WeeklySchedule, Absence, AttendanceRecord, WorkMode } from '../types/attendance';
 import { notificationService } from './notificationService';
 import { activityLogService } from './activityLogService';
+import { gamificationService } from './gamificationService';
 
 const SCHEDULES_COLLECTION = 'weeklySchedules';
 const ABSENCES_COLLECTION = 'absences';
 const ATTENDANCE_COLLECTION = 'attendanceRecords';
+const SCHEDULE_SUBMISSION_XP = 200;
 
 // Service de gestion des plannings hebdomadaires
 const scheduleService = {
@@ -52,6 +54,22 @@ const scheduleService = {
           createdAt: Timestamp.now()
         });
         result = { id: docRef.id, ...scheduleData };
+
+        // Ajouter les points XP et créer une notification
+        const xpResult = await gamificationService.addXP(userId, SCHEDULE_SUBMISSION_XP);
+        
+        await notificationService.createNotification({
+          userId,
+          type: 'achievement',
+          title: 'Planning soumis !',
+          message: `Vous avez gagné ${SCHEDULE_SUBMISSION_XP} XP pour avoir soumis votre planning hebdomadaire.`,
+          priority: 'medium',
+          metadata: {
+            xp: SCHEDULE_SUBMISSION_XP,
+            newLevel: xpResult.newLevel,
+            newTitle: xpResult.title
+          }
+        });
       }
 
       // Créer un log d'activité

@@ -1,11 +1,14 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { User, Mail, Briefcase, MapPin, Phone, Edit2, Save, X, Lock, Eye, EyeOff, Image } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
-import { doc, updateDoc } from 'firebase/firestore';
+import { doc, updateDoc, getDoc } from 'firebase/firestore';
 import { updatePassword } from 'firebase/auth';
 import { db, auth } from '../../lib/firebase';
+import { gamificationService } from '../../services/gamificationService';
+import PointsEarnedModal from '../modals/PointsEarnedModal';
 
 const DEFAULT_AVATAR = 'https://cdn1.vc4a.com/media/2017/06/eyone-logo.png';
+const AVATAR_UPDATE_XP = 100;
 
 const UserProfile: React.FC = () => {
   const { userProfile, currentUser } = useAuth();
@@ -18,11 +21,33 @@ const UserProfile: React.FC = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [showNewPassword, setShowNewPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [showPointsModal, setShowPointsModal] = useState(false);
   const [passwordData, setPasswordData] = useState({
     currentPassword: '',
     newPassword: '',
     confirmPassword: ''
   });
+
+  // Vérifier si c'est la première mise à jour de l'avatar
+  const [isFirstAvatarUpdate, setIsFirstAvatarUpdate] = useState(true);
+  const [lastAvatarUpdateMonth, setLastAvatarUpdateMonth] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (userProfile?.uid) {
+      checkAvatarUpdateHistory();
+    }
+  }, [userProfile?.uid]);
+
+  const checkAvatarUpdateHistory = async () => {
+    if (!userProfile?.uid) return;
+
+    const userRef = doc(db, 'users', userProfile.uid);
+    const userDoc = await getDoc(userRef);
+    const userData = userDoc.data();
+
+    setIsFirstAvatarUpdate(!userData?.lastAvatarUpdate);
+    setLastAvatarUpdateMonth(userData?.lastAvatarUpdate?.substring(0, 7) || null);
+  };
 
   const validatePassword = (password: string) => {
     if (password.length < 8) return 'Le mot de passe doit contenir au moins 8 caractères';
@@ -45,13 +70,28 @@ const UserProfile: React.FC = () => {
       }
 
       const userRef = doc(db, 'users', currentUser.uid);
+      const currentDate = new Date().toISOString();
+      const currentMonth = currentDate.substring(0, 7); // Format: YYYY-MM
+
+      const shouldAwardPoints = 
+        isFirstAvatarUpdate || 
+        (lastAvatarUpdateMonth && lastAvatarUpdateMonth !== currentMonth);
+
       await updateDoc(userRef, {
         displayName: displayName,
         avatar: avatarUrl || DEFAULT_AVATAR,
-        updatedAt: new Date().toISOString()
+        lastAvatarUpdate: currentDate,
+        updatedAt: currentDate
       });
 
+      if (shouldAwardPoints && avatarUrl && avatarUrl !== userProfile?.avatar) {
+        const xpResult = await gamificationService.addXP(currentUser.uid, AVATAR_UPDATE_XP);
+        setShowPointsModal(true);
+      }
+
       setSuccess('Profil mis à jour avec succès');
+      setLastAvatarUpdateMonth(currentMonth);
+      setIsFirstAvatarUpdate(false);
     } catch (err) {
       console.error('Erreur lors de la mise à jour du profil:', err);
       setError('Erreur lors de la mise à jour du profil');
@@ -320,6 +360,17 @@ const UserProfile: React.FC = () => {
           </form>
         )}
       </div>
+
+      {/* Modale des points gagnés */}
+      {showPointsModal && userProfile && (
+        <PointsEarnedModal
+          onClose={() => setShowPointsModal(false)}
+          points={AVATAR_UPDATE_XP}
+          level={userProfile.level}
+          title="Photo de profil mise à jour !"
+          message="Merci d'avoir personnalisé votre profil. Voici votre récompense !"
+        />
+      )}
     </div>
   );
 };

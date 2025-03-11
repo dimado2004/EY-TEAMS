@@ -4,6 +4,7 @@ import { auth } from '../lib/firebase';
 import * as authService from '../lib/auth';
 import type { UserProfile } from '../types/auth';
 import LoadingSpinner from '../components/LoadingSpinner';
+import WelcomeBonusModal from '../components/modals/WelcomeBonusModal';
 
 interface AuthContextType {
   currentUser: User | null;
@@ -30,6 +31,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
+  const [showWelcomeModal, setShowWelcomeModal] = useState(false);
 
   console.log('AuthProvider rendered:', { loading, currentUser: currentUser?.email });
 
@@ -67,11 +69,20 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
   }, []);
 
+  const handleSignIn = async (email: string, password: string) => {
+    const { userProfile, isFirstLogin } = await authService.signIn(email, password);
+    setUserProfile(userProfile);
+    if (isFirstLogin) {
+      setShowWelcomeModal(true);
+    }
+    return userProfile;
+  };
+
   const value = {
     currentUser,
     userProfile,
     loading,
-    signIn: authService.signIn,
+    signIn: handleSignIn,
     signUp: authService.signUp,
     signOut: authService.signOut,
     resetPassword: authService.resetPassword,
@@ -86,6 +97,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   return (
     <AuthContext.Provider value={value}>
       {children}
+      {showWelcomeModal && userProfile && (
+        <WelcomeBonusModal
+          onClose={() => setShowWelcomeModal(false)}
+          points={200}
+          level={userProfile.level}
+        />
+      )}
     </AuthContext.Provider>
   );
 };

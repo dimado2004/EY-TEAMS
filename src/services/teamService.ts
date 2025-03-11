@@ -14,7 +14,7 @@ import { db } from '../lib/firebase';
 import type { TeamMember } from '../types/team';
 
 const COLLECTION_NAME = 'teamMembers';
-const DEFAULT_AVATAR = 'https://vc4a.com/ventures/eyone/';
+const DEFAULT_AVATAR = 'https://cdn1.vc4a.com/media/2017/06/eyone-logo.png';
 
 export const teamService = {
   async createMember(data: Omit<TeamMember, 'id' | 'createdAt' | 'updatedAt'>) {

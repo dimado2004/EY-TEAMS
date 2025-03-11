@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { ChevronDown, ChevronUp, Users, Star, Award, Mail, Phone, Building2, MapPin } from 'lucide-react';
+import { ChevronDown, ChevronUp, Users, Star, Award } from 'lucide-react';
 import type { TeamMember } from '../types/team';
 
 interface TeamOrgChartProps {
@@ -9,24 +9,16 @@ interface TeamOrgChartProps {
 const TeamOrgChart: React.FC<TeamOrgChartProps> = ({ members }) => {
   const [expandedNodes, setExpandedNodes] = useState<string[]>([]);
   const [hoveredMember, setHoveredMember] = useState<string | null>(null);
-  const [departments, setDepartments] = useState<string[]>([]);
   const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    // Extraire les départements uniques
-    const uniqueDepartments = Array.from(new Set(members.map(m => m.department || 'Other')));
-    setDepartments(uniqueDepartments);
-
-    // Développer tous les nœuds par défaut
     setExpandedNodes(members.map(m => m.id));
   }, [members]);
 
-  // Construire la hiérarchie
   const buildHierarchy = () => {
     const hierarchy: Record<string, TeamMember[]> = {};
     const roots: TeamMember[] = [];
 
-    // Grouper les membres par managerId
     members.forEach(member => {
       if (!member.managerId) {
         roots.push(member);
@@ -55,171 +47,131 @@ const TeamOrgChart: React.FC<TeamOrgChartProps> = ({ members }) => {
     const isExpanded = expandedNodes.includes(member.id);
     const hasSubordinates = hierarchy[member.id]?.length > 0;
     const isHovered = hoveredMember === member.id;
-    const manager = members.find(m => m.id === member.managerId);
+    const subordinates = hierarchy[member.id] || [];
 
     return (
-      <div
-        key={member.id}
-        className={`relative ${level > 0 ? 'ml-12' : ''}`}
-      >
-        {/* Lignes de connexion */}
-        {level > 0 && (
-          <>
-            <div className="absolute -left-12 top-1/2 w-12 h-px bg-gray-300" />
-            <div className="absolute -left-12 top-0 bottom-1/2 w-px bg-gray-300" />
-          </>
-        )}
-
+      <div key={member.id} className="flex flex-col items-center">
         {/* Carte du membre */}
         <div
-          className={`relative bg-white rounded-lg shadow-lg transition-all duration-300 ${
-            isHovered ? 'scale-105 z-10' : ''
+          className={`relative bg-white dark:bg-gray-800 rounded-lg border border-gray-100 dark:border-gray-700 transition-all duration-300 w-[200px] ${
+            isHovered ? 'shadow-md' : 'shadow-sm'
           }`}
           onMouseEnter={() => setHoveredMember(member.id)}
           onMouseLeave={() => setHoveredMember(null)}
         >
-          {/* Bannière supérieure */}
-          <div className={`h-16 rounded-t-lg bg-gradient-to-r ${
-            member.role === 'superadmin' ? 'from-purple-600 to-indigo-600' :
-            member.role === 'admin' ? 'from-red-600 to-pink-600' :
-            member.role === 'manager' ? 'from-blue-600 to-cyan-600' :
-            member.role === 'team_lead' ? 'from-green-600 to-teal-600' :
-            'from-gray-600 to-gray-500'
-          }`} />
-
-          {/* Photo de profil */}
-          <div className="absolute top-8 left-1/2 transform -translate-x-1/2">
-            <img
-              src={member.avatar}
-              alt={member.name}
-              className="w-16 h-16 rounded-full border-4 border-white shadow-lg object-cover"
-            />
-          </div>
-
-          {/* Contenu principal */}
-          <div className="pt-10 p-4">
-            <div className="text-center">
-              <h4 className="text-lg font-semibold text-gray-900">{member.name}</h4>
-              <p className="text-sm text-gray-600">{member.role}</p>
-              {manager && (
-                <p className="text-xs text-gray-500 mt-1">
-                  Rapporte à {manager.name}
+          <div className="p-2">
+            <div className="flex items-center gap-2">
+              <img
+                src={member.avatar}
+                alt={member.name}
+                className="w-7 h-7 rounded-full object-cover"
+              />
+              <div className="min-w-0 flex-1">
+                <h4 className="font-medium text-gray-900 dark:text-white text-sm truncate">
+                  {member.name}
+                </h4>
+                <p className="text-xs text-gray-500 dark:text-gray-400 truncate">
+                  {member.role}
                 </p>
+              </div>
+              {hasSubordinates && (
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    toggleNode(member.id);
+                  }}
+                  className="p-0.5 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300"
+                >
+                  {isExpanded ? (
+                    <ChevronUp className="w-3.5 h-3.5" />
+                  ) : (
+                    <ChevronDown className="w-3.5 h-3.5" />
+                  )}
+                </button>
               )}
             </div>
 
-            {/* Statistiques */}
-            <div className="mt-4 grid grid-cols-3 gap-2 text-center">
-              <div className="bg-gray-50 rounded-lg p-2">
-                <div className="text-sm font-medium text-gray-900">{member.level}</div>
-                <div className="text-xs text-gray-600">Niveau</div>
-              </div>
-              <div className="bg-gray-50 rounded-lg p-2">
-                <div className="text-sm font-medium text-gray-900">{member.points}</div>
-                <div className="text-xs text-gray-600">Points</div>
-              </div>
-              <div className="bg-gray-50 rounded-lg p-2">
-                <div className="text-sm font-medium text-gray-900">{member.badges.length}</div>
-                <div className="text-xs text-gray-600">Badges</div>
-              </div>
-            </div>
-
-            {/* Compétences */}
-            <div className="mt-4">
-              <div className="flex flex-wrap gap-1 justify-center">
-                {member.skills.slice(0, 3).map((skill, index) => (
-                  <span
-                    key={index}
-                    className="px-2 py-1 bg-blue-100 text-blue-800 rounded-full text-xs"
-                  >
-                    {skill}
-                  </span>
-                ))}
-                {member.skills.length > 3 && (
-                  <span className="px-2 py-1 bg-gray-100 text-gray-800 rounded-full text-xs">
-                    +{member.skills.length - 3}
-                  </span>
-                )}
-              </div>
-            </div>
-
-            {/* Informations supplémentaires (visibles au survol) */}
-            <div className={`mt-4 space-y-2 overflow-hidden transition-all duration-300 ${
-              isHovered ? 'max-h-40 opacity-100' : 'max-h-0 opacity-0'
-            }`}>
-              <div className="flex items-center gap-2 text-sm text-gray-600">
-                <Mail className="w-4 h-4" />
-                <span className="truncate">{member.email}</span>
-              </div>
-              <div className="flex items-center gap-2 text-sm text-gray-600">
-                <Building2 className="w-4 h-4" />
-                <span>{member.department || 'Non assigné'}</span>
-              </div>
-              <div className="flex items-center gap-2 text-sm text-gray-600">
-                <MapPin className="w-4 h-4" />
-                <span>{member.location || 'Non spécifié'}</span>
-              </div>
-            </div>
-
-            {/* Indicateur de subordonnés */}
-            {hasSubordinates && (
-              <div className="mt-4 pt-4 border-t border-gray-100">
-                <button
-                  onClick={() => toggleNode(member.id)}
-                  className="w-full flex items-center justify-center gap-2 text-sm text-gray-600 hover:text-gray-900"
+            {/* Badges et compétences */}
+            <div className="mt-1.5 flex flex-wrap gap-1">
+              {member.skills.slice(0, 2).map((skill, index) => (
+                <span
+                  key={index}
+                  className="inline-flex items-center px-1 py-0.5 rounded text-[10px] bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300"
                 >
-                  <Users className="w-4 h-4" />
-                  <span>{hierarchy[member.id].length} membres</span>
-                  {isExpanded ? (
-                    <ChevronUp className="w-4 h-4" />
-                  ) : (
-                    <ChevronDown className="w-4 h-4" />
-                  )}
-                </button>
-              </div>
-            )}
+                  {skill}
+                </span>
+              ))}
+              {member.skills.length > 2 && (
+                <span className="inline-flex items-center px-1 py-0.5 rounded text-[10px] bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300">
+                  +{member.skills.length - 2}
+                </span>
+              )}
+            </div>
           </div>
         </div>
 
-        {/* Subordonnés */}
+        {/* Lignes de connexion et subordonnés */}
         {hasSubordinates && isExpanded && (
-          <div className={`mt-8 grid grid-cols-${Math.min(hierarchy[member.id].length, 4)} gap-8 relative transition-all duration-300`}>
-            {hierarchy[member.id].map(subordinate => (
-              <div key={subordinate.id} className="relative">
-                {renderMemberCard(subordinate, level + 1)}
-              </div>
-            ))}
-          </div>
+          <>
+            {/* Ligne verticale depuis le parent */}
+            <div className="w-px h-4 bg-gray-200 dark:bg-gray-700" />
+            
+            {/* Ligne horizontale au-dessus des subordonnés */}
+            <div className="relative">
+              <div className="absolute left-1/2 -translate-x-1/2 h-px bg-gray-200 dark:bg-gray-700" style={{
+                width: `${Math.max((subordinates.length - 1) * 220, 0)}px`
+              }} />
+            </div>
+
+            {/* Conteneur des subordonnés */}
+            <div className="flex gap-5 pt-4">
+              {subordinates.map(subordinate => (
+                <div key={subordinate.id} className="flex flex-col items-center">
+                  {/* Ligne verticale vers chaque subordonné */}
+                  <div className="w-px h-4 bg-gray-200 dark:bg-gray-700 -mt-4" />
+                  {renderMemberCard(subordinate, level + 1)}
+                </div>
+              ))}
+            </div>
+          </>
         )}
       </div>
     );
   };
 
   return (
-    <div className="bg-gray-50 rounded-lg p-8" ref={containerRef}>
-      <div className="mb-8 flex items-center justify-between">
-        <h3 className="text-lg font-semibold text-gray-900 flex items-center gap-2">
-          <Users className="w-5 h-5 text-blue-600" />
-          Organigramme de l'équipe
-        </h3>
+    <div className="bg-gray-50 dark:bg-gray-900 rounded-lg p-4" ref={containerRef}>
+      <div className="mb-4 flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <Users className="w-5 h-5 text-blue-600 dark:text-blue-400" />
+          <h3 className="text-base font-medium text-gray-900 dark:text-white">
+            Organigramme
+          </h3>
+          <span className="text-sm text-gray-500 dark:text-gray-400">
+            • {members.length} membres
+          </span>
+        </div>
         <div className="flex gap-2">
           <button
             onClick={() => setExpandedNodes(members.map(m => m.id))}
-            className="px-3 py-1.5 text-sm text-blue-600 hover:text-blue-700"
+            className="text-xs text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white"
           >
-            Tout développer
+            Développer
           </button>
+          <span className="text-gray-300 dark:text-gray-600">|</span>
           <button
             onClick={() => setExpandedNodes([])}
-            className="px-3 py-1.5 text-sm text-blue-600 hover:text-blue-700"
+            className="text-xs text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white"
           >
-            Tout réduire
+            Réduire
           </button>
         </div>
       </div>
 
-      <div className="space-y-12">
-        {roots.map(root => renderMemberCard(root))}
+      <div className="flex justify-center overflow-x-auto pb-4">
+        <div className="space-y-8">
+          {roots.map(root => renderMemberCard(root))}
+        </div>
       </div>
     </div>
   );

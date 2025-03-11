@@ -7,6 +7,8 @@ import { teamService } from '../services/teamService';
 import ViewMemberModal from './modals/ViewMemberModal';
 import EditMemberModal from './modals/EditMemberModal';
 
+const DEFAULT_AVATAR = 'https://cdn1.vc4a.com/media/2017/06/eyone-logo.png';
+
 interface TeamListProps {
   members: TeamMember[];
   onMemberUpdated?: () => void;
@@ -24,7 +26,7 @@ const TeamList: React.FC<TeamListProps> = ({ members, onMemberUpdated }) => {
   const [loading, setLoading] = useState(false);
 
   const handleDeleteMember = async (member: TeamMember) => {
-    if (!isSuperAdmin) return; // Extra security check
+    if (!isSuperAdmin) return;
     
     if (!window.confirm(`Êtes-vous sûr de vouloir supprimer ${member.name} ?`)) {
       return;
@@ -65,19 +67,19 @@ const TeamList: React.FC<TeamListProps> = ({ members, onMemberUpdated }) => {
           return (
             <div
               key={member.id}
-              className="bg-white rounded-lg p-4 shadow-sm border border-gray-100 hover:shadow-md transition-shadow"
+              className="bg-white dark:bg-gray-800 rounded-lg p-4 shadow-sm border border-gray-100 dark:border-gray-700 hover:shadow-md dark:hover:shadow-lg dark:hover:shadow-black/5 transition-shadow"
             >
               <div className="flex items-center gap-4">
                 <img
-                  src={member.avatar}
+                  src={member.avatar || DEFAULT_AVATAR}
                   alt={member.name}
                   className="w-12 h-12 rounded-full object-cover"
                 />
                 <div className="flex-1">
-                  <h4 className="font-medium text-gray-900">{member.name}</h4>
-                  <p className="text-sm text-gray-600">{member.role}</p>
+                  <h4 className="font-medium text-gray-900 dark:text-white">{member.name}</h4>
+                  <p className="text-sm text-gray-600 dark:text-gray-400">{member.role}</p>
                   {manager && (
-                    <p className="text-xs text-gray-500 mt-1">
+                    <p className="text-xs text-gray-500 dark:text-gray-500 mt-1">
                       Manager: {manager.name}
                     </p>
                   )}
@@ -85,9 +87,9 @@ const TeamList: React.FC<TeamListProps> = ({ members, onMemberUpdated }) => {
                 <div className="flex flex-col items-end">
                   <div className="flex items-center gap-1">
                     <Trophy className="w-4 h-4 text-yellow-500" />
-                    <span className="text-sm font-medium">Niv. {member.level}</span>
+                    <span className="text-sm font-medium text-gray-900 dark:text-white">Niv. {member.level}</span>
                   </div>
-                  <div className="text-xs text-gray-500">{member.points} pts</div>
+                  <div className="text-xs text-gray-500 dark:text-gray-400">{member.points} pts</div>
                 </div>
               </div>
 
@@ -95,14 +97,14 @@ const TeamList: React.FC<TeamListProps> = ({ members, onMemberUpdated }) => {
               <div className="flex justify-end gap-2 mt-4">
                 <button
                   onClick={() => setViewMember(member)}
-                  className="p-2 text-gray-600 hover:text-blue-600 rounded-lg"
+                  className="p-2 text-gray-600 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 rounded-lg"
                   title="Voir"
                 >
                   <Eye className="w-4 h-4" />
                 </button>
                 <button
                   onClick={() => setSelectedMemberForAchievements(member)}
-                  className="p-2 text-gray-600 hover:text-purple-600 rounded-lg"
+                  className="p-2 text-gray-600 dark:text-gray-400 hover:text-purple-600 dark:hover:text-purple-400 rounded-lg"
                   title="Réalisations"
                 >
                   <Trophy className="w-4 h-4" />
@@ -110,17 +112,16 @@ const TeamList: React.FC<TeamListProps> = ({ members, onMemberUpdated }) => {
                 {!isViewer && (
                   <button
                     onClick={() => setEditMember(member)}
-                    className="p-2 text-gray-600 hover:text-green-600 rounded-lg"
+                    className="p-2 text-gray-600 dark:text-gray-400 hover:text-green-600 dark:hover:text-green-400 rounded-lg"
                     title="Modifier"
                   >
                     <Edit2 className="w-4 h-4" />
                   </button>
                 )}
-                {/* Only show delete button if user is superadmin */}
                 {isSuperAdmin && (
                   <button
                     onClick={() => handleDeleteMember(member)}
-                    className="p-2 text-gray-600 hover:text-red-600 rounded-lg"
+                    className="p-2 text-gray-600 dark:text-gray-400 hover:text-red-600 dark:hover:text-red-400 rounded-lg"
                     title="Supprimer"
                     disabled={loading}
                   >
@@ -133,20 +134,20 @@ const TeamList: React.FC<TeamListProps> = ({ members, onMemberUpdated }) => {
         })}
       </div>
 
-      {/* Modal des réalisations */}
+      {/* Modales */}
       {selectedMemberForAchievements && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
-          <div className="bg-white rounded-lg w-full max-w-4xl max-h-[90vh] overflow-y-auto">
-            <div className="sticky top-0 bg-white border-b border-gray-200 p-4 flex justify-between items-center">
+        <div className="fixed inset-0 bg-black/50 dark:bg-black/70 flex items-center justify-center p-4 z-50">
+          <div className="bg-white dark:bg-gray-800 rounded-lg w-full max-w-4xl max-h-[90vh] overflow-y-auto">
+            <div className="sticky top-0 bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 p-4 flex justify-between items-center">
               <div className="flex items-center gap-3">
                 <Trophy className="w-6 h-6 text-yellow-500" />
-                <h3 className="text-xl font-semibold text-gray-900">
+                <h3 className="text-xl font-semibold text-gray-900 dark:text-white">
                   Réalisations de {selectedMemberForAchievements.name}
                 </h3>
               </div>
               <button
                 onClick={() => setSelectedMemberForAchievements(null)}
-                className="text-gray-500 hover:text-gray-700"
+                className="text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -158,7 +159,6 @@ const TeamList: React.FC<TeamListProps> = ({ members, onMemberUpdated }) => {
         </div>
       )}
 
-      {/* Modal de visualisation */}
       {viewMember && (
         <ViewMemberModal
           member={viewMember}
@@ -166,14 +166,13 @@ const TeamList: React.FC<TeamListProps> = ({ members, onMemberUpdated }) => {
         />
       )}
 
-      {/* Modal d'édition */}
       {editMember && (
         <EditMemberModal
           member={editMember}
           onClose={() => setEditMember(null)}
           onSubmit={handleEditSubmit}
           loading={loading}
-          teamMembers={members} // Ajout de la prop teamMembers
+          teamMembers={members}
         />
       )}
     </div>
