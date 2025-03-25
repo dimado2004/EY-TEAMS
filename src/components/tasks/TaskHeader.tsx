@@ -1,5 +1,5 @@
 import React from 'react';
-import { Plus, CheckSquare } from 'lucide-react';
+import { Plus, CheckSquare, List, BarChart2 } from 'lucide-react';
 
 interface TaskHeaderProps {
   totalTasks: number;
@@ -8,6 +8,8 @@ interface TaskHeaderProps {
   completedTasks: number;
   isViewer: boolean;
   onAddTask: () => void;
+  viewMode: 'list' | 'gantt';
+  onViewModeChange: (mode: 'list' | 'gantt') => void;
 }
 
 const TaskHeader: React.FC<TaskHeaderProps> = ({
@@ -16,7 +18,9 @@ const TaskHeader: React.FC<TaskHeaderProps> = ({
   overdueTasks,
   completedTasks,
   isViewer,
-  onAddTask
+  onAddTask,
+  viewMode,
+  onViewModeChange
 }) => {
   return (
     <div className="bg-gradient-to-r from-blue-600 to-indigo-600 dark:from-blue-900 dark:to-indigo-900 rounded-lg p-6 text-white">
@@ -28,15 +32,41 @@ const TaskHeader: React.FC<TaskHeaderProps> = ({
             <p className="text-blue-100 dark:text-blue-200">Gérez et suivez vos tâches</p>
           </div>
         </div>
-        {!isViewer && (
-          <button
-            onClick={onAddTask}
-            className="flex items-center gap-2 bg-white text-blue-600 dark:bg-white/90 dark:text-blue-700 px-4 py-2 rounded-lg hover:bg-blue-50 dark:hover:bg-white/80 transition-colors"
-          >
-            <Plus className="w-4 h-4" />
-            Nouvelle tâche
-          </button>
-        )}
+        <div className="flex items-center gap-4">
+          <div className="flex gap-1 bg-white/10 rounded-lg p-1">
+            <button
+              onClick={() => onViewModeChange('list')}
+              className={`p-2 rounded-lg transition-colors ${
+                viewMode === 'list'
+                  ? 'bg-white text-blue-600'
+                  : 'text-white hover:bg-white/10'
+              }`}
+              title="Vue liste"
+            >
+              <List className="w-4 h-4" />
+            </button>
+            <button
+              onClick={() => onViewModeChange('gantt')}
+              className={`p-2 rounded-lg transition-colors ${
+                viewMode === 'gantt'
+                  ? 'bg-white text-blue-600'
+                  : 'text-white hover:bg-white/10'
+              }`}
+              title="Vue Gantt"
+            >
+              <BarChart2 className="w-4 h-4" />
+            </button>
+          </div>
+          {!isViewer && (
+            <button
+              onClick={onAddTask}
+              className="flex items-center gap-2 bg-white text-blue-600 dark:bg-white/90 dark:text-blue-700 px-4 py-2 rounded-lg hover:bg-blue-50 dark:hover:bg-white/80 transition-colors"
+            >
+              <Plus className="w-4 h-4" />
+              Nouvelle tâche
+            </button>
+          )}
+        </div>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">

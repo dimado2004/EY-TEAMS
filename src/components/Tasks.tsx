@@ -14,6 +14,7 @@ import ErrorState from './ErrorState';
 import TaskHeader from './tasks/TaskHeader';
 import TaskFilters from './tasks/TaskFilters';
 import TaskList from './tasks/TaskList';
+import GanttChart from './tasks/GanttChart';
 
 const Tasks: React.FC = () => {
   const { userProfile } = useAuth();
@@ -25,6 +26,7 @@ const Tasks: React.FC = () => {
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
+  const [viewMode, setViewMode] = useState<'list' | 'gantt'>('list');
 
   const [showAddModal, setShowAddModal] = useState(false);
   const [viewTask, setViewTask] = useState<Task | null>(null);
@@ -94,7 +96,7 @@ const Tasks: React.FC = () => {
 
   const handleDeleteTask = async (taskId: string) => {
     if (!isSuperAdmin) return;
-
+    
     if (!window.confirm('Êtes-vous sûr de vouloir supprimer cette tâche ?')) {
       return;
     }
@@ -175,6 +177,8 @@ const Tasks: React.FC = () => {
         completedTasks={stats.completed}
         isViewer={isViewer}
         onAddTask={() => setShowAddModal(true)}
+        viewMode={viewMode}
+        onViewModeChange={setViewMode}
       />
 
       <TaskFilters
@@ -194,18 +198,27 @@ const Tasks: React.FC = () => {
 
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md">
         <div className="p-6">
-          <TaskList
-            tasks={filteredTasks}
-            products={products}
-            isViewer={isViewer}
-            isSuperAdmin={isSuperAdmin}
-            onViewTask={setViewTask}
-            onEditTask={setEditTask}
-            onDeleteTask={handleDeleteTask}
-          />
+          {viewMode === 'gantt' ? (
+            <GanttChart
+              tasks={filteredTasks}
+              products={products}
+              onTaskUpdate={handleEditTask}
+            />
+          ) : (
+            <TaskList
+              tasks={filteredTasks}
+              products={products}
+              isViewer={isViewer}
+              isSuperAdmin={isSuperAdmin}
+              onViewTask={setViewTask}
+              onEditTask={setEditTask}
+              onDeleteTask={handleDeleteTask}
+            />
+          )}
         </div>
       </div>
 
+      {/* Modals */}
       {showAddModal && (
         <CreateTaskModal
           onClose={() => setShowAddModal(false)}
