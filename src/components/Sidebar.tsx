@@ -22,7 +22,10 @@ import {
   Shield,
   BookOpen,
   Activity,
-  Clock
+  Clock,
+  Zap,
+  Rocket,
+  Server
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import NotificationCenter from './NotificationCenter';
@@ -46,7 +49,10 @@ const Sidebar: React.FC<{ activeTab: string; onTabChange: (tab: string) => void 
     { icon: Package, label: 'Produits', value: 'products', path: '/products' },
     { icon: Users, label: 'Team', value: 'team', path: '/team' },
     { icon: CheckSquare, label: 'Tasks', value: 'tasks', path: '/tasks' },
+    { icon: Zap, label: 'Task Force', value: 'taskforce', path: '/taskforce', color: 'text-red-500 dark:text-red-400' },
     ...(!isViewer ? [{ icon: Briefcase, label: 'Charge de travail', value: 'workload', path: '/workload' }] : []),
+    ...(!isViewer ? [{ icon: Rocket, label: 'Mise en prod', value: 'deployment', path: '/deployment' }] : []),
+    ...(!isViewer ? [{ icon: Server, label: 'Ressources', value: 'resources', path: '/resources' }] : []),
     { icon: Activity, label: 'Journaux d\'Activités', value: 'activity-logs', path: '/activity-logs' },
     { icon: Clock, label: 'Présences', value: 'attendance', path: '/attendance' },
   ];
@@ -131,7 +137,7 @@ const Sidebar: React.FC<{ activeTab: string; onTabChange: (tab: string) => void 
       
       <nav className="space-y-2 flex-1 overflow-y-auto">
         {/* Menu principal */}
-        {mainMenuItems.map(({ icon: Icon, label, value, path }) => (
+        {mainMenuItems.map(({ icon: Icon, label, value, path, color }) => (
           <button
             key={value}
             onClick={() => handleNavigation(path, value)}
@@ -141,8 +147,8 @@ const Sidebar: React.FC<{ activeTab: string; onTabChange: (tab: string) => void 
                 : 'hover:bg-white/10 dark:hover:bg-white/5'
             }`}
           >
-            <Icon className="w-5 h-5" />
-            <span>{label}</span>
+            <Icon className={`w-5 h-5 ${color || ''}`} />
+            <span className={color || ''}>{label}</span>
           </button>
         ))}
 

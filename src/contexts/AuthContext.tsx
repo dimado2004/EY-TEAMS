@@ -5,6 +5,8 @@ import * as authService from '../lib/auth';
 import type { UserProfile } from '../types/auth';
 import LoadingSpinner from '../components/LoadingSpinner';
 import WelcomeBonusModal from '../components/modals/WelcomeBonusModal';
+import LevelUpModal from '../components/modals/LevelUpModal';
+import { useGamification } from '../hooks/useGamification';
 
 interface AuthContextType {
   currentUser: User | null;
@@ -17,7 +19,14 @@ interface AuthContextType {
   hasPermission: typeof authService.hasPermission;
 }
 
+interface GamificationContextType {
+  levelUpOccurred: boolean;
+  levelUpInfo: any;
+  clearLevelUpState: () => void;
+}
+
 const AuthContext = createContext<AuthContextType | null>(null);
+export const GamificationContext = createContext<GamificationContextType | null>(null);
 
 export const useAuth = () => {
   const context = useContext(AuthContext);
@@ -27,11 +36,26 @@ export const useAuth = () => {
   return context;
 };
 
+export const useGamificationContext = () => {
+  const context = useContext(GamificationContext);
+  if (!context) {
+    throw new Error('useGamificationContext must be used within an AuthProvider');
+  }
+  return context;
+};
+
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
   const [showWelcomeModal, setShowWelcomeModal] = useState(false);
+  
+  // Use the gamification hook but with userId directly passed to avoid circular dependency
+  const { 
+    levelUpOccurred, 
+    levelUpInfo, 
+    clearLevelUpState 
+  } = useGamification(currentUser?.uid);
 
   console.log('AuthProvider rendered:', { loading, currentUser: currentUser?.email });
 
@@ -78,7 +102,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return userProfile;
   };
 
-  const value = {
+  const authValue = {
     currentUser,
     userProfile,
     loading,
@@ -89,21 +113,43 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     hasPermission: authService.hasPermission
   };
 
+  const gamificationValue = {
+    levelUpOccurred,
+    levelUpInfo,
+    clearLevelUpState
+  };
+
   if (loading) {
     console.log('AuthProvider is loading...');
     return <LoadingSpinner />;
   }
 
   return (
-    <AuthContext.Provider value={value}>
-      {children}
-      {showWelcomeModal && userProfile && (
-        <WelcomeBonusModal
-          onClose={() => setShowWelcomeModal(false)}
-          points={200}
-          level={userProfile.level}
-        />
-      )}
+    <AuthContext.Provider value={authValue}>
+      <GamificationContext.Provider value={gamificationValue}>
+        {children}
+        
+        {/* Welcome Bonus Modal for first login */}
+        {showWelcomeModal && userProfile && (
+          <WelcomeBonusModal
+            onClose={() => setShowWelcomeModal(false)}
+            points={200}
+            level={userProfile.level}
+          />
+        )}
+        
+        {/* Level Up Modal when user levels up */}
+        {levelUpOccurred && levelUpInfo && (
+          <LevelUpModal
+            onClose={clearLevelUpState}
+            previousLevel={levelUpInfo.previousLevel}
+            newLevel={levelUpInfo.newLevel}
+            newTitle={levelUpInfo.newTitle}
+            levelInfo={levelUpInfo.levelInfo}
+            receivedBadge={levelUpInfo.receivedBadge}
+          />
+        )}
+      </GamificationContext.Provider>
     </AuthContext.Provider>
   );
 };

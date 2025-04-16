@@ -14,6 +14,7 @@ import CreateTeamMemberForm from './forms/CreateTeamMemberForm';
 import ViewMemberModal from './modals/ViewMemberModal';
 import EditMemberModal from './modals/EditMemberModal';
 import AchievementsPanel from './AchievementsPanel';
+import { X, Trophy } from 'lucide-react';
 
 const Team: React.FC = () => {
   const { userProfile } = useAuth();
@@ -272,7 +273,7 @@ const Team: React.FC = () => {
       {selectedMemberForAchievements && (
         <div className="fixed inset-0 bg-black/50 dark:bg-black/70 flex items-center justify-center p-4 z-50">
           <div className="bg-white dark:bg-gray-800 rounded-lg w-full max-w-4xl max-h-[90vh] overflow-y-auto">
-            <div className="sticky top-0 bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 p-4 flex justify-between items-center">
+            <div className="sticky top-0 bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 p-4 flex justify-between items-center z-10">
               <div className="flex items-center gap-3">
                 <Trophy className="w-6 h-6 text-yellow-500" />
                 <h3 className="text-xl font-semibold text-gray-900 dark:text-white">

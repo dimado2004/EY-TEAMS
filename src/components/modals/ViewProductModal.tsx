@@ -9,8 +9,8 @@ interface ViewProductModalProps {
 
 const ViewProductModal: React.FC<ViewProductModalProps> = ({ product, onClose }) => {
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4">
-      <div className="bg-white rounded-lg w-full max-w-2xl">
+    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+      <div className="bg-white rounded-lg w-full max-w-2xl max-h-[90vh] overflow-y-auto">
         <div className="flex justify-between items-center p-6 border-b border-gray-200">
           <h2 className="text-xl font-semibold text-gray-900">Détails du produit</h2>
           <button 
@@ -22,7 +22,7 @@ const ViewProductModal: React.FC<ViewProductModalProps> = ({ product, onClose })
         </div>
 
         <div className="p-6">
-          <div className="space-y-6">
+          <div className="space-y-6 overflow-y-auto">
             {product.imageUrl && (
               <div className="flex justify-center">
                 <img

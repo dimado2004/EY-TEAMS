@@ -22,4 +22,9 @@ export interface FeedbackEntry {
     userId: string;
     timestamp: Timestamp;
   }[];
+  // Champs pour gérer les fils de conversation
+  replyTo?: {
+    id: string;      // ID du feedback d'origine
+    content: string; // Contenu du message d'origine (pour référence)
+  };
 }

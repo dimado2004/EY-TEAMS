@@ -147,14 +147,20 @@ const UserManagement: React.FC = () => {
     try {
       setLoading(true);
       const userRef = doc(db, 'users', selectedUser.uid);
-      const updates = {
-        displayName: formData.displayName,
+      
+      // Create updates object with valid values only
+      const updates: Partial<UserProfile> = {
+        displayName: formData.displayName || null,
         role: formData.role,
         managerId: formData.managerId || null,
-        avatar: formData.avatar || selectedUser.avatar,
         permissions: ROLE_PERMISSIONS[formData.role],
         updatedAt: new Date().toISOString()
       };
+
+      // Only include avatar if it's changed
+      if (formData.avatar || formData.avatar === '') {
+        updates.avatar = formData.avatar || DEFAULT_AVATAR;
+      }
 
       await updateDoc(userRef, updates);
       

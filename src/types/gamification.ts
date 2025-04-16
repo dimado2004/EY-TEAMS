@@ -21,6 +21,8 @@ export interface Badge {
   rarity: 'common' | 'rare' | 'epic' | 'legendary';
   imageUrl?: string;
   unlockedAt?: Timestamp;
+  category?: string;
+  source?: 'level' | 'achievement' | 'special';
 }
 
 export interface GamificationLevel {
@@ -29,7 +31,12 @@ export interface GamificationLevel {
   minPoints: number;
   maxPoints: number;
   benefits: string[];
-  badge?: string;
+  badge?: {
+    name: string;
+    description: string;
+    rarity: Badge['rarity'];
+    imageUrl?: string;
+  };
 }
 
 export interface GamificationProfile {
@@ -52,54 +59,204 @@ export interface GamificationProfile {
 }
 
 export const GAMIFICATION_LEVELS: GamificationLevel[] = [
-  { level: 50, title: "Empereur", minPoints: 49000, maxPoints: Infinity, benefits: ["Accès illimité", "Création de badges personnalisés"] },
-  { level: 49, title: "Shogun", minPoints: 48000, maxPoints: 48999, benefits: ["Création d'événements spéciaux"] },
-  { level: 48, title: "Samouraï", minPoints: 47000, maxPoints: 47999, benefits: ["Mentorat avancé"] },
-  { level: 47, title: "Ronin", minPoints: 46000, maxPoints: 46999, benefits: ["Missions spéciales"] },
-  { level: 46, title: "Ninja", minPoints: 45000, maxPoints: 45999, benefits: ["Défis personnalisés"] },
-  { level: 45, title: "Apprenti", minPoints: 44000, maxPoints: 44999, benefits: ["Bonus d'équipe"] },
-  { level: 44, title: "Disciple", minPoints: 43000, maxPoints: 43999, benefits: ["Bonus de collaboration"] },
-  { level: 43, title: "Novice", minPoints: 42000, maxPoints: 42999, benefits: ["Bonus d'apprentissage"] },
-  { level: 42, title: "Kensei", minPoints: 41000, maxPoints: 41999, benefits: ["Maîtrise technique"] },
-  { level: 41, title: "Sensei", minPoints: 40000, maxPoints: 40999, benefits: ["Enseignement"] },
-  { level: 40, title: "Champion", minPoints: 39000, maxPoints: 39999, benefits: ["Défis avancés"] },
-  { level: 39, title: "Guerrier", minPoints: 38000, maxPoints: 38999, benefits: ["Missions spéciales"] },
-  { level: 38, title: "Mestre", minPoints: 37000, maxPoints: 37999, benefits: ["Bonus de performance"] },
-  { level: 37, title: "Shinobi", minPoints: 36000, maxPoints: 36999, benefits: ["Missions secrètes"] },
-  { level: 36, title: "Assassin", minPoints: 35000, maxPoints: 35999, benefits: ["Défis techniques"] },
-  { level: 35, title: "Tacticien", minPoints: 34000, maxPoints: 34999, benefits: ["Planification avancée"] },
-  { level: 34, title: "Héros", minPoints: 33000, maxPoints: 33999, benefits: ["Reconnaissance"] },
-  { level: 33, title: "Strategist", minPoints: 32000, maxPoints: 32999, benefits: ["Analyse avancée"] },
-  { level: 32, title: "Explorateur", minPoints: 31000, maxPoints: 31999, benefits: ["Découverte"] },
-  { level: 31, title: "Maître du Combat", minPoints: 30000, maxPoints: 30999, benefits: ["Expertise"] },
-  { level: 30, title: "Vétéran", minPoints: 29000, maxPoints: 29999, benefits: ["Expérience"] },
-  { level: 29, title: "Légende", minPoints: 28000, maxPoints: 28999, benefits: ["Reconnaissance"] },
-  { level: 28, title: "Archer", minPoints: 27000, maxPoints: 27999, benefits: ["Précision"] },
-  { level: 27, title: "Samurai en Formation", minPoints: 26000, maxPoints: 26999, benefits: ["Formation"] },
-  { level: 26, title: "Monk", minPoints: 25000, maxPoints: 25999, benefits: ["Méditation"] },
-  { level: 25, title: "Shaman", minPoints: 24000, maxPoints: 24999, benefits: ["Sagesse"] },
-  { level: 24, title: "Scribe", minPoints: 23000, maxPoints: 23999, benefits: ["Documentation"] },
-  { level: 23, title: "Génie", minPoints: 22000, maxPoints: 22999, benefits: ["Innovation"] },
-  { level: 22, title: "Éclaireur", minPoints: 21000, maxPoints: 21999, benefits: ["Exploration"] },
-  { level: 21, title: "Virtuose", minPoints: 20000, maxPoints: 20999, benefits: ["Maîtrise"] },
-  { level: 20, title: "Épéiste", minPoints: 19000, maxPoints: 19999, benefits: ["Technique"] },
-  { level: 19, title: "Roi du Code", minPoints: 18000, maxPoints: 18999, benefits: ["Programmation"] },
-  { level: 18, title: "Cavalier", minPoints: 17000, maxPoints: 17999, benefits: ["Mobilité"] },
-  { level: 17, title: "Ranger", minPoints: 16000, maxPoints: 16999, benefits: ["Exploration"] },
-  { level: 16, title: "Médium", minPoints: 15000, maxPoints: 15999, benefits: ["Intuition"] },
-  { level: 15, title: "Alchimiste", minPoints: 14000, maxPoints: 14999, benefits: ["Transformation"] },
-  { level: 14, title: "Prêtre", minPoints: 13000, maxPoints: 13999, benefits: ["Support"] },
-  { level: 13, title: "Invocateur", minPoints: 12000, maxPoints: 12999, benefits: ["Création"] },
-  { level: 12, title: "Dompteur", minPoints: 11000, maxPoints: 11999, benefits: ["Contrôle"] },
-  { level: 11, title: "Visionnaire", minPoints: 10000, maxPoints: 10999, benefits: ["Innovation"] },
-  { level: 10, title: "Patron", minPoints: 9000, maxPoints: 9999, benefits: ["Leadership"] },
-  { level: 9, title: "Sentinelle", minPoints: 8000, maxPoints: 8999, benefits: ["Vigilance"] },
-  { level: 8, title: "Exécuteur", minPoints: 7000, maxPoints: 7999, benefits: ["Efficacité"] },
-  { level: 7, title: "Disciple Avancé", minPoints: 6000, maxPoints: 6999, benefits: ["Progression"] },
-  { level: 6, title: "Apprenti Doué", minPoints: 5000, maxPoints: 5999, benefits: ["Apprentissage"] },
-  { level: 5, title: "Futur Maître", minPoints: 4000, maxPoints: 4999, benefits: ["Potentiel"] },
-  { level: 4, title: "Novice Prometteur", minPoints: 3000, maxPoints: 3999, benefits: ["Promesse"] },
-  { level: 3, title: "Débutant", minPoints: 2000, maxPoints: 2999, benefits: ["Bases"] },
-  { level: 2, title: "Initié", minPoints: 1000, maxPoints: 1999, benefits: ["Initiation"] },
-  { level: 1, title: "Bénéficiaire", minPoints: 0, maxPoints: 999, benefits: ["Accès basique"] }
+  { 
+    level: 50, 
+    title: "Empereur", 
+    minPoints: 49000, 
+    maxPoints: Infinity, 
+    benefits: ["Accès illimité", "Création de badges personnalisés"],
+    badge: {
+      name: "Empereur",
+      description: "Atteint le plus haut niveau possible. Une légende dans l'organisation.",
+      rarity: "legendary",
+      imageUrl: "https://images.unsplash.com/photo-1563089145-599997674d42?w=200"
+    }
+  },
+  { 
+    level: 49, 
+    title: "Shogun", 
+    minPoints: 48000, 
+    maxPoints: 48999, 
+    benefits: ["Création d'événements spéciaux"],
+    badge: {
+      name: "Shogun",
+      description: "Un pas de plus vers la perfection.",
+      rarity: "legendary",
+      imageUrl: "https://images.unsplash.com/photo-1588799362898-e7959ba3ba22?w=200"
+    }
+  },
+  { 
+    level: 48, 
+    title: "Samouraï", 
+    minPoints: 47000, 
+    maxPoints: 47999, 
+    benefits: ["Mentorat avancé"],
+    badge: {
+      name: "Samouraï",
+      description: "Un guerrier accompli, fidèle à son code et à son équipe.",
+      rarity: "legendary"
+    }
+  },
+  { 
+    level: 47, 
+    title: "Ronin", 
+    minPoints: 46000, 
+    maxPoints: 46999, 
+    benefits: ["Missions spéciales"],
+    badge: {
+      name: "Ronin",
+      description: "Se déplace librement entre les projets, maîtrisant chacun d'eux.",
+      rarity: "legendary"
+    }
+  },
+  { 
+    level: 46, 
+    title: "Ninja", 
+    minPoints: 45000, 
+    maxPoints: 45999, 
+    benefits: ["Défis personnalisés"],
+    badge: {
+      name: "Ninja",
+      description: "Discret mais efficace. Résout les problèmes avant même qu'ils n'apparaissent.",
+      rarity: "legendary"
+    }
+  },
+  { 
+    level: 45, 
+    title: "Apprenti", 
+    minPoints: 44000, 
+    maxPoints: 44999, 
+    benefits: ["Bonus d'équipe"],
+    badge: {
+      name: "Apprenti Légendaire",
+      description: "Toujours en apprentissage, même à un niveau légendaire.",
+      rarity: "legendary"
+    }
+  },
+  { 
+    level: 40, 
+    title: "Champion", 
+    minPoints: 39000, 
+    maxPoints: 39999, 
+    benefits: ["Défis avancés"],
+    badge: {
+      name: "Champion",
+      description: "A prouvé sa maîtrise dans de nombreux défis difficiles.",
+      rarity: "epic",
+      imageUrl: "https://images.unsplash.com/photo-1614032686163-bdc24c13d0b6?w=200"
+    }
+  },
+  { 
+    level: 35, 
+    title: "Tacticien", 
+    minPoints: 34000, 
+    maxPoints: 34999, 
+    benefits: ["Planification avancée"],
+    badge: {
+      name: "Tacticien",
+      description: "La stratégie et la planification n'ont plus de secrets pour vous.",
+      rarity: "epic"
+    }
+  },
+  { 
+    level: 30, 
+    title: "Vétéran", 
+    minPoints: 29000, 
+    maxPoints: 29999, 
+    benefits: ["Expérience"],
+    badge: {
+      name: "Vétéran",
+      description: "L'expérience et la sagesse acquises à travers de nombreux défis.",
+      rarity: "epic",
+      imageUrl: "https://images.unsplash.com/photo-1562240020-ce31ccb0fa7d?w=200"
+    }
+  },
+  { 
+    level: 25, 
+    title: "Shaman", 
+    minPoints: 24000, 
+    maxPoints: 24999, 
+    benefits: ["Sagesse"],
+    badge: {
+      name: "Shaman",
+      description: "Guider l'équipe avec sagesse et vision.",
+      rarity: "epic"
+    }
+  },
+  { 
+    level: 20, 
+    title: "Épéiste", 
+    minPoints: 19000, 
+    maxPoints: 19999, 
+    benefits: ["Technique"],
+    badge: {
+      name: "Épéiste",
+      description: "Maîtrise technique de haut niveau.",
+      rarity: "rare",
+      imageUrl: "https://images.unsplash.com/photo-1590593162201-f67611a18b87?w=200"
+    }
+  },
+  { 
+    level: 15, 
+    title: "Alchimiste", 
+    minPoints: 14000, 
+    maxPoints: 14999, 
+    benefits: ["Transformation"],
+    badge: {
+      name: "Alchimiste",
+      description: "Transforme les défis en opportunités et les problèmes en solutions.",
+      rarity: "rare"
+    }
+  },
+  { 
+    level: 10, 
+    title: "Patron", 
+    minPoints: 9000, 
+    maxPoints: 9999, 
+    benefits: ["Leadership"],
+    badge: {
+      name: "Patron",
+      description: "A démontré des qualités de leadership et d'initiative.",
+      rarity: "rare",
+      imageUrl: "https://images.unsplash.com/photo-1589786722741-e6d6601e5f08?w=200"
+    }
+  },
+  { 
+    level: 5, 
+    title: "Futur Maître", 
+    minPoints: 4000, 
+    maxPoints: 4999, 
+    benefits: ["Potentiel"],
+    badge: {
+      name: "Futur Maître",
+      description: "Le potentiel d'excellence commence à se révéler.",
+      rarity: "common"
+    }
+  },
+  { 
+    level: 3, 
+    title: "Débutant", 
+    minPoints: 2000, 
+    maxPoints: 2999, 
+    benefits: ["Bases"],
+    badge: {
+      name: "Débutant Avancé",
+      description: "Progression constante et maîtrise des compétences fondamentales.",
+      rarity: "common",
+      imageUrl: "https://images.unsplash.com/photo-1624969862644-791f3dc98927?w=200" 
+    }
+  },
+  { 
+    level: 1, 
+    title: "Bénéficiaire", 
+    minPoints: 0, 
+    maxPoints: 999, 
+    benefits: ["Accès basique"],
+    badge: {
+      name: "Bénéficiaire",
+      description: "Premier pas dans l'aventure. Bienvenue!",
+      rarity: "common",
+      imageUrl: "https://images.unsplash.com/photo-1554224155-8d04cb21cd6c?w=200"
+    }
+  }
 ];

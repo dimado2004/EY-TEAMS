@@ -19,7 +19,6 @@ const TeamList: React.FC<TeamListProps> = ({ members, onMemberUpdated }) => {
   const isSuperAdmin = userProfile?.role === 'superadmin';
   const isViewer = userProfile?.role === 'viewer';
 
-  const [showAchievements, setShowAchievements] = useState(false);
   const [selectedMemberForAchievements, setSelectedMemberForAchievements] = useState<TeamMember | null>(null);
   const [viewMember, setViewMember] = useState<TeamMember | null>(null);
   const [editMember, setEditMember] = useState<TeamMember | null>(null);

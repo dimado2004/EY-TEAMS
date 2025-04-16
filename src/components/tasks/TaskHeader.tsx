@@ -1,5 +1,5 @@
 import React from 'react';
-import { Plus, CheckSquare, List, BarChart2 } from 'lucide-react';
+import { Plus, CheckSquare, List, Columns } from 'lucide-react';
 
 interface TaskHeaderProps {
   totalTasks: number;
@@ -8,8 +8,8 @@ interface TaskHeaderProps {
   completedTasks: number;
   isViewer: boolean;
   onAddTask: () => void;
-  viewMode: 'list' | 'gantt';
-  onViewModeChange: (mode: 'list' | 'gantt') => void;
+  viewMode: 'list' | 'kanban';
+  onViewModeChange: (mode: 'list' | 'kanban') => void;
 }
 
 const TaskHeader: React.FC<TaskHeaderProps> = ({
@@ -35,26 +35,26 @@ const TaskHeader: React.FC<TaskHeaderProps> = ({
         <div className="flex items-center gap-4">
           <div className="flex gap-1 bg-white/10 rounded-lg p-1">
             <button
+              onClick={() => onViewModeChange('kanban')}
+              className={`p-2 rounded-lg transition-colors ${
+                viewMode === 'kanban'
+                  ? 'bg-white text-blue-600'
+                  : 'text-white hover:bg-white/10'
+              }`}
+              title="Vue Kanban"
+            >
+              <Columns className="w-4 h-4" />
+            </button>
+            <button
               onClick={() => onViewModeChange('list')}
               className={`p-2 rounded-lg transition-colors ${
                 viewMode === 'list'
                   ? 'bg-white text-blue-600'
                   : 'text-white hover:bg-white/10'
               }`}
-              title="Vue liste"
+              title="Vue Liste"
             >
               <List className="w-4 h-4" />
-            </button>
-            <button
-              onClick={() => onViewModeChange('gantt')}
-              className={`p-2 rounded-lg transition-colors ${
-                viewMode === 'gantt'
-                  ? 'bg-white text-blue-600'
-                  : 'text-white hover:bg-white/10'
-              }`}
-              title="Vue Gantt"
-            >
-              <BarChart2 className="w-4 h-4" />
             </button>
           </div>
           {!isViewer && (

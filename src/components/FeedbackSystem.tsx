@@ -39,7 +39,13 @@ const FeedbackSystem: React.FC = () => {
         feedbackService.getFeedbackForUser(currentUser!.uid),
         getDocs(collection(db, 'users'))
       ]);
-      setFeedback(feedbackData);
+      
+      // Trier les feedbacks du plus récent au plus ancien
+      const sortedFeedback = feedbackData.sort((a, b) => 
+        b.timestamp.seconds - a.timestamp.seconds
+      );
+      
+      setFeedback(sortedFeedback);
       setUsers(usersData.docs.map(doc => ({ ...doc.data(), uid: doc.id })));
       setError(null);
     } catch (err) {
@@ -82,6 +88,7 @@ const FeedbackSystem: React.FC = () => {
         link: `/feedback/${newFeedback.id}`
       });
 
+      // Mettre à jour l'état local
       setFeedback(prev => [newFeedback, ...prev]);
     } catch (err) {
       console.error('Error submitting feedback:', err);
@@ -116,7 +123,7 @@ const FeedbackSystem: React.FC = () => {
           avatar: userProfile.avatar || ''
         },
         to: originalFeedback.from,
-        type: 'feedback',
+        type: originalFeedback.type,
         category: originalFeedback.category,
         content: content,
         private: originalFeedback.private,
@@ -137,7 +144,11 @@ const FeedbackSystem: React.FC = () => {
         link: `/feedback/${createdReply.id}`
       });
 
+      // Mettre à jour l'état local en ajoutant la nouvelle réponse
       setFeedback(prev => [createdReply, ...prev]);
+      
+      // Rechargement complet pour s'assurer que tous les fils sont bien organisés
+      await loadData();
     } catch (err) {
       console.error('Error submitting reply:', err);
       setError(err as Error);

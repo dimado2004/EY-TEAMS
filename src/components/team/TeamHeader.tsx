@@ -1,5 +1,6 @@
 import React from 'react';
-import { Users, Plus } from 'lucide-react';
+import { Users, Plus, Group as UserGroup } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import type { TeamMember } from '../../types/team';
 
 interface TeamHeaderProps {
@@ -9,6 +10,8 @@ interface TeamHeaderProps {
 }
 
 const TeamHeader: React.FC<TeamHeaderProps> = ({ teamMembers, isViewer, onAddMember }) => {
+  const navigate = useNavigate();
+  
   // Calculer les statistiques de l'équipe
   const stats = {
     totalMembers: teamMembers.length,
@@ -28,15 +31,24 @@ const TeamHeader: React.FC<TeamHeaderProps> = ({ teamMembers, isViewer, onAddMem
             <p className="text-blue-100">Gérez votre équipe et leurs rôles</p>
           </div>
         </div>
-        {!isViewer && (
+        <div className="flex gap-2">
           <button
-            onClick={onAddMember}
-            className="flex items-center gap-2 bg-white text-eyone-blue px-4 py-2 rounded-lg hover:bg-blue-50 transition-colors"
+            onClick={() => navigate('/team/groups')}
+            className="flex items-center gap-2 bg-white/10 text-white px-4 py-2 rounded-lg hover:bg-white/20 transition-colors"
           >
-            <Plus className="w-4 h-4" />
-            Ajouter un membre
+            <UserGroup className="w-4 h-4" />
+            Gérer les groupes
           </button>
-        )}
+          {!isViewer && (
+            <button
+              onClick={onAddMember}
+              className="flex items-center gap-2 bg-white text-eyone-blue px-4 py-2 rounded-lg hover:bg-blue-50 transition-colors"
+            >
+              <Plus className="w-4 h-4" />
+              Ajouter un membre
+            </button>
+          )}
+        </div>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">

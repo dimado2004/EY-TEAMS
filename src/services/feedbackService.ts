@@ -8,7 +8,8 @@ import {
   orderBy,
   getDocs,
   Timestamp,
-  where
+  where,
+  getDoc
 } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import type { FeedbackEntry } from '../types/feedback';
@@ -77,8 +78,14 @@ export const feedbackService = {
     }
   },
 
-  async getFeedbackForUser(userId: string) {
+  async getFeedbackForUser(userId: string): Promise<FeedbackEntry[]> {
     try {
+      // Vérifier que l'ID utilisateur est valide
+      if (!userId) {
+        console.warn('getFeedbackForUser called with invalid userId');
+        return [];
+      }
+      
       const q = query(
         collection(db, COLLECTION_NAME),
         where('to.id', '==', userId),
@@ -92,7 +99,7 @@ export const feedbackService = {
       })) as FeedbackEntry[];
     } catch (error) {
       console.error('Error getting feedback:', error);
-      throw error;
+      return []; // Retourner un tableau vide en cas d'erreur
     }
   },
 
@@ -133,11 +140,11 @@ export const feedbackService = {
     }
   },
 
-  async getFeedback(id: string) {
+  async getFeedback(id: string): Promise<FeedbackEntry> {
     try {
       const docRef = doc(db, COLLECTION_NAME, id);
-      const docSnap = await getDocs(docRef);
-      if (!docSnap.exists) {
+      const docSnap = await getDoc(docRef);
+      if (!docSnap.exists()) {
         throw new Error('Feedback not found');
       }
       return { id: docSnap.id, ...docSnap.data() } as FeedbackEntry;
@@ -147,3 +154,5 @@ export const feedbackService = {
     }
   }
 };
+
+export default feedbackService;

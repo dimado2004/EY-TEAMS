@@ -3,6 +3,7 @@ import { X, Calendar, User, Flag, Package, Clock, Plus } from 'lucide-react';
 import type { Task } from '../../types/task';
 import type { Product } from '../../types/product';
 import type { TeamMember } from '../../types/team';
+import { TASK_STATUS_LABELS } from '../../types/task';
 
 interface CreateTaskModalProps {
   onClose: () => void;
@@ -188,6 +189,22 @@ const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
                 <option value="high">Haute</option>
               </select>
             </div>
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              Statut
+            </label>
+            <select
+              value={formData.status}
+              onChange={(e) => setFormData({ ...formData, status: e.target.value as Task['status'] })}
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+              required
+            >
+              {Object.entries(TASK_STATUS_LABELS).map(([value, label]) => (
+                <option key={value} value={value}>{label}</option>
+              ))}
+            </select>
           </div>
 
           <div>

@@ -2,6 +2,7 @@ import React from 'react';
 import { Search, X } from 'lucide-react';
 import type { Task } from '../../types/task';
 import type { TeamMember } from '../../types/team';
+import type { Product } from '../../types/product';
 
 interface TaskFiltersProps {
   filters: {
@@ -14,6 +15,7 @@ interface TaskFiltersProps {
     showCompleted: boolean;
   };
   teamMembers: TeamMember[];
+  products: Product[];
   onFiltersChange: (filters: any) => void;
   onReset: () => void;
 }
@@ -21,6 +23,7 @@ interface TaskFiltersProps {
 const TaskFilters: React.FC<TaskFiltersProps> = ({
   filters,
   teamMembers,
+  products,
   onFiltersChange,
   onReset
 }) => {
@@ -49,7 +52,12 @@ const TaskFilters: React.FC<TaskFiltersProps> = ({
           <option value="todo">À faire</option>
           <option value="in-progress">En cours</option>
           <option value="review">En revue</option>
+          <option value="testing">En test</option>
+          <option value="approved">Approuvé</option>
+          <option value="staging">Pré-production</option>
+          <option value="production">Production</option>
           <option value="done">Terminé</option>
+          <option value="archived">Archivé</option>
         </select>
 
         <select
@@ -75,6 +83,17 @@ const TaskFilters: React.FC<TaskFiltersProps> = ({
         </select>
 
         <select
+          value={filters.product}
+          onChange={(e) => onFiltersChange({ ...filters, product: e.target.value })}
+          className="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white"
+        >
+          <option value="all">Tous les produits</option>
+          {products.map(product => (
+            <option key={product.id} value={product.id}>{product.name}</option>
+          ))}
+        </select>
+
+        <select
           value={filters.dateRange}
           onChange={(e) => onFiltersChange({ ...filters, dateRange: e.target.value })}
           className="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white"
@@ -86,7 +105,7 @@ const TaskFilters: React.FC<TaskFiltersProps> = ({
         </select>
 
         {(filters.status !== 'all' || filters.priority !== 'all' || filters.assignee !== 'all' || 
-          filters.dateRange !== 'all' || filters.search || !filters.showCompleted) && (
+          filters.dateRange !== 'all' || filters.search || !filters.showCompleted || filters.product !== 'all') && (
           <button
             onClick={onReset}
             className="flex items-center gap-1 px-3 py-2 text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white"

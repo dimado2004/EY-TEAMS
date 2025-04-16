@@ -8,7 +8,8 @@ import {
   orderBy,
   getDocs,
   Timestamp,
-  where
+  where,
+  getDoc
 } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import type { TeamMember } from '../types/team';
@@ -94,6 +95,69 @@ export const teamService = {
       })) as TeamMember[];
     } catch (error) {
       console.error('Error searching team members:', error);
+      throw error;
+    }
+  },
+  
+  async getMember(id: string) {
+    try {
+      const docRef = doc(db, COLLECTION_NAME, id);
+      const docSnap = await getDoc(docRef);
+      
+      if (!docSnap.exists()) {
+        throw new Error('Member not found');
+      }
+      
+      const data = docSnap.data();
+      return {
+        id: docSnap.id,
+        ...data,
+        avatar: data.avatar || DEFAULT_AVATAR
+      } as TeamMember;
+    } catch (error) {
+      console.error('Error getting team member:', error);
+      throw error;
+    }
+  },
+  
+  // Obtenir les membres par équipe
+  async getMembersByTeam(teamId: string) {
+    try {
+      const q = query(
+        collection(db, COLLECTION_NAME),
+        where('teamId', '==', teamId),
+        orderBy('createdAt', 'desc')
+      );
+      
+      const snapshot = await getDocs(q);
+      return snapshot.docs.map(doc => ({
+        id: doc.id,
+        ...doc.data(),
+        avatar: doc.data().avatar || DEFAULT_AVATAR
+      })) as TeamMember[];
+    } catch (error) {
+      console.error('Error getting team members by team:', error);
+      throw error;
+    }
+  },
+  
+  // Obtenir les membres par groupe
+  async getMembersByGroup(groupId: string) {
+    try {
+      const q = query(
+        collection(db, COLLECTION_NAME),
+        where('groupIds', 'array-contains', groupId),
+        orderBy('createdAt', 'desc')
+      );
+      
+      const snapshot = await getDocs(q);
+      return snapshot.docs.map(doc => ({
+        id: doc.id,
+        ...doc.data(),
+        avatar: doc.data().avatar || DEFAULT_AVATAR
+      })) as TeamMember[];
+    } catch (error) {
+      console.error('Error getting team members by group:', error);
       throw error;
     }
   }

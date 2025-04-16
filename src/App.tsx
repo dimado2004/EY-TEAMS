@@ -11,6 +11,7 @@ import Sidebar from './components/Sidebar';
 import Team from './components/Team';
 import Products from './components/Products';
 import Tasks from './components/Tasks';
+import TaskForce from './components/TaskForce';
 import WorkloadManager from './components/WorkloadManager';
 import AIAnalytics from './components/AIAnalytics';
 import PerformanceMetrics from './components/analytics/PerformanceMetrics';
@@ -29,6 +30,9 @@ import UserManagement from './components/settings/UserManagement';
 import NotificationsPage from './components/NotificationsPage';
 import ActivityLogs from './components/ActivityLogs';
 import AttendanceManager from './components/AttendanceManager';
+import ProductionDeployment from './components/ProductionDeployment';
+import TeamGroupsManager from './components/TeamGroupsManager';
+import ResourceManager from './components/ResourceManager';
 
 const App: React.FC = () => {
   const { currentUser, userProfile, loading } = useAuth();
@@ -78,6 +82,11 @@ const App: React.FC = () => {
                 <Team />
               </ProtectedRoute>
             } />
+            <Route path="/team/groups" element={
+              <ProtectedRoute>
+                <TeamGroupsManager />
+              </ProtectedRoute>
+            } />
             <Route path="/products" element={
               <ProtectedRoute>
                 <Products />
@@ -88,9 +97,19 @@ const App: React.FC = () => {
                 <Tasks />
               </ProtectedRoute>
             } />
+            <Route path="/taskforce" element={
+              <ProtectedRoute>
+                <TaskForce />
+              </ProtectedRoute>
+            } />
             <Route path="/workload" element={
               <ProtectedRoute>
                 <WorkloadManager />
+              </ProtectedRoute>
+            } />
+            <Route path="/deployment" element={
+              <ProtectedRoute>
+                <ProductionDeployment />
               </ProtectedRoute>
             } />
             <Route path="/activity-logs" element={
@@ -101,6 +120,11 @@ const App: React.FC = () => {
             <Route path="/attendance" element={
               <ProtectedRoute>
                 <AttendanceManager />
+              </ProtectedRoute>
+            } />
+            <Route path="/resources" element={
+              <ProtectedRoute>
+                <ResourceManager />
               </ProtectedRoute>
             } />
 

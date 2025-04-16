@@ -9,8 +9,14 @@ import GamificationProfile from './gamification/GamificationProfile';
 import LevelProgress from './gamification/LevelProgress';
 import StatCards from './gamification/StatCards';
 import BadgeGrid from './gamification/BadgeGrid';
+import LevelBadges from './gamification/LevelBadges';
 import Leaderboard from './gamification/Leaderboard';
 import BadgeModal from './gamification/BadgeModal';
+import LevelInfoModal from './gamification/LevelInfoModal';
+import LevelsCard from './gamification/LevelsCard';
+import StreakTracker from './gamification/StreakTracker';
+import StreakRewardsModal from './gamification/StreakRewardsModal';
+import { GAMIFICATION_LEVELS } from '../types/gamification';
 
 const GamificationHub: React.FC = () => {
   const { currentUser, userProfile } = useAuth();
@@ -18,6 +24,13 @@ const GamificationHub: React.FC = () => {
   const [error, setError] = useState<Error | null>(null);
   const [leaderboard, setLeaderboard] = useState<any[]>([]);
   const [selectedBadge, setSelectedBadge] = useState<Badge | null>(null);
+  const [showLevelInfoModal, setShowLevelInfoModal] = useState(false);
+  const [showStreakRewardsModal, setShowStreakRewardsModal] = useState(false);
+  const [streakInfo, setStreakInfo] = useState({
+    days: 0,
+    bonusPoints: 50,
+    isStreakMaintained: false
+  });
   const [nextLevelInfo, setNextLevelInfo] = useState<{
     currentLevel: GamificationLevel;
     nextLevel: GamificationLevel;
@@ -50,6 +63,21 @@ const GamificationHub: React.FC = () => {
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleStreakUpdate = async (newStreak: number) => {
+    if (!userProfile) return;
+    
+    setStreakInfo({
+      days: newStreak,
+      bonusPoints: 50,
+      isStreakMaintained: newStreak > 1
+    });
+    
+    setShowStreakRewardsModal(true);
+    
+    // Recharger les données pour afficher les points mis à jour
+    await loadData();
   };
 
   if (loading) {
@@ -90,26 +118,80 @@ const GamificationHub: React.FC = () => {
 
         <div className="relative z-10">
           <GamificationProfile userProfile={userProfile} nextLevelInfo={nextLevelInfo} />
-          <LevelProgress nextLevelInfo={nextLevelInfo} />
+          <LevelProgress 
+            nextLevelInfo={nextLevelInfo} 
+            onShowLevelInfo={() => setShowLevelInfoModal(true)} 
+          />
           <StatCards userProfile={userProfile} />
         </div>
       </div>
 
-      {/* Badges */}
-      <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md p-6 backdrop-blur-sm bg-opacity-90">
-        <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-6">Badges</h3>
-        <BadgeGrid badges={userProfile.badges || []} onSelectBadge={setSelectedBadge} />
+      {/* Grille principale avec Streak Tracker */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {/* Série actuelle */}
+        <div>
+          <StreakTracker 
+            streak={userProfile.streak || { current: 0, longest: 0, lastActive: '' }}
+            onStreakUpdate={handleStreakUpdate}
+          />
+          
+          {/* Niveaux */}
+          <div className="mt-6">
+            <LevelsCard 
+              userLevel={userProfile.level || 1} 
+              userPoints={userProfile.points || 0} 
+              onViewAllLevels={() => setShowLevelInfoModal(true)}
+            />
+          </div>
+          
+          {/* Classement */}
+          <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md p-6 backdrop-blur-sm bg-opacity-90 mt-6">
+            <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-6">Classement</h3>
+            <Leaderboard leaderboard={leaderboard} currentUserId={currentUser.uid} />
+          </div>
+        </div>
+        
+        {/* Badges et réalisations */}
+        <div className="lg:col-span-2">
+          {/* Badges de niveau */}
+          <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md p-6 backdrop-blur-sm bg-opacity-90">
+            <LevelBadges 
+              userLevel={userProfile.level || 1} 
+              userBadges={userProfile.badges || []}
+              onSelectBadge={setSelectedBadge}
+            />
+          </div>
+          
+          {/* Tous les badges */}
+          <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md p-6 backdrop-blur-sm bg-opacity-90 mt-6">
+            <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-6">Tous les badges</h3>
+            <BadgeGrid badges={userProfile.badges || []} onSelectBadge={setSelectedBadge} />
+          </div>
+        </div>
       </div>
-
-      {/* Classement */}
-      <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md p-6 backdrop-blur-sm bg-opacity-90">
-        <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-6">Classement</h3>
-        <Leaderboard leaderboard={leaderboard} currentUserId={currentUser.uid} />
-      </div>
-
+      
       {/* Modale de badge */}
       {selectedBadge && (
         <BadgeModal badge={selectedBadge} onClose={() => setSelectedBadge(null)} />
+      )}
+      
+      {/* Modale d'information sur les niveaux */}
+      {showLevelInfoModal && (
+        <LevelInfoModal 
+          onClose={() => setShowLevelInfoModal(false)}
+          levels={GAMIFICATION_LEVELS}
+          currentLevel={userProfile.level || 1}
+        />
+      )}
+      
+      {/* Modale de récompense de série */}
+      {showStreakRewardsModal && (
+        <StreakRewardsModal
+          onClose={() => setShowStreakRewardsModal(false)}
+          streakDays={streakInfo.days}
+          bonusPoints={streakInfo.bonusPoints}
+          isStreakMaintained={streakInfo.isStreakMaintained}
+        />
       )}
     </div>
   );

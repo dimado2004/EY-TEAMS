@@ -3,6 +3,7 @@ import { X, Calendar, User, Flag, Package, Clock, Plus } from 'lucide-react';
 import type { Task } from '../../types/task';
 import type { Product } from '../../types/product';
 import type { TeamMember } from '../../types/team';
+import { TASK_STATUS_LABELS } from '../../types/task';
 
 interface EditTaskModalProps {
   task: Task;
@@ -297,10 +298,9 @@ const EditTaskModal: React.FC<EditTaskModalProps> = ({
               className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
               required
             >
-              <option value="todo">À faire</option>
-              <option value="in-progress">En cours</option>
-              <option value="review">En revue</option>
-              <option value="done">Terminé</option>
+              {Object.entries(TASK_STATUS_LABELS).map(([value, label]) => (
+                <option key={value} value={value}>{label}</option>
+              ))}
             </select>
           </div>
 

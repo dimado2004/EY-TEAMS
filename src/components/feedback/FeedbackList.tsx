@@ -25,12 +25,53 @@ const FeedbackList: React.FC<FeedbackListProps> = ({
     );
   }
 
+  // Organisation des feedbacks par fils de conversation
+  const organizeThreads = () => {
+    // Créer un mapping des feedbacks par ID
+    const feedbackMap = new Map<string, FeedbackEntry>();
+    feedback.forEach(entry => {
+      feedbackMap.set(entry.id, entry);
+    });
+
+    // Structures pour organiser les threads
+    const rootFeedbacks: FeedbackEntry[] = [];
+    const repliesMap = new Map<string, FeedbackEntry[]>();
+
+    // Premier passage: identifier les racines et collecter les réponses
+    feedback.forEach(entry => {
+      // Si c'est une réponse (a un champ replyTo)
+      if (entry.replyTo && entry.replyTo.id) {
+        const parentId = entry.replyTo.id;
+        if (!repliesMap.has(parentId)) {
+          repliesMap.set(parentId, []);
+        }
+        repliesMap.get(parentId)?.push(entry);
+      } else {
+        // C'est un feedback racine
+        rootFeedbacks.push(entry);
+      }
+    });
+
+    // Trier les réponses par date (du plus récent au plus ancien)
+    repliesMap.forEach((replies, parentId) => {
+      replies.sort((a, b) => b.timestamp.seconds - a.timestamp.seconds);
+    });
+
+    // Trier les feedbacks racine par date (du plus récent au plus ancien)
+    rootFeedbacks.sort((a, b) => b.timestamp.seconds - a.timestamp.seconds);
+
+    return { rootFeedbacks, repliesMap };
+  };
+
+  const { rootFeedbacks, repliesMap } = organizeThreads();
+
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-      {feedback.map((entry) => (
+    <div className="space-y-4">
+      {rootFeedbacks.map((entry) => (
         <FeedbackCard
           key={entry.id}
           feedback={entry}
+          replies={repliesMap.get(entry.id) || []}
           currentUser={currentUser}
           onReaction={onReaction}
           onReply={onReply}

@@ -14,7 +14,7 @@ import ErrorState from './ErrorState';
 import TaskHeader from './tasks/TaskHeader';
 import TaskFilters from './tasks/TaskFilters';
 import TaskList from './tasks/TaskList';
-import GanttChart from './tasks/GanttChart';
+import TaskKanban from './tasks/TaskKanban';
 
 const Tasks: React.FC = () => {
   const { userProfile } = useAuth();
@@ -26,7 +26,7 @@ const Tasks: React.FC = () => {
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
-  const [viewMode, setViewMode] = useState<'list' | 'gantt'>('list');
+  const [viewMode, setViewMode] = useState<'list' | 'kanban'>('list');
 
   const [showAddModal, setShowAddModal] = useState(false);
   const [viewTask, setViewTask] = useState<Task | null>(null);
@@ -37,7 +37,7 @@ const Tasks: React.FC = () => {
     status: 'all' as 'all' | Task['status'],
     priority: 'all' as 'all' | Task['priority'],
     assignee: 'all',
-    product: 'all',
+    product: 'all', // Ajout du filtre par produit
     dateRange: 'all' as 'all' | 'today' | 'week' | 'overdue',
     search: '',
     showCompleted: true
@@ -45,6 +45,20 @@ const Tasks: React.FC = () => {
 
   useEffect(() => {
     loadData();
+  }, []);
+
+  // Set default view based on screen size
+  useEffect(() => {
+    const handleResize = () => {
+      if (window.innerWidth < 768) {
+        setViewMode('list');
+      }
+    };
+    
+    handleResize();
+    window.addEventListener('resize', handleResize);
+    
+    return () => window.removeEventListener('resize', handleResize);
   }, []);
 
   const loadData = async () => {
@@ -83,9 +97,17 @@ const Tasks: React.FC = () => {
     try {
       setLoading(true);
       await taskService.updateTask(taskId, taskData);
-      setTasks(prev => prev.map(task => 
-        task.id === taskId ? { ...task, ...taskData } : task
-      ));
+      
+      // Refresh tasks list after update to get the latest data
+      if (taskData.status === 'done') {
+        await loadData(); // Reload all data to reflect XP changes
+      } else {
+        // Just update the local state for other changes
+        setTasks(prev => prev.map(task => 
+          task.id === taskId ? { ...task, ...taskData } : task
+        ));
+      }
+      
       setEditTask(null);
     } catch (err) {
       setError(err as Error);
@@ -110,6 +132,27 @@ const Tasks: React.FC = () => {
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleStatusChange = async (task: Task, newStatus: Task['status']) => {
+    // Update progress based on status
+    let progress = 0;
+    switch (newStatus) {
+      case 'in-progress': progress = 25; break;
+      case 'review': progress = 50; break;
+      case 'testing': progress = 65; break;
+      case 'approved': progress = 75; break;
+      case 'staging': progress = 85; break;
+      case 'production': progress = 95; break;
+      case 'done': 
+      case 'archived': progress = 100; break;
+      default: progress = 0;
+    }
+    
+    await handleEditTask(task.id, { 
+      status: newStatus,
+      progress: progress
+    });
   };
 
   // Filtrage des tâches
@@ -150,6 +193,18 @@ const Tasks: React.FC = () => {
     return true;
   });
 
+  // Group tasks by status for Kanban view
+  const kanbanTasks = {
+    todo: filteredTasks.filter(task => task.status === 'todo'),
+    inProgress: filteredTasks.filter(task => task.status === 'in-progress'),
+    review: filteredTasks.filter(task => task.status === 'review'),
+    testing: filteredTasks.filter(task => task.status === 'testing'),
+    approved: filteredTasks.filter(task => task.status === 'approved'),
+    staging: filteredTasks.filter(task => task.status === 'staging'),
+    production: filteredTasks.filter(task => task.status === 'production'),
+    done: filteredTasks.filter(task => task.status === 'done' || task.status === 'archived')
+  };
+
   if (loading && !tasks.length) {
     return <LoadingState message="Chargement des tâches..." />;
   }
@@ -162,10 +217,10 @@ const Tasks: React.FC = () => {
     total: tasks.length,
     inProgress: tasks.filter(t => t.status === 'in-progress').length,
     overdue: tasks.filter(t => 
-      t.status !== 'done' && 
+      t.status !== 'done' && t.status !== 'production' && t.status !== 'archived' && 
       new Date(t.dueDate.seconds * 1000) < new Date()
     ).length,
-    completed: tasks.filter(t => t.status === 'done').length
+    completed: tasks.filter(t => t.status === 'done' || t.status === 'production' || t.status === 'archived').length
   };
 
   return (
@@ -184,6 +239,7 @@ const Tasks: React.FC = () => {
       <TaskFilters
         filters={filters}
         teamMembers={teamMembers}
+        products={products}
         onFiltersChange={setFilters}
         onReset={() => setFilters({
           status: 'all',
@@ -197,14 +253,8 @@ const Tasks: React.FC = () => {
       />
 
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md">
-        <div className="p-6">
-          {viewMode === 'gantt' ? (
-            <GanttChart
-              tasks={filteredTasks}
-              products={products}
-              onTaskUpdate={handleEditTask}
-            />
-          ) : (
+        <div className="p-6 overflow-auto">
+          {viewMode === 'list' ? (
             <TaskList
               tasks={filteredTasks}
               products={products}
@@ -213,6 +263,17 @@ const Tasks: React.FC = () => {
               onViewTask={setViewTask}
               onEditTask={setEditTask}
               onDeleteTask={handleDeleteTask}
+            />
+          ) : (
+            <TaskKanban
+              tasks={kanbanTasks}
+              products={products}
+              isViewer={isViewer}
+              isSuperAdmin={isSuperAdmin}
+              onViewTask={setViewTask}
+              onEditTask={setEditTask}
+              onDeleteTask={handleDeleteTask}
+              onStatusChange={handleStatusChange}
             />
           )}
         </div>
