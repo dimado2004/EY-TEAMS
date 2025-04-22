@@ -1,5 +1,5 @@
 import React from 'react';
-import { Calendar, Tag, Clock, AlertCircle } from 'lucide-react';
+import { Calendar, Tag, Clock, AlertCircle, CheckSquare } from 'lucide-react';
 import type { Deployment } from '../../types/deployment';
 import type { Product } from '../../types/product';
 import { DEPLOYMENT_STATUS_COLORS, DEPLOYMENT_STATUS_LABELS } from '../../types/deployment';
@@ -9,13 +9,15 @@ interface DeploymentListProps {
   products: Product[];
   selectedDeploymentId: string | undefined;
   onSelectDeployment: (deployment: Deployment) => void;
+  onOpenChecklist: (deployment: Deployment) => void;
 }
 
 const DeploymentList: React.FC<DeploymentListProps> = ({
   deployments,
   products,
   selectedDeploymentId,
-  onSelectDeployment
+  onSelectDeployment,
+  onOpenChecklist
 }) => {
   if (deployments.length === 0) {
     return (
@@ -49,6 +51,26 @@ const DeploymentList: React.FC<DeploymentListProps> = ({
           const deploymentDate = new Date(deployment.scheduledDate.seconds * 1000);
           const imminent = isImminent(deploymentDate);
           
+          // Calcul du nombre d'items complétés dans les checklists
+          const getChecklistCompletionStats = (deployment: Deployment) => {
+            const totalItems = 
+              deployment.checklist.preDeployment.items.length + 
+              deployment.checklist.deployment.items.length + 
+              deployment.checklist.postDeployment.items.length;
+            
+            const completedItems = 
+              deployment.checklist.preDeployment.items.filter(i => i.completed).length + 
+              deployment.checklist.deployment.items.filter(i => i.completed).length + 
+              deployment.checklist.postDeployment.items.filter(i => i.completed).length;
+            
+            return { total: totalItems, completed: completedItems };
+          };
+          
+          const checklistStats = getChecklistCompletionStats(deployment);
+          const checklistProgress = checklistStats.total > 0 
+            ? Math.round((checklistStats.completed / checklistStats.total) * 100) 
+            : 0;
+          
           return (
             <div
               key={deployment.id}
@@ -57,7 +79,6 @@ const DeploymentList: React.FC<DeploymentListProps> = ({
                   ? 'border-teal-500 dark:border-teal-400 bg-teal-50 dark:bg-teal-900/20'
                   : 'border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700/50'
               }`}
-              onClick={() => onSelectDeployment(deployment)}
             >
               <div className="flex flex-col gap-2">
                 <div className="flex items-start justify-between">
@@ -130,6 +151,47 @@ const DeploymentList: React.FC<DeploymentListProps> = ({
                       Priorité haute
                     </div>
                   )}
+                </div>
+                
+                {/* Ajout de la progression de la checklist */}
+                <div className="mt-2">
+                  <div className="flex items-center justify-between text-xs mb-1">
+                    <span className="text-gray-500 dark:text-gray-400">Checklist</span>
+                    <span className="font-medium text-gray-700 dark:text-gray-300">
+                      {checklistStats.completed}/{checklistStats.total}
+                    </span>
+                  </div>
+                  <div className="h-1.5 bg-gray-200 dark:bg-gray-700 rounded-full overflow-hidden">
+                    <div 
+                      className={`h-full rounded-full ${
+                        checklistProgress === 100 
+                          ? 'bg-green-500 dark:bg-green-400' 
+                          : 'bg-teal-500 dark:bg-teal-400'
+                      }`}
+                      style={{ width: `${checklistProgress}%` }}
+                    ></div>
+                  </div>
+                </div>
+                
+                {/* Boutons d'action */}
+                <div className="mt-3 flex justify-end gap-2">
+                  <button 
+                    className="px-3 py-1.5 text-sm bg-teal-100 hover:bg-teal-200 dark:bg-teal-900/30 dark:hover:bg-teal-900/50 text-teal-800 dark:text-teal-300 rounded-lg flex items-center gap-1"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onOpenChecklist(deployment);
+                    }}
+                  >
+                    <CheckSquare className="w-4 h-4" />
+                    <span>Checklist</span>
+                  </button>
+                  
+                  <button 
+                    className="px-3 py-1.5 text-sm bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-300 rounded-lg"
+                    onClick={() => onSelectDeployment(deployment)}
+                  >
+                    Détails
+                  </button>
                 </div>
               </div>
             </div>

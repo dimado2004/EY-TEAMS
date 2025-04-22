@@ -86,13 +86,13 @@ export const deploymentService = {
   async updateDeployment(id: string, data: Partial<Deployment>, userId: string, statusMessage?: string) {
     try {
       const deploymentRef = doc(db, DEPLOYMENT_COLLECTION, id);
-      const deploymentDoc = await getDoc(deploymentRef);
+      const deploymentSnap = await getDoc(deploymentRef);
       
-      if (!deploymentDoc.exists()) {
+      if (!deploymentSnap.exists()) {
         throw new Error('Déploiement introuvable');
       }
       
-      const deployment = deploymentDoc.data() as Deployment;
+      const deployment = deploymentSnap.data() as Deployment;
       const updateData: any = {
         ...data,
         updatedAt: Timestamp.now()
@@ -228,7 +228,13 @@ export const deploymentService = {
   async updateChecklistItem(deploymentId: string, checklistType: 'preDeployment' | 'deployment' | 'postDeployment', itemId: string, completed: boolean, userId: string) {
     try {
       const deploymentRef = doc(db, DEPLOYMENT_COLLECTION, deploymentId);
-      const deployment = await this.getDeployment(deploymentId);
+      const deploymentSnap = await getDoc(deploymentRef);
+      
+      if (!deploymentSnap.exists()) {
+        throw new Error('Déploiement introuvable');
+      }
+      
+      const deployment = deploymentSnap.data() as Deployment;
       
       // Trouver l'item dans la checklist correspondante
       const checklist = deployment.checklist[checklistType];
@@ -238,19 +244,25 @@ export const deploymentService = {
         throw new Error('Élément de checklist introuvable');
       }
       
+      // Get user details to store the name instead of just the ID
+      const userRef = doc(db, 'users', userId);
+      const userSnap = await getDoc(userRef);
+      const userName = userSnap.exists() ? 
+                       userSnap.data().displayName || userSnap.data().email : 
+                       userId;
+      
       // Mettre à jour l'élément
       const updatedItems = [...checklist.items];
       updatedItems[itemIndex] = {
         ...updatedItems[itemIndex],
         completed,
-        completedBy: completed ? userId : undefined,
+        completedBy: completed ? userName : undefined,
         completedAt: completed ? Timestamp.now() : undefined
       };
       
       // Mettre à jour la checklist dans le document
-      const checklistPath = `checklist.${checklistType}.items`;
       await updateDoc(deploymentRef, {
-        [checklistPath]: updatedItems,
+        [`checklist.${checklistType}.items`]: updatedItems,
         updatedAt: Timestamp.now()
       });
       
@@ -259,7 +271,7 @@ export const deploymentService = {
         type: 'project',
         action: 'update',
         userId,
-        userName: 'Utilisateur', // À adapter
+        userName: userName, // Using the user's name here too
         userAvatar: '',
         targetId: deploymentId,
         targetName: deployment.name,

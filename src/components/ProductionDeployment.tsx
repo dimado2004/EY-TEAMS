@@ -15,6 +15,7 @@ import DeploymentFilters from './deployment/DeploymentFilters';
 import CreateDeploymentModal from './deployment/modals/CreateDeploymentModal';
 import DeploymentDetails from './deployment/DeploymentDetails';
 import ReadyTasksList from './deployment/ReadyTasksList';
+import ChecklistModal from './deployment/modals/ChecklistModal';
 
 const ProductionDeployment: React.FC = () => {
   const { userProfile } = useAuth();
@@ -25,6 +26,8 @@ const ProductionDeployment: React.FC = () => {
   const [error, setError] = useState<Error | null>(null);
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [selectedDeployment, setSelectedDeployment] = useState<Deployment | null>(null);
+  const [activeTab, setActiveTab] = useState<'overview' | 'checklist' | 'history'>('overview');
+  const [checklistModalDeployment, setChecklistModalDeployment] = useState<Deployment | null>(null);
   
   // Filter states
   const [filters, setFilters] = useState({
@@ -98,6 +101,12 @@ const ProductionDeployment: React.FC = () => {
         const updated = await deploymentService.getDeployment(deploymentId);
         setSelectedDeployment(updated);
       }
+      
+      // Also refresh the checklist modal deployment if it's open
+      if (checklistModalDeployment?.id === deploymentId) {
+        const updated = await deploymentService.getDeployment(deploymentId);
+        setChecklistModalDeployment(updated);
+      }
     } catch (err) {
       console.error("Error updating deployment:", err);
       setError(err as Error);
@@ -116,6 +125,8 @@ const ProductionDeployment: React.FC = () => {
     
     try {
       setLoading(true);
+      
+      // First update the remote data
       await deploymentService.updateChecklistItem(
         deploymentId,
         checklistType,
@@ -124,17 +135,88 @@ const ProductionDeployment: React.FC = () => {
         userProfile.uid
       );
       
-      // Refresh selected deployment
-      if (selectedDeployment?.id === deploymentId) {
-        const updated = await deploymentService.getDeployment(deploymentId);
-        setSelectedDeployment(updated);
+      // Then update the local state for immediate UI response
+      if (selectedDeployment && selectedDeployment.id === deploymentId) {
+        const updatedItems = [...selectedDeployment.checklist[checklistType].items];
+        const itemIndex = updatedItems.findIndex(item => item.id === itemId);
+        
+        if (itemIndex !== -1) {
+          updatedItems[itemIndex] = {
+            ...updatedItems[itemIndex],
+            completed,
+            completedBy: completed ? userProfile.displayName || userProfile.email : undefined,
+            completedAt: completed ? { seconds: Date.now() / 1000, nanoseconds: 0 } : undefined
+          };
+          
+          setSelectedDeployment({
+            ...selectedDeployment,
+            checklist: {
+              ...selectedDeployment.checklist,
+              [checklistType]: {
+                ...selectedDeployment.checklist[checklistType],
+                items: updatedItems
+              }
+            }
+          });
+        }
       }
+      
+      // Update the checklist modal deployment if it's open
+      if (checklistModalDeployment && checklistModalDeployment.id === deploymentId) {
+        const updatedItems = [...checklistModalDeployment.checklist[checklistType].items];
+        const itemIndex = updatedItems.findIndex(item => item.id === itemId);
+        
+        if (itemIndex !== -1) {
+          updatedItems[itemIndex] = {
+            ...updatedItems[itemIndex],
+            completed,
+            completedBy: completed ? userProfile.displayName || userProfile.email : undefined,
+            completedAt: completed ? { seconds: Date.now() / 1000, nanoseconds: 0 } : undefined
+          };
+          
+          setChecklistModalDeployment({
+            ...checklistModalDeployment,
+            checklist: {
+              ...checklistModalDeployment.checklist,
+              [checklistType]: {
+                ...checklistModalDeployment.checklist[checklistType],
+                items: updatedItems
+              }
+            }
+          });
+        }
+      }
+      
+      // Refresh the deployment to ensure we have the latest data
+      if (selectedDeployment?.id === deploymentId || checklistModalDeployment?.id === deploymentId) {
+        const refreshedDeployment = await deploymentService.getDeployment(deploymentId);
+        
+        if (selectedDeployment?.id === deploymentId) {
+          setSelectedDeployment(refreshedDeployment);
+        }
+        
+        if (checklistModalDeployment?.id === deploymentId) {
+          setChecklistModalDeployment(refreshedDeployment);
+        }
+      }
+      
     } catch (err) {
       console.error("Error updating checklist item:", err);
       setError(err as Error);
     } finally {
       setLoading(false);
     }
+  };
+
+  // Handle opening the deployment with checklist tab active
+  const handleOpenChecklist = (deployment: Deployment) => {
+    setSelectedDeployment(deployment);
+    setActiveTab('checklist');
+  };
+  
+  // Handle opening the checklist modal
+  const handleOpenChecklistModal = (deployment: Deployment) => {
+    setChecklistModalDeployment(deployment);
   };
 
   // Filter deployments
@@ -235,6 +317,7 @@ const ProductionDeployment: React.FC = () => {
           products={products}
           selectedDeploymentId={selectedDeployment?.id}
           onSelectDeployment={setSelectedDeployment}
+          onOpenChecklist={handleOpenChecklistModal}
         />
       </div>
       
@@ -263,6 +346,16 @@ const ProductionDeployment: React.FC = () => {
             { id: 'staging', name: 'Pré-production' },
             { id: 'production', name: 'Production' }
           ]}
+        />
+      )}
+      
+      {/* Checklist Modal */}
+      {checklistModalDeployment && (
+        <ChecklistModal 
+          deployment={checklistModalDeployment}
+          onClose={() => setChecklistModalDeployment(null)}
+          onChecklistItemUpdate={handleChecklistItemUpdate}
+          isAdmin={isAdmin}
         />
       )}
     </div>

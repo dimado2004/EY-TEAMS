@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { BookOpen, ExternalLink, Search, X, BookMarked, GraduationCap, Coffee, Brain, Heart, Users } from 'lucide-react';
+import { BookOpen, ExternalLink, Search, X, BookMarked, GraduationCap, Coffee, Brain, Heart, Users, Folder } from 'lucide-react';
 import type { WellnessResource } from '../../types/wellness';
 
 interface WellnessResourcesProps {
@@ -202,7 +202,11 @@ const WellnessResources: React.FC<WellnessResourcesProps> = ({
                     selectedResource.category === 'physical-health' ? 'bg-green-100 text-green-600 dark:bg-green-900/30 dark:text-green-400' :
                     'bg-indigo-100 text-indigo-600 dark:bg-indigo-900/30 dark:text-indigo-400'
                   }`}>
-                    {getCategoryIcon(selectedResource.category)({ className: "w-6 h-6" })}
+                    {/* Using the actual icon component returned from getCategoryIcon */}
+                    {(() => {
+                      const Icon = getCategoryIcon(selectedResource.category);
+                      return <Icon className="w-6 h-6" />;
+                    })()}
                   </div>
                   <div>
                     <h3 className="text-xl font-semibold text-gray-900 dark:text-white">
