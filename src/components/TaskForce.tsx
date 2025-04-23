@@ -36,7 +36,7 @@ const TaskForce: React.FC = () => {
   const [error, setError] = useState<Error | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [editTask, setEditTask] = useState<Task | null>(null);
-  const [viewMode, setViewMode] = useState<ViewMode>('list');
+  const [viewMode, setViewMode] = useState<ViewMode>('kanban');
   const [showInfoPanel, setShowInfoPanel] = useState(false);
   const [showMobileFilters, setShowMobileFilters] = useState(false);
   const [priorities] = useState<Record<string, number>>({
@@ -59,6 +59,8 @@ const TaskForce: React.FC = () => {
     const handleResize = () => {
       if (window.innerWidth < 768) {
         setViewMode('list');
+      } else {
+        setViewMode('kanban');
       }
     };
     

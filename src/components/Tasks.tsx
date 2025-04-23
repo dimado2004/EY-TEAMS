@@ -26,7 +26,7 @@ const Tasks: React.FC = () => {
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
-  const [viewMode, setViewMode] = useState<'list' | 'kanban'>('list');
+  const [viewMode, setViewMode] = useState<'list' | 'kanban'>('kanban');
 
   const [showAddModal, setShowAddModal] = useState(false);
   const [viewTask, setViewTask] = useState<Task | null>(null);
@@ -43,15 +43,13 @@ const Tasks: React.FC = () => {
     showCompleted: true
   });
 
-  useEffect(() => {
-    loadData();
-  }, []);
-
   // Set default view based on screen size
   useEffect(() => {
     const handleResize = () => {
       if (window.innerWidth < 768) {
         setViewMode('list');
+      } else {
+        setViewMode('kanban');
       }
     };
     
@@ -59,6 +57,10 @@ const Tasks: React.FC = () => {
     window.addEventListener('resize', handleResize);
     
     return () => window.removeEventListener('resize', handleResize);
+  }, []);
+
+  useEffect(() => {
+    loadData();
   }, []);
 
   const loadData = async () => {
