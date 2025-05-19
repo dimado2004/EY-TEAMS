@@ -81,6 +81,9 @@ const TaskKanban: React.FC<TaskKanbanProps> = ({
     );
   }
 
+  // Merge production and done tasks into a single array
+  const productionAndDoneTasks = [...tasks.production, ...tasks.done];
+
   // Configuration des colonnes à afficher
   const columns = [
     { key: 'todo', title: 'À faire', color: 'bg-gray-400', tasks: tasks.todo },
@@ -89,8 +92,7 @@ const TaskKanban: React.FC<TaskKanbanProps> = ({
     { key: 'testing', title: 'En test', color: 'bg-yellow-500', tasks: tasks.testing },
     { key: 'approved', title: 'Approuvé', color: 'bg-green-500', tasks: tasks.approved },
     { key: 'staging', title: 'Pré-production', color: 'bg-indigo-500', tasks: tasks.staging },
-    { key: 'production', title: 'Production', color: 'bg-teal-500', tasks: tasks.production },
-    { key: 'done', title: 'Terminé', color: 'bg-green-500', tasks: tasks.done }
+    { key: 'production', title: 'Production', color: 'bg-teal-500', tasks: productionAndDoneTasks }
   ];
 
   return (

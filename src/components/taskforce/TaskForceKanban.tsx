@@ -55,6 +55,9 @@ const TaskForceKanban: React.FC<TaskForceKanbanProps> = ({
     );
   }
 
+  // Merge production and done tasks
+  const productionAndDoneTasks = [...kanbanTasks.production, ...kanbanTasks.done];
+
   // Configuration des colonnes
   const columns = [
     { 
@@ -103,14 +106,7 @@ const TaskForceKanban: React.FC<TaskForceKanbanProps> = ({
       id: 'production', 
       label: 'Production', 
       color: 'bg-teal-500', 
-      tasks: kanbanTasks.production,
-      show: filters.showCompleted
-    },
-    { 
-      id: 'done', 
-      label: 'Terminé', 
-      color: 'bg-green-500', 
-      tasks: kanbanTasks.done,
+      tasks: productionAndDoneTasks,
       show: filters.showCompleted
     }
   ];

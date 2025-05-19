@@ -69,8 +69,7 @@ export const groupTasksByStatus = (filteredTasks: Task[]) => {
     testing: filteredTasks.filter(task => task.status === 'testing'),
     approved: filteredTasks.filter(task => task.status === 'approved'),
     staging: filteredTasks.filter(task => task.status === 'staging'),
-    production: filteredTasks.filter(task => task.status === 'production'),
-    done: filteredTasks.filter(task => task.status === 'done' || task.status === 'archived')
+    production: filteredTasks.filter(task => task.status === 'production' || task.status === 'done' || task.status === 'archived')
   };
 };
 
