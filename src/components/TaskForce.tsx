@@ -54,22 +54,6 @@ const TaskForce: React.FC = () => {
     product: 'all' // Filtre par produit
   });
 
-  // Set default view based on screen size
-  useEffect(() => {
-    const handleResize = () => {
-      if (window.innerWidth < 768) {
-        setViewMode('list');
-      } else {
-        setViewMode('kanban');
-      }
-    };
-    
-    handleResize();
-    window.addEventListener('resize', handleResize);
-    
-    return () => window.removeEventListener('resize', handleResize);
-  }, []);
-
   // Load data
   useEffect(() => {
     loadData();

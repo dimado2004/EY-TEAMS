@@ -135,7 +135,7 @@ const TaskForceKanban: React.FC<TaskForceKanbanProps> = ({
           >
             {column.tasks.length > 0 ? (
               <div className="p-2 sm:p-3 space-y-2 sm:space-y-3 min-h-[150px]">
-                {column.tasks.map(task => (
+                {column.tasks.map((task) => (
                   <div 
                     key={task.id}
                     className="group hover:shadow-md transition-shadow"

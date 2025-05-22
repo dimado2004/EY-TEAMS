@@ -43,22 +43,6 @@ const Tasks: React.FC = () => {
     showCompleted: true
   });
 
-  // Set default view based on screen size
-  useEffect(() => {
-    const handleResize = () => {
-      if (window.innerWidth < 768) {
-        setViewMode('list');
-      } else {
-        setViewMode('kanban');
-      }
-    };
-    
-    handleResize();
-    window.addEventListener('resize', handleResize);
-    
-    return () => window.removeEventListener('resize', handleResize);
-  }, []);
-
   useEffect(() => {
     loadData();
   }, []);
@@ -110,6 +94,7 @@ const Tasks: React.FC = () => {
         ));
       }
       
+      // Close modal if open
       setEditTask(null);
     } catch (err) {
       setError(err as Error);
@@ -203,8 +188,8 @@ const Tasks: React.FC = () => {
     testing: filteredTasks.filter(task => task.status === 'testing'),
     approved: filteredTasks.filter(task => task.status === 'approved'),
     staging: filteredTasks.filter(task => task.status === 'staging'),
-    production: filteredTasks.filter(task => task.status === 'production'),
-    done: filteredTasks.filter(task => task.status === 'done' || task.status === 'archived')
+    production: filteredTasks.filter(task => task.status === 'production' || task.status === 'done' || task.status === 'archived'),
+    done: []
   };
 
   if (loading && !tasks.length) {

@@ -13,11 +13,6 @@ import Products from './components/Products';
 import Tasks from './components/Tasks';
 import TaskForce from './components/TaskForce';
 import WorkloadManager from './components/WorkloadManager';
-import AIAnalytics from './components/AIAnalytics';
-import PerformanceMetrics from './components/analytics/PerformanceMetrics';
-import ProjectAnalytics from './components/analytics/ProjectAnalytics';
-import ResourceUtilization from './components/analytics/ResourceUtilization';
-import TeamAnalytics from './components/analytics/TeamAnalytics';
 import GamificationHub from './components/GamificationHub';
 import CareerDevelopment from './components/CareerDevelopment';
 import FeedbackSystem from './components/FeedbackSystem';
@@ -32,7 +27,7 @@ import ActivityLogs from './components/ActivityLogs';
 import AttendanceManager from './components/AttendanceManager';
 import ProductionDeployment from './components/ProductionDeployment';
 import TeamGroupsManager from './components/TeamGroupsManager';
-import ResourceManager from './components/ResourceManager';
+import ProjectMapping from './components/ProjectMapping';
 
 const App: React.FC = () => {
   const { currentUser, userProfile, loading } = useAuth();
@@ -92,6 +87,11 @@ const App: React.FC = () => {
                 <Products />
               </ProtectedRoute>
             } />
+            <Route path="/project-mapping" element={
+              <ProtectedRoute>
+                <ProjectMapping />
+              </ProtectedRoute>
+            } />
             <Route path="/tasks" element={
               <ProtectedRoute>
                 <Tasks />
@@ -120,38 +120,6 @@ const App: React.FC = () => {
             <Route path="/attendance" element={
               <ProtectedRoute>
                 <AttendanceManager />
-              </ProtectedRoute>
-            } />
-            <Route path="/resources" element={
-              <ProtectedRoute>
-                <ResourceManager />
-              </ProtectedRoute>
-            } />
-
-            {/* Routes Analytics */}
-            <Route path="/performance-analytics" element={
-              <ProtectedRoute>
-                <PerformanceMetrics member={userProfile} timeframe="week" />
-              </ProtectedRoute>
-            } />
-            <Route path="/resource-analytics" element={
-              <ProtectedRoute>
-                <ResourceUtilization members={[]} timeframe="week" />
-              </ProtectedRoute>
-            } />
-            <Route path="/team-analytics" element={
-              <ProtectedRoute>
-                <TeamAnalytics members={[]} timeframe="week" />
-              </ProtectedRoute>
-            } />
-            <Route path="/project-analytics" element={
-              <ProtectedRoute>
-                <ProjectAnalytics project={{}} />
-              </ProtectedRoute>
-            } />
-            <Route path="/ai-analytics" element={
-              <ProtectedRoute>
-                <AIAnalytics insights={[]} />
               </ProtectedRoute>
             } />
 

@@ -5,7 +5,6 @@ import {
   Users, 
   Calendar, 
   Settings, 
-  BarChart2, 
   Folder, 
   CheckSquare, 
   UserPlus, 
@@ -16,7 +15,6 @@ import {
   MessageSquare,
   ChevronDown,
   ChevronRight,
-  Battery,
   LogOut,
   Package,
   Shield,
@@ -25,7 +23,6 @@ import {
   Clock,
   Zap,
   Rocket,
-  Server
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import NotificationCenter from './NotificationCenter';
@@ -37,7 +34,6 @@ const Sidebar: React.FC<{ activeTab: string; onTabChange: (tab: string) => void 
   activeTab, 
   onTabChange 
 }) => {
-  const [showAnalytics, setShowAnalytics] = useState(false);
   const { signOut, userProfile } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
@@ -52,14 +48,8 @@ const Sidebar: React.FC<{ activeTab: string; onTabChange: (tab: string) => void 
     { icon: Zap, label: 'Task Force', value: 'taskforce', path: '/taskforce', color: 'text-red-500 dark:text-red-400' },
     ...(!isViewer ? [{ icon: Briefcase, label: 'Charge de travail', value: 'workload', path: '/workload' }] : []),
     ...(!isViewer ? [{ icon: Rocket, label: 'Mise en prod', value: 'deployment', path: '/deployment' }] : []),
-    ...(!isViewer ? [{ icon: Server, label: 'Ressources', value: 'resources', path: '/resources' }] : []),
     { icon: Activity, label: 'Journaux d\'Activités', value: 'activity-logs', path: '/activity-logs' },
     { icon: Clock, label: 'Présences', value: 'attendance', path: '/attendance' },
-  ];
-
-  const analyticsMenuItems = [
-    { icon: BarChart2, label: 'Performance', value: 'performance-analytics', path: '/performance-analytics' },
-    { icon: Battery, label: 'Ressources', value: 'resource-analytics', path: '/resource-analytics' },
   ];
 
   const featureMenuItems = [
@@ -151,45 +141,6 @@ const Sidebar: React.FC<{ activeTab: string; onTabChange: (tab: string) => void 
             <span className={color || ''}>{label}</span>
           </button>
         ))}
-
-        {/* Section Analytics avec sous-menu - Caché pour les viewers */}
-        {!isViewer && (
-          <div className="py-2">
-            <button
-              onClick={() => setShowAnalytics(!showAnalytics)}
-              className="flex items-center justify-between w-full p-3 hover:bg-white/10 dark:hover:bg-white/5 rounded-lg transition-colors"
-            >
-              <div className="flex items-center gap-3">
-                <BarChart2 className="w-5 h-5" />
-                <span>Analytics</span>
-              </div>
-              {showAnalytics ? (
-                <ChevronDown className="w-4 h-4" />
-              ) : (
-                <ChevronRight className="w-4 h-4" />
-              )}
-            </button>
-            
-            {showAnalytics && (
-              <div className="ml-4 mt-2 space-y-1">
-                {analyticsMenuItems.map(({ icon: Icon, label, value, path }) => (
-                  <button
-                    key={value}
-                    onClick={() => handleNavigation(path, value)}
-                    className={`flex items-center gap-3 w-full p-2 rounded-lg transition-colors ${
-                      location.pathname === path 
-                        ? 'bg-eyone-orange dark:bg-orange-600' 
-                        : 'hover:bg-white/10 dark:hover:bg-white/5'
-                    }`}
-                  >
-                    <Icon className="w-4 h-4" />
-                    <span className="text-sm">{label}</span>
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-        )}
 
         {/* Fonctionnalités additionnelles */}
         {featureMenuItems.map(({ icon: Icon, label, value, path, external }) => (

@@ -32,6 +32,15 @@ export interface Product {
       spent: number;
       currency: string;
     };
+    deployments?: {
+      DEVELOP?: { url?: string; version?: string; deployedAt?: Timestamp; status: 'active' | 'inactive' };
+      PREPROD?: { url?: string; version?: string; deployedAt?: Timestamp; status: 'active' | 'inactive' };
+      PROD?: { url?: string; version?: string; deployedAt?: Timestamp; status: 'active' | 'inactive' };
+      INTEG?: { url?: string; version?: string; deployedAt?: Timestamp; status: 'active' | 'inactive' };
+      LAB?: { url?: string; version?: string; deployedAt?: Timestamp; status: 'active' | 'inactive' };
+    };
+    dependencies_in?: string[]; // Product IDs that this product depends on
+    dependencies_out?: string[]; // Product IDs that depend on this product
   };
 }
 
@@ -81,4 +90,20 @@ export const PRIORITY_LABELS = {
   low: 'Basse',
   medium: 'Moyenne',
   high: 'Haute'
+};
+
+export const ENVIRONMENT_LABELS = {
+  DEVELOP: 'Développement',
+  PREPROD: 'Pré-production',
+  PROD: 'Production',
+  INTEG: 'Intégration',
+  LAB: 'Laboratoire'
+};
+
+export const ENVIRONMENT_COLORS = {
+  DEVELOP: { bg: 'bg-blue-100 dark:bg-blue-900/30', text: 'text-blue-800 dark:text-blue-300' },
+  PREPROD: { bg: 'bg-purple-100 dark:bg-purple-900/30', text: 'text-purple-800 dark:text-purple-300' },
+  PROD: { bg: 'bg-green-100 dark:bg-green-900/30', text: 'text-green-800 dark:text-green-300' },
+  INTEG: { bg: 'bg-yellow-100 dark:bg-yellow-900/30', text: 'text-yellow-800 dark:text-yellow-300' },
+  LAB: { bg: 'bg-gray-100 dark:bg-gray-700', text: 'text-gray-800 dark:text-gray-300' }
 };
