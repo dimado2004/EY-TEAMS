@@ -143,6 +143,17 @@ export const deploymentService = {
       await updateDoc(deploymentRef, updateData);
       
       // Créer log d'activité
+      const logMetadata = {
+        productId: deployment.productId,
+        environment: deployment.environment,
+        changes: Object.keys(data).filter(k => k !== 'updatedAt' && k !== 'history')
+      };
+
+      // Ajouter le status au metadata seulement s'il est défini
+      if (data.status) {
+        logMetadata['status'] = data.status;
+      }
+
       await activityLogService.createLog({
         type: 'project',
         action: 'update',
@@ -154,11 +165,7 @@ export const deploymentService = {
         details: data.status 
           ? `a changé le statut du déploiement "${deployment.name}" à "${data.status}"` 
           : `a mis à jour le déploiement "${deployment.name}"`,
-        metadata: {
-          productId: deployment.productId,
-          environment: deployment.environment,
-          changes: Object.keys(data).filter(k => k !== 'updatedAt' && k !== 'history')
-        }
+        metadata: logMetadata
       });
 
       return { id, ...deployment, ...data };

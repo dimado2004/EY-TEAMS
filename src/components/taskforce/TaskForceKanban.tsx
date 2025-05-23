@@ -55,8 +55,8 @@ const TaskForceKanban: React.FC<TaskForceKanbanProps> = ({
     );
   }
 
-  // Merge production and done tasks
-  const productionAndDoneTasks = [...kanbanTasks.production, ...kanbanTasks.done];
+  // Merge production and done tasks - fix to handle potentially undefined arrays
+  const productionAndDoneTasks = [...(kanbanTasks.production ?? []), ...(kanbanTasks.done ?? [])];
 
   // Configuration des colonnes
   const columns = [

@@ -24,6 +24,8 @@ import {
   Zap,
   Rocket,
 } from 'lucide-react';
+// Import the Sprint icon correctly as a default export
+import Sprint from '../icons/Sprint';
 import { useAuth } from '../contexts/AuthContext';
 import NotificationCenter from './NotificationCenter';
 import ThemeSwitch from './ThemeSwitch';
@@ -50,6 +52,7 @@ const Sidebar: React.FC<{ activeTab: string; onTabChange: (tab: string) => void 
     ...(!isViewer ? [{ icon: Rocket, label: 'Mise en prod', value: 'deployment', path: '/deployment' }] : []),
     { icon: Activity, label: 'Journaux d\'Activités', value: 'activity-logs', path: '/activity-logs' },
     { icon: Clock, label: 'Présences', value: 'attendance', path: '/attendance' },
+    { icon: Sprint, label: 'Sprints', value: 'sprints', path: '/sprints' },
   ];
 
   const featureMenuItems = [

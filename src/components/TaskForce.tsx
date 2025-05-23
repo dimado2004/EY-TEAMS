@@ -9,6 +9,7 @@ import type { TeamMember } from '../types/team';
 import LoadingState from './LoadingState';
 import ErrorState from './ErrorState';
 import EditTaskModal from './modals/EditTaskModal';
+import CreateTaskModal from './modals/CreateTaskModal';
 
 // Import custom components
 import TaskForceHeader from './taskforce/TaskForceHeader';
@@ -39,6 +40,7 @@ const TaskForce: React.FC = () => {
   const [viewMode, setViewMode] = useState<ViewMode>('kanban');
   const [showInfoPanel, setShowInfoPanel] = useState(false);
   const [showMobileFilters, setShowMobileFilters] = useState(false);
+  const [showCreateModal, setShowCreateModal] = useState(false);
   const [priorities] = useState<Record<string, number>>({
     high: 3,
     medium: 2,
@@ -113,6 +115,26 @@ const TaskForce: React.FC = () => {
     handleUpdateTask(task.id, { status: newStatus, progress });
   };
 
+  const handleCreateUrgentTask = async (taskData: Omit<Task, 'id' | 'createdAt' | 'updatedAt'>) => {
+    try {
+      setLoading(true);
+      // Ensure the task has high priority
+      const urgentTaskData = {
+        ...taskData,
+        priority: 'high' as const,
+      };
+      
+      await taskService.createTask(urgentTaskData);
+      await loadData();
+      setShowCreateModal(false);
+    } catch (err) {
+      console.error('Error creating urgent task:', err);
+      setError(err as Error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
   // Filter and sort tasks
   const filteredTasks = sortAndFilterTasks(tasks, filters, searchQuery, priorities);
   
@@ -137,6 +159,7 @@ const TaskForce: React.FC = () => {
         stats={stats}
         viewMode={viewMode}
         onViewModeChange={setViewMode}
+        onAddUrgentTask={() => setShowCreateModal(true)}
       />
 
       {/* Info Panel Component */}
@@ -193,6 +216,19 @@ const TaskForce: React.FC = () => {
           onClose={() => setEditTask(null)}
           onSubmit={handleUpdateTask}
           loading={loading}
+        />
+      )}
+
+      {/* Create Urgent Task Modal */}
+      {showCreateModal && (
+        <CreateTaskModal
+          onClose={() => setShowCreateModal(false)}
+          onSubmit={handleCreateUrgentTask}
+          loading={loading}
+          projectId="default"
+          teamMembers={teamMembers}
+          products={products}
+          isUrgent={true}
         />
       )}
     </div>

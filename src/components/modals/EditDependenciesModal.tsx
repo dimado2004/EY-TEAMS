@@ -1,4 +1,3 @@
-// src/components/modals/EditDependenciesModal.tsx
 import React, { useState } from 'react';
 import { X, Save, ArrowRight, ArrowLeft } from 'lucide-react';
 import { productService } from '../../services/productService';
@@ -42,6 +41,18 @@ const EditDependenciesModal: React.FC<EditDependenciesModalProps> = ({ product, 
     setError(null);
     
     try {
+      console.log("Starting handleSubmit in EditDependenciesModal");
+      console.log("dependencies_in:", dependencies_in);
+      console.log("dependencies_out:", dependencies_out);
+      
+      // Créer un objet metadata sans valeurs undefined pour le log d'activité
+      const logMetadata = {
+        productId: product.id,
+        productName: product.name,
+        dependencies_in_count: dependencies_in.length,
+        dependencies_out_count: dependencies_out.length
+      };
+      
       // Mettre à jour les métadonnées du produit
       await productService.updateProduct(product.id, {
         metadata: {
@@ -96,6 +107,8 @@ const EditDependenciesModal: React.FC<EditDependenciesModalProps> = ({ product, 
         }
       }
       
+      console.log("Update promises:", updatePromises.length);
+      
       // Attendre que toutes les mises à jour soient terminées
       await Promise.all(updatePromises);
       
@@ -126,7 +139,7 @@ const EditDependenciesModal: React.FC<EditDependenciesModalProps> = ({ product, 
   };
   
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+    <div className="fixed inset-0 bg-black/50 dark:bg-black/70 flex items-center justify-center p-4 z-50">
       <div className="bg-white dark:bg-gray-800 rounded-lg w-full max-w-3xl max-h-[90vh] overflow-y-auto">
         <div className="sticky top-0 z-10 bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 p-6 flex justify-between items-center">
           <h2 className="text-xl font-semibold text-gray-900 dark:text-white">
@@ -195,7 +208,7 @@ const EditDependenciesModal: React.FC<EditDependenciesModalProps> = ({ product, 
             {otherProducts.map(otherProduct => (
               <div 
                 key={otherProduct.id}
-                className="border border-gray-200 dark:border-gray-700 rounded-lg p-4 hover:bg-gray-50 dark:hover:bg-gray-700/30"
+                className="p-4 cursor-pointer transition-all rounded-lg border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700/30"
               >
                 <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
                   <div>
@@ -261,13 +274,13 @@ const EditDependenciesModal: React.FC<EditDependenciesModalProps> = ({ product, 
             >
               {loading ? (
                 <span className="flex items-center gap-2">
-                  <span className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></span>
-                  Enregistrement...
+                  <span className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent"></span>
+                  <span>Enregistrement...</span>
                 </span>
               ) : (
                 <>
                   <Save className="w-4 h-4" />
-                  Enregistrer
+                  <span>Enregistrer</span>
                 </>
               )}
             </button>

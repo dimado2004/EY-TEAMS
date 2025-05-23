@@ -1,12 +1,16 @@
 import { 
   collection,
   addDoc,
+  updateDoc,
+  deleteDoc,
+  doc,
   query,
   orderBy,
   getDocs,
   Timestamp,
-  limit,
-  where
+  getDoc,
+  where,
+  limit as firestoreLimit
 } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import type { ActivityLog } from '../types/activityLog';
@@ -16,10 +20,29 @@ const COLLECTION_NAME = 'activityLogs';
 export const activityLogService = {
   async createLog(data: Omit<ActivityLog, 'id' | 'timestamp'>) {
     try {
+      // Clean any undefined values from the data and metadata
+      const cleanedData = {...data};
+      
+      // Special handling for metadata to remove any undefined values
+      if (cleanedData.metadata) {
+        const cleanMetadata = {};
+        Object.entries(cleanedData.metadata).forEach(([key, value]) => {
+          if (value !== undefined) {
+            cleanMetadata[key] = value;
+          } else {
+            console.warn(`Removing undefined value for metadata key: ${key}`);
+          }
+        });
+        cleanedData.metadata = cleanMetadata;
+      }
+      
+      // Prepare log data
       const logData = {
-        ...data,
+        ...cleanedData,
         timestamp: Timestamp.now()
       };
+      
+      console.log("Creating activity log with data:", JSON.stringify(logData, null, 2));
 
       const docRef = await addDoc(collection(db, COLLECTION_NAME), logData);
       return { id: docRef.id, ...logData };
@@ -34,7 +57,7 @@ export const activityLogService = {
       const logsQuery = query(
         collection(db, COLLECTION_NAME),
         orderBy('timestamp', 'desc'),
-        limit(limitCount)
+        firestoreLimit(limitCount)
       );
       
       const snapshot = await getDocs(logsQuery);
@@ -54,7 +77,7 @@ export const activityLogService = {
         collection(db, COLLECTION_NAME),
         where('userId', '==', userId),
         orderBy('timestamp', 'desc'),
-        limit(limitCount)
+        firestoreLimit(limitCount)
       );
       
       const snapshot = await getDocs(logsQuery);
@@ -74,7 +97,7 @@ export const activityLogService = {
         collection(db, COLLECTION_NAME),
         where('type', '==', type),
         orderBy('timestamp', 'desc'),
-        limit(limitCount)
+        firestoreLimit(limitCount)
       );
       
       const snapshot = await getDocs(logsQuery);

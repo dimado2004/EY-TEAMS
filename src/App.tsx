@@ -28,6 +28,7 @@ import AttendanceManager from './components/AttendanceManager';
 import ProductionDeployment from './components/ProductionDeployment';
 import TeamGroupsManager from './components/TeamGroupsManager';
 import ProjectMapping from './components/ProjectMapping';
+import SprintManagement from './components/SprintManagement';
 
 const App: React.FC = () => {
   const { currentUser, userProfile, loading } = useAuth();
@@ -105,6 +106,11 @@ const App: React.FC = () => {
             <Route path="/workload" element={
               <ProtectedRoute>
                 <WorkloadManager />
+              </ProtectedRoute>
+            } />
+            <Route path="/sprints" element={
+              <ProtectedRoute>
+                <SprintManagement />
               </ProtectedRoute>
             } />
             <Route path="/deployment" element={

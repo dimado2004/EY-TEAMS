@@ -1,5 +1,5 @@
 import React from 'react';
-import { Zap, AlertTriangle, Clock, Columns, List as ListIcon } from 'lucide-react';
+import { Zap, AlertTriangle, Clock, Columns, List as ListIcon, Plus } from 'lucide-react';
 
 interface TaskForceHeaderProps {
   stats: {
@@ -10,12 +10,14 @@ interface TaskForceHeaderProps {
   };
   viewMode: 'list' | 'kanban';
   onViewModeChange: (mode: 'list' | 'kanban') => void;
+  onAddUrgentTask?: () => void;
 }
 
 const TaskForceHeader: React.FC<TaskForceHeaderProps> = ({
   stats,
   viewMode,
-  onViewModeChange
+  onViewModeChange,
+  onAddUrgentTask
 }) => {
   return (
     <div className="bg-gradient-to-r from-red-600 to-orange-500 dark:from-red-800 dark:to-orange-700 rounded-lg p-4 sm:p-6 text-white">
@@ -28,32 +30,45 @@ const TaskForceHeader: React.FC<TaskForceHeaderProps> = ({
           </div>
         </div>
         
-        {/* View toggle buttons */}
-        <div className="flex items-center gap-2 bg-white/10 dark:bg-white/5 rounded-lg p-1 self-start sm:self-auto">
-          <button
-            onClick={() => onViewModeChange('kanban')}
-            className={`flex items-center gap-1 px-2 sm:px-3 py-1 sm:py-1.5 rounded-lg transition-colors ${
-              viewMode === 'kanban'
-                ? 'bg-white text-red-600 dark:bg-white/90 dark:text-red-700'
-                : 'text-white hover:bg-white/10'
-            }`}
-            title="Vue Kanban"
-          >
-            <Columns className="w-4 h-4" />
-            <span className="text-xs sm:text-sm">Kanban</span>
-          </button>
-          <button
-            onClick={() => onViewModeChange('list')}
-            className={`flex items-center gap-1 px-2 sm:px-3 py-1 sm:py-1.5 rounded-lg transition-colors ${
-              viewMode === 'list'
-                ? 'bg-white text-red-600 dark:bg-white/90 dark:text-red-700'
-                : 'text-white hover:bg-white/10'
-            }`}
-            title="Vue Liste"
-          >
-            <ListIcon className="w-4 h-4" />
-            <span className="text-xs sm:text-sm">Liste</span>
-          </button>
+        <div className="flex items-center gap-2">
+          {/* View toggle buttons */}
+          <div className="flex items-center gap-2 bg-white/10 dark:bg-white/5 rounded-lg p-1 self-start sm:self-auto">
+            <button
+              onClick={() => onViewModeChange('kanban')}
+              className={`flex items-center gap-1 px-2 sm:px-3 py-1 sm:py-1.5 rounded-lg transition-colors ${
+                viewMode === 'kanban'
+                  ? 'bg-white text-red-600 dark:bg-white/90 dark:text-red-700'
+                  : 'text-white hover:bg-white/10'
+              }`}
+              title="Vue Kanban"
+            >
+              <Columns className="w-4 h-4" />
+              <span className="text-xs sm:text-sm">Kanban</span>
+            </button>
+            <button
+              onClick={() => onViewModeChange('list')}
+              className={`flex items-center gap-1 px-2 sm:px-3 py-1 sm:py-1.5 rounded-lg transition-colors ${
+                viewMode === 'list'
+                  ? 'bg-white text-red-600 dark:bg-white/90 dark:text-red-700'
+                  : 'text-white hover:bg-white/10'
+              }`}
+              title="Vue Liste"
+            >
+              <ListIcon className="w-4 h-4" />
+              <span className="text-xs sm:text-sm">Liste</span>
+            </button>
+          </div>
+          
+          {/* New urgent task button */}
+          {onAddUrgentTask && (
+            <button
+              onClick={onAddUrgentTask}
+              className="flex items-center gap-2 bg-white text-red-600 dark:bg-white/90 dark:text-red-700 px-3 sm:px-4 py-1 sm:py-2 rounded-lg hover:bg-red-50 dark:hover:bg-white/80 transition-colors ml-2"
+            >
+              <Plus className="w-4 h-4" />
+              <span className="text-xs sm:text-sm">Nouvelle tâche urgente</span>
+            </button>
+          )}
         </div>
       </div>
 

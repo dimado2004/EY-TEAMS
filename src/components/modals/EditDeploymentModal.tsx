@@ -1,4 +1,3 @@
-// src/components/modals/EditDeploymentModal.tsx
 import React, { useState } from 'react';
 import { X, Save, ExternalLink } from 'lucide-react';
 import { productService } from '../../services/productService';
@@ -39,10 +38,13 @@ const EditDeploymentModal: React.FC<EditDeploymentModalProps> = ({ product, onCl
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setLoading(true);
-    setError(null);
-
+    console.log("Starting handleSubmit in EditDeploymentModal");
+    console.log("Current deployments state:", deployments);
+    
     try {
+      setLoading(true);
+      setError(null);
+
       // Filtrer les environnements qui ont des données de déploiement valides
       const filteredDeployments: Record<string, any> = {};
       
@@ -58,6 +60,27 @@ const EditDeploymentModal: React.FC<EditDeploymentModalProps> = ({ product, onCl
           };
         }
       });
+      
+      console.log("Filtered deployments:", filteredDeployments);
+
+      // Vérifier s'il y a des valeurs undefined
+      Object.entries(filteredDeployments).forEach(([env, data]) => {
+        console.log(`Checking environment ${env}:`, data);
+        Object.entries(data).forEach(([key, value]) => {
+          if (value === undefined) {
+            console.warn(`Found undefined value for ${env}.${key}`);
+          }
+        });
+      });
+
+      // Créer un objet pour le log d'activité sans valeurs undefined
+      const logMetadata = {
+        deployments: Object.keys(filteredDeployments),
+        count: Object.keys(filteredDeployments).length,
+        environments: Object.keys(filteredDeployments).map(env => ENVIRONMENT_LABELS[env] || env)
+      };
+      
+      console.log("Log metadata for activity log:", logMetadata);
 
       // Mettre à jour les métadonnées du produit
       await productService.updateProduct(product.id, {
@@ -66,6 +89,8 @@ const EditDeploymentModal: React.FC<EditDeploymentModalProps> = ({ product, onCl
           deployments: filteredDeployments
         }
       });
+      
+      console.log("Product updated successfully");
 
       onSuccess();
       onClose();
@@ -88,7 +113,7 @@ const EditDeploymentModal: React.FC<EditDeploymentModalProps> = ({ product, onCl
   };
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+    <div className="fixed inset-0 bg-black/50 dark:bg-black/70 flex items-center justify-center p-4 z-50">
       <div className="bg-white dark:bg-gray-800 rounded-lg w-full max-w-3xl max-h-[90vh] overflow-y-auto">
         <div className="sticky top-0 z-10 bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 p-6 flex justify-between items-center">
           <h2 className="text-xl font-semibold text-gray-900 dark:text-white">
@@ -104,7 +129,7 @@ const EditDeploymentModal: React.FC<EditDeploymentModalProps> = ({ product, onCl
 
         <form onSubmit={handleSubmit} className="p-6">
           {error && (
-            <div className="mb-6 p-3 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg text-red-800 dark:text-red-300">
+            <div className="mb-6 p-3 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg text-sm text-red-800 dark:text-red-300">
               {error}
             </div>
           )}
@@ -176,13 +201,13 @@ const EditDeploymentModal: React.FC<EditDeploymentModalProps> = ({ product, onCl
             >
               {loading ? (
                 <span className="flex items-center gap-2">
-                  <span className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></span>
-                  Enregistrement...
+                  <span className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent"></span>
+                  <span>Enregistrement...</span>
                 </span>
               ) : (
                 <>
                   <Save className="w-4 h-4" />
-                  Enregistrer
+                  <span>Enregistrer</span>
                 </>
               )}
             </button>
