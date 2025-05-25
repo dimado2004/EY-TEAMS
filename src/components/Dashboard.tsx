@@ -13,6 +13,20 @@ import type { TeamMember, Task, Product } from '../types';
 import LoadingState from './LoadingState';
 import ErrorState from './ErrorState';
 import { useNavigate } from 'react-router-dom';
+import { Chart as ChartJS, CategoryScale, LinearScale, BarElement, PointElement, LineElement, Title, Tooltip, Legend } from 'chart.js';
+import { Bar } from 'react-chartjs-2';
+
+// Register ChartJS components
+ChartJS.register(
+  CategoryScale,
+  LinearScale,
+  BarElement,
+  PointElement,
+  LineElement,
+  Title,
+  Tooltip,
+  Legend
+);
 
 const Dashboard: React.FC = () => {
   const { userProfile } = useAuth();
@@ -105,6 +119,72 @@ const Dashboard: React.FC = () => {
       }).length,
       blocked: tasks.filter(t => t.status === 'blocked').length || 0,
       info: 'Tâches à risque basées sur la priorité, les délais et les blocages'
+    }
+  };
+
+  // Prepare chart data
+  const chartData = {
+    labels: ['Tâches complétées', 'Productivité', 'Charge de travail', 'Qualité', 'Collaboration'],
+    datasets: [
+      {
+        label: 'Performance actuelle',
+        data: [
+          kpis.teamPerformance.taskCompletion.rate.toFixed(1),
+          kpis.teamPerformance.productivity.score,
+          85, // Normalized workload score for visualization
+          88, // Quality score (example data)
+          92  // Collaboration score (example data)
+        ],
+        backgroundColor: 'rgba(59, 130, 246, 0.5)', // blue-500 with opacity
+        borderColor: 'rgb(59, 130, 246)',
+        borderWidth: 1
+      },
+      {
+        label: 'Objectifs',
+        data: [95, 90, 80, 92, 95],
+        backgroundColor: 'rgba(147, 51, 234, 0.3)', // purple-600 with opacity
+        borderColor: 'rgb(147, 51, 234)',
+        borderWidth: 1,
+        borderDash: [5, 5]
+      }
+    ]
+  };
+
+  const chartOptions = {
+    responsive: true,
+    maintainAspectRatio: false,
+    scales: {
+      y: {
+        beginAtZero: true,
+        max: 100,
+        grid: {
+          color: 'rgba(156, 163, 175, 0.1)' // gray-400 with opacity
+        },
+        ticks: {
+          callback: (value: number) => `${value}%`
+        }
+      },
+      x: {
+        grid: {
+          display: false
+        }
+      }
+    },
+    plugins: {
+      legend: {
+        position: 'bottom' as const,
+        labels: {
+          boxWidth: 12,
+          usePointStyle: true
+        }
+      },
+      tooltip: {
+        callbacks: {
+          label: function(context: any) {
+            return `${context.dataset.label}: ${context.raw}%`;
+          }
+        }
+      }
     }
   };
 
@@ -296,8 +376,8 @@ const Dashboard: React.FC = () => {
           </div>
 
           {/* Graphique de performance */}
-          <div className="h-64 bg-gray-50 dark:bg-gray-700/50 rounded-lg flex items-center justify-center">
-            [Graphique de performance]
+          <div className="h-64 bg-gray-50 dark:bg-gray-700/50 rounded-lg p-4">
+            <Bar data={chartData} options={chartOptions} />
           </div>
         </div>
 

@@ -94,14 +94,21 @@ const Products: React.FC = () => {
 
     // Filtre de date
     if (filters.dateRange.start) {
-      filtered = filtered.filter(product => 
-        new Date(product.startDate.toDate()) >= new Date(filters.dateRange.start)
-      );
+      filtered = filtered.filter(product => {
+        const startDate = product.startDate && typeof product.startDate.toDate === 'function' 
+          ? product.startDate.toDate() 
+          : new Date(product.startDate);
+        return startDate >= new Date(filters.dateRange.start);
+      });
     }
+    
     if (filters.dateRange.end) {
-      filtered = filtered.filter(product => 
-        new Date(product.startDate.toDate()) <= new Date(filters.dateRange.end)
-      );
+      filtered = filtered.filter(product => {
+        const startDate = product.startDate && typeof product.startDate.toDate === 'function' 
+          ? product.startDate.toDate() 
+          : new Date(product.startDate);
+        return startDate <= new Date(filters.dateRange.end);
+      });
     }
 
     setFilteredProducts(filtered);
@@ -172,7 +179,15 @@ const Products: React.FC = () => {
     total: products.length,
     inDevelopment: products.filter(p => p.status === 'in_development').length,
     delayed: products.filter(p => {
-      const endDate = p.endDate?.toDate();
+      // Safely handle endDate with or without toDate method
+      let endDate = null;
+      if (p.endDate) {
+        if (typeof p.endDate.toDate === 'function') {
+          endDate = p.endDate.toDate();
+        } else {
+          endDate = new Date(p.endDate);
+        }
+      }
       return endDate && endDate < new Date() && p.status !== 'deployed';
     }).length,
     deployed: products.filter(p => p.status === 'deployed').length
