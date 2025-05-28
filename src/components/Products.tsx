@@ -114,6 +114,7 @@ const Products: React.FC = () => {
     setFilteredProducts(filtered);
   };
 
+
   const handleCreateProduct = async (productData: Omit<Product, 'id' | 'createdAt' | 'updatedAt'>) => {
     try {
       setLoading(true);
@@ -127,6 +128,7 @@ const Products: React.FC = () => {
     }
   };
 
+  //Edition d'un produit
   const handleEditProduct = async (productId: string, productData: Partial<Product>) => {
     try {
       setLoading(true);
