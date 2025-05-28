@@ -261,6 +261,11 @@ const SprintManagement: React.FC = () => {
     return true;
   });
 
+  // Function to check if a task is considered completed
+  const isTaskCompleted = (status: string): boolean => {
+    return ['done', 'approved', 'staging', 'production'].includes(status);
+  };
+
   // Calculer les statistiques des sprints
   const sprintStats = {
     activeSprints: sprints.filter(sprint => sprint.status === 'active').length,
@@ -319,6 +324,7 @@ const SprintManagement: React.FC = () => {
               onStartSprint={handleStartSprint}
               onCompleteSprint={handleCompleteSprint}
               selectedSprintId={selectedSprint?.id}
+              isTaskCompleted={isTaskCompleted}
             />
           ) : (
             <SprintBoard
@@ -330,6 +336,7 @@ const SprintManagement: React.FC = () => {
               onCompleteSprint={handleCompleteSprint}
               onUpdateSprint={handleUpdateSprint}
               selectedSprintId={selectedSprint?.id}
+              isTaskCompleted={isTaskCompleted}
             />
           )}
         </div>

@@ -22,8 +22,14 @@ const AddTaskToSprintModal: React.FC<AddTaskToSprintModalProps> = ({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Filtrer les tâches en fonction de la recherche
+  // Filtrer les tâches en fonction de la recherche et du statut
+  // Inclure uniquement les tâches avec statut approprié: todo, in-progress, review, testing, approved
   const filteredTasks = availableTasks.filter(task => {
+    // Considérer une tâche comme disponible si elle n'est pas en "done", "production", ou "archived"
+    const isAvailableStatus = !['done', 'production', 'archived'].includes(task.status);
+    
+    if (!isAvailableStatus) return false;
+    
     if (!searchQuery) return true;
     
     const searchLower = searchQuery.toLowerCase();

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Clock, Eye, Edit2, Trash2 } from 'lucide-react';
+import { Clock, Eye, Edit2, Trash2, Package, ArrowRight, CheckSquare } from 'lucide-react';
 import type { Product } from '../../types/product';
 import { PRODUCT_STATUS_COLORS, PRODUCT_STATUS_LABELS } from '../../types/product';
 
@@ -20,6 +20,53 @@ const ProductCard: React.FC<ProductCardProps> = ({
   onEdit,
   onDelete
 }) => {
+  // Add console logs to debug the issue
+  console.log('Product object:', product);
+  console.log('startDate type:', typeof product.startDate);
+  console.log('startDate value:', product.startDate);
+  console.log('endDate type:', typeof product.endDate);
+  console.log('endDate value:', product.endDate);
+
+  const isOverdue = () => {
+    try {
+      if (!product.endDate) return false;
+      
+      // Add more detailed logging
+      console.log('Checking if overdue:', product.name);
+      console.log('Has toDate?', typeof product.endDate.toDate === 'function');
+      
+      // Safe handling of endDate conversion
+      let endDate;
+      if (typeof product.endDate.toDate === 'function') {
+        endDate = product.endDate.toDate();
+      } else {
+        endDate = new Date(product.endDate);
+        console.log('Using fallback date conversion for endDate');
+      }
+      
+      const now = new Date();
+      return endDate < now && product.status !== 'deployed';
+    } catch (error) {
+      console.error('Error checking overdue status:', error);
+      return false;
+    }
+  };
+
+  const formatDate = (timestamp: any) => {
+    try {
+      // Safe handling of timestamp conversion
+      if (typeof timestamp.toDate === 'function') {
+        return timestamp.toDate().toLocaleDateString();
+      } else {
+        console.log('Using fallback date conversion');
+        return new Date(timestamp).toLocaleDateString();
+      }
+    } catch (error) {
+      console.error('Error formatting date:', error, timestamp);
+      return 'Invalid date';
+    }
+  };
+
   return (
     <div className="bg-white dark:bg-gray-800 rounded-lg border border-gray-100 dark:border-gray-700 overflow-hidden hover:shadow-lg transition-shadow">
       <div className="aspect-video w-full overflow-hidden">
@@ -63,7 +110,7 @@ const ProductCard: React.FC<ProductCardProps> = ({
         <div className="mt-4 flex items-center justify-between text-sm text-gray-500 dark:text-gray-400">
           <div className="flex items-center gap-2">
             <Clock className="w-4 h-4" />
-            <span>{product.startDate.toDate().toLocaleDateString()}</span>
+            <span>{formatDate(product.startDate)}</span>
           </div>
           <div className="flex items-center gap-2">
             <button
