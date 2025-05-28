@@ -12,6 +12,7 @@ interface SprintListProps {
   onStartSprint: (sprintId: string) => void;
   onCompleteSprint: (sprintId: string) => void;
   selectedSprintId?: string;
+  isTaskCompleted?: (status: string) => boolean;
 }
 
 const SprintList: React.FC<SprintListProps> = ({
@@ -21,7 +22,8 @@ const SprintList: React.FC<SprintListProps> = ({
   onViewSprint,
   onStartSprint,
   onCompleteSprint,
-  selectedSprintId
+  selectedSprintId,
+  isTaskCompleted = (status) => status === 'done'
 }) => {
   // Fonction utilitaire pour formater les dates
   const formatDate = (timestamp: any) => {
@@ -73,7 +75,7 @@ const SprintList: React.FC<SprintListProps> = ({
           <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
             {sprints.map((sprint) => {
               const product = products.find(p => p.id === sprint.productId);
-              const completedTasks = sprint.tasks.filter(task => task.status === 'done');
+              const completedTasks = sprint.tasks.filter(task => isTaskCompleted(task.status));
               
               return (
                 <tr 

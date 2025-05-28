@@ -180,15 +180,16 @@ const Products: React.FC = () => {
     inDevelopment: products.filter(p => p.status === 'in_development').length,
     delayed: products.filter(p => {
       // Safely handle endDate with or without toDate method
-      let endDate = null;
-      if (p.endDate) {
-        if (typeof p.endDate.toDate === 'function') {
-          endDate = p.endDate.toDate();
-        } else {
-          endDate = new Date(p.endDate);
-        }
+      if (!p.endDate) return false;
+      
+      let endDate: Date;
+      if (typeof p.endDate.toDate === 'function') {
+        endDate = p.endDate.toDate();
+      } else {
+        endDate = new Date(p.endDate);
       }
-      return endDate && endDate < new Date() && p.status !== 'deployed';
+      
+      return endDate < new Date() && p.status !== 'deployed';
     }).length,
     deployed: products.filter(p => p.status === 'deployed').length
   };

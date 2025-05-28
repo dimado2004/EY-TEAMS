@@ -1,5 +1,5 @@
 import React from 'react';
-import { Footprints as Sprint, CheckSquare, Play, ChevronRight, Calendar, Package, Info, Plus, AlertTriangle } from 'lucide-react';
+import { Footprints as Sprint, CheckSquare, Play, ChevronRight, Calendar, Package, Info, Plus, Target, AlertTriangle } from 'lucide-react';
 import type { Sprint as SprintType } from '../../types/sprint';
 import type { Product } from '../../types/product';
 import { SPRINT_STATUS_LABELS, SPRINT_STATUS_COLORS } from '../../types/sprint';
@@ -13,6 +13,7 @@ interface SprintBoardProps {
   onCompleteSprint: (sprintId: string) => void;
   onUpdateSprint: (sprintId: string, updates: Partial<SprintType>) => void;
   selectedSprintId?: string;
+  isTaskCompleted?: (status: string) => boolean;
 }
 
 const SprintBoard: React.FC<SprintBoardProps> = ({
@@ -23,7 +24,8 @@ const SprintBoard: React.FC<SprintBoardProps> = ({
   onStartSprint,
   onCompleteSprint,
   onUpdateSprint,
-  selectedSprintId
+  selectedSprintId,
+  isTaskCompleted = (status) => status === 'done'
 }) => {
   // Regrouper les sprints par statut
   const sprintsByStatus = {
@@ -86,6 +88,9 @@ const SprintBoard: React.FC<SprintBoardProps> = ({
               {column.sprints.map(sprint => {
                 const product = products.find(p => p.id === sprint.productId);
                 
+                // Calculate completed tasks with the updated logic
+                const completedTasks = sprint.tasks.filter(task => isTaskCompleted(task.status));
+                
                 return (
                   <div
                     key={sprint.id}
@@ -143,8 +148,8 @@ const SprintBoard: React.FC<SprintBoardProps> = ({
                     <div className="flex items-center justify-between">
                       <div className="text-sm text-gray-500 dark:text-gray-400">
                         {sprint.tasks.length} tâche{sprint.tasks.length !== 1 ? 's' : ''} 
-                        {sprint.tasks.filter(t => t.status === 'done').length > 0 && (
-                          <span> • {sprint.tasks.filter(t => t.status === 'done').length} terminée{sprint.tasks.filter(t => t.status === 'done').length !== 1 ? 's' : ''}</span>
+                        {completedTasks.length > 0 && (
+                          <span> • {completedTasks.length} terminée{completedTasks.length !== 1 ? 's' : ''}</span>
                         )}
                       </div>
                       

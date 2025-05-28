@@ -363,8 +363,8 @@ export const sprintService = {
         
         totalPoints += sprintTask.storyPoints || 0;
         
-        // Si la tâche est terminée, ajouter les points
-        if (task.status === 'done') {
+        // Considérer certains statuts comme terminés
+        if (['done', 'approved', 'staging', 'production'].includes(task.status)) {
           completedPoints += sprintTask.storyPoints || 0;
         } else if (task.status !== 'todo') {
           // Pour les tâches en cours, ajouter une fraction basée sur le progrès
@@ -398,7 +398,7 @@ export const sprintService = {
       
       // Récupérer toutes les tâches du sprint qui ne sont pas terminées
       const incompleteTasks = sprint.tasks
-        .filter(t => t.status !== 'done')
+        .filter(t => !['done', 'approved', 'staging', 'production'].includes(t.status))
         .map(t => t.taskId);
       
       // Mettre à jour chaque tâche
@@ -485,7 +485,7 @@ export const sprintService = {
         status: sprint.status,
         progress: sprint.progress,
         taskCount: sprint.tasks.length,
-        completedTaskCount: sprint.tasks.filter(t => t.status === 'done').length
+        completedTaskCount: sprint.tasks.filter(t => ['done', 'approved', 'staging', 'production'].includes(t.status)).length
       }));
     } catch (error) {
       console.error('Error getting active sprints for user:', error);
@@ -542,7 +542,9 @@ export const sprintService = {
         throw new Error('Sprint not found');
       }
       
-      const completedTasks = sprint.tasks.filter(task => task.status === 'done');
+      const completedTasks = sprint.tasks.filter(task => 
+        ['done', 'approved', 'staging', 'production'].includes(task.status)
+      );
       const totalStoryPoints = sprint.tasks.reduce((sum, task) => sum + (task.storyPoints || 0), 0);
       const completedStoryPoints = completedTasks.reduce((sum, task) => sum + (task.storyPoints || 0), 0);
       

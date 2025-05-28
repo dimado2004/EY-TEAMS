@@ -85,8 +85,13 @@ const SprintDetails: React.FC<SprintDetailsProps> = ({
     setEditingRetrospective(false);
   };
 
+  // Vérifier si une tâche est considérée comme terminée
+  const isTaskCompleted = (status: string): boolean => {
+    return ['done', 'approved', 'staging', 'production'].includes(status);
+  };
+
   // Calculer la progression des tâches
-  const completedTasks = sprint.tasks.filter(task => task.status === 'done').length;
+  const completedTasks = sprint.tasks.filter(task => isTaskCompleted(task.status)).length;
   const taskProgress = sprint.tasks.length > 0 ? (completedTasks / sprint.tasks.length) * 100 : 0;
 
   return (
@@ -280,7 +285,7 @@ const SprintDetails: React.FC<SprintDetailsProps> = ({
                       </td>
                       <td className="px-4 py-3 whitespace-nowrap">
                         <span className={`px-2 py-1 inline-flex text-xs leading-5 font-medium rounded-full ${
-                          task.status === 'done'
+                          isTaskCompleted(task.status)
                             ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300'
                             : task.status === 'in-progress'
                             ? 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300'
