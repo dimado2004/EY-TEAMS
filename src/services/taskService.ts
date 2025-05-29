@@ -1,4 +1,4 @@
-import { 
+import {
   collection,
   addDoc,
   updateDoc,
@@ -20,13 +20,34 @@ import { activityLogService } from './activityLogService';
 
 const COLLECTION_NAME = 'tasks';
 
+// Fonction utilitaire pour obtenir la progression basée sur le statut
+// CENTRALISÉE ici pour garantir la cohérence
+const getProgressForStatus = (status: Task['status']): number => {
+  switch (status) {
+    case 'todo': return 0;
+    case 'in-progress': return 25;
+    case 'review': return 50;
+    case 'testing': return 65;
+    case 'approved': return 75;
+    case 'staging': return 85;
+    case 'production': return 95;
+    case 'done':
+    case 'archived': return 100; // Si archived signifie 100% terminé, sinon 0
+    default: return 0;
+  }
+};
+
 export const taskService = {
   async createTask(data: Omit<Task, 'id' | 'createdAt' | 'updatedAt'>) {
     try {
+      // AJOUTÉ: Calcule la progression initiale de la tâche basée sur son statut
+      const initialProgress = getProgressForStatus(data.status);
+
       const taskData = {
         ...data,
-        startDate: Timestamp.fromDate(new Date(data.startDate)),
-        dueDate: Timestamp.fromDate(new Date(data.dueDate)),
+        startDate: Timestamp.fromDate(new Date(data.startDate as any)), // Conversion sécurisée
+        dueDate: Timestamp.fromDate(new Date(data.dueDate as any)), // Conversion sécurisée
+        progress: initialProgress, // ASSURÉ: La progression est définie à la création
         createdAt: Timestamp.now(),
         updatedAt: Timestamp.now()
       };
@@ -47,7 +68,8 @@ export const taskService = {
         metadata: {
           priority: newTask.priority,
           dueDate: newTask.dueDate,
-          productId: newTask.productId
+          productId: newTask.productId,
+          progress: newTask.progress // AJOUTÉ: Inclure la progression dans le log
         }
       });
 
@@ -58,53 +80,77 @@ export const taskService = {
     }
   },
 
-  async updateTask(id: string, data: Partial<Task>) {
+  async updateTask(id: string, data: Partial<Task>): Promise<Task> { // MODIFIÉ: Ajout du type de retour Promise<Task>
     try {
-      // Get current task to check if we need to distribute XP
       const taskRef = doc(db, COLLECTION_NAME, id);
       const taskSnap = await getDoc(taskRef);
       const oldTask = taskSnap.exists() ? { id: taskSnap.id, ...taskSnap.data() } as Task : null;
       
-      const updateData = {
+      const updateData: Partial<Task> & { updatedAt: Timestamp } = { // TYPAGE EXPLICITE
         ...data,
         updatedAt: Timestamp.now()
       };
 
+      // Si le statut est mis à jour dans les données entrantes
+      if (data.status) {
+        // AJOUTÉ: Recalcule la progression de la tâche basée sur le NOUVEAU statut
+        updateData.progress = getProgressForStatus(data.status);
+      } else if (oldTask?.progress !== undefined) {
+        // Si le statut n'est pas mis à jour mais que la progression était déjà présente
+        // et n'est pas explicitement modifiée dans 'data', on conserve l'ancienne.
+        updateData.progress = oldTask.progress;
+      }
+      
+      // AJOUTÉ: Gère les dates pour éviter la double conversion Timestamp -> Date -> Timestamp
       if (data.startDate) {
-        updateData.startDate = Timestamp.fromDate(new Date(data.startDate));
+        if (typeof (data.startDate as any).toDate === 'function') {
+          updateData.startDate = data.startDate;
+        } else {
+          updateData.startDate = Timestamp.fromDate(new Date(data.startDate as any));
+        }
       }
       if (data.dueDate) {
-        updateData.dueDate = Timestamp.fromDate(new Date(data.dueDate));
+        if (typeof (data.dueDate as any).toDate === 'function') {
+          updateData.dueDate = data.dueDate;
+        } else {
+          updateData.dueDate = Timestamp.fromDate(new Date(data.dueDate as any));
+        }
       }
 
-      await updateDoc(doc(db, COLLECTION_NAME, id), updateData);
-      const updatedTask = { id, ...updateData };
+      await updateDoc(taskRef, updateData);
 
-      // If task is completed and assignees exist, distribute XP points
-      if (oldTask && data.status === 'done' && oldTask.status !== 'done' && oldTask.assignees && oldTask.assignees.length > 0) {
+      // MODIFIÉ: Récupère la tâche fraîchement mise à jour depuis Firestore
+      const updatedTaskSnap = await getDoc(taskRef);
+      const updatedTask = updatedTaskSnap.exists() ? { id: updatedTaskSnap.id, ...updatedTaskSnap.data() } as Task : null;
+      
+      if (!updatedTask) {
+        throw new Error('Failed to retrieve updated task.');
+      }
+
+      // Si la tâche est complétée et les assignés existent, distribuer les points XP
+      if (oldTask && updatedTask.status === 'done' && oldTask.status !== 'done' && oldTask.assignees && oldTask.assignees.length > 0) {
         await this.distributeCompletionXP(id, oldTask);
       }
 
-      // Créer le log d'activité
       await activityLogService.createLog({
         type: 'task',
-        action: data.status === 'done' ? 'complete' : 'update',
-        userId: data.assignees?.[0]?.id || '',
-        userName: data.assignees?.[0]?.name || '',
-        userAvatar: data.assignees?.[0]?.avatar || '',
+        action: updatedTask.status === 'done' ? 'complete' : 'update',
+        userId: updatedTask.assignees?.[0]?.id || oldTask?.assignees?.[0]?.id || '',
+        userName: updatedTask.assignees?.[0]?.name || oldTask?.assignees?.[0]?.name || '',
+        userAvatar: updatedTask.assignees?.[0]?.avatar || oldTask?.assignees?.[0]?.avatar || '',
         targetId: id,
-        targetName: data.title || '',
-        details: data.status === 'done' 
-          ? `a terminé la tâche "${data.title}"`
-          : `a mis à jour la tâche "${data.title}"`,
+        targetName: updatedTask.title || oldTask?.title || '',
+        details: updatedTask.status === 'done'
+          ? `a terminé la tâche "${updatedTask.title || oldTask?.title}"`
+          : `a mis à jour la tâche "${updatedTask.title || oldTask?.title}"`,
         metadata: {
-          status: data.status,
-          progress: data.progress,
+          status: updatedTask.status,
+          progress: updatedTask.progress,
           changes: Object.keys(data).filter(key => key !== 'updatedAt')
         }
       });
 
-      return updatedTask;
+      return updatedTask; // Retourne la tâche complète et fraîchement récupérée
     } catch (error) {
       console.error('Error updating task:', error);
       throw error;
@@ -117,23 +163,17 @@ export const taskService = {
         return;
       }
 
-      // Calculate XP per assignee (distribute evenly)
       const assigneeCount = task.assignees.length;
       const xpPerAssignee = Math.floor(task.xpReward / assigneeCount);
       
-      // If there are leftovers, first assignee gets them
       const leftoverXP = task.xpReward % assigneeCount;
 
-      // Distribute XP to all assignees
       const assigneeResults = await Promise.all(task.assignees.map(async (assignee, index) => {
-        // First assignee gets the leftover XP
         const xpAmount = index === 0 ? xpPerAssignee + leftoverXP : xpPerAssignee;
         
         try {
-          // Add XP to the user
           const result = await gamificationService.addXP(assignee.id, xpAmount);
           
-          // Create notification for the user
           await notificationService.createNotification({
             userId: assignee.id,
             type: 'achievement',
@@ -155,7 +195,6 @@ export const taskService = {
         }
       }));
 
-      // Create activity log for XP distribution
       await activityLogService.createLog({
         type: 'achievement',
         action: 'award',
@@ -203,7 +242,7 @@ export const taskService = {
         ...doc.data()
       })) as Task[];
     } catch (error) {
-      console.error('Error getting tasks:', error);
+      console.error('Error getting all tasks:', error);
       throw error;
     }
   },
@@ -264,12 +303,10 @@ export const taskService = {
 
   async getTasksByAssignee(assigneeId: string) {
     try {
-      // Validation de l'assigneeId
       if (!assigneeId || typeof assigneeId !== 'string') {
         throw new Error('AssigneeId valide requis');
       }
 
-      // Utiliser la requête Firebase pour les tableaux
       const q = query(
         collection(db, COLLECTION_NAME),
         where('assignees', 'array-contains', {
@@ -284,13 +321,12 @@ export const taskService = {
       })) as Task[];
     } catch (error) {
       console.error('Error getting assignee tasks:', error);
-      throw error;
+      return []; // Retourne un tableau vide en cas d'erreur
     }
   },
 
   async getTasksByMultipleAssignees(assigneeIds: string[]) {
     try {
-      // Validation des assigneeIds
       if (!Array.isArray(assigneeIds) || assigneeIds.length === 0) {
         throw new Error('Au moins un assigneeId est requis');
       }
@@ -299,14 +335,12 @@ export const taskService = {
         throw new Error('Tous les assigneeIds doivent être des chaînes non vides');
       }
 
-      // Récupérer toutes les tâches où au moins un des assignés est présent
       const promises = assigneeIds.map(assigneeId => 
         this.getTasksByAssignee(assigneeId)
       );
 
       const tasksArrays = await Promise.all(promises);
       
-      // Fusionner et dédupliquer les résultats
       const uniqueTasks = new Map<string, Task>();
       tasksArrays.flat().forEach(task => {
         uniqueTasks.set(task.id, task);
@@ -321,12 +355,10 @@ export const taskService = {
 
   async getCompletedTasksCount(memberId: string): Promise<number> {
     try {
-      // Validation de l'memberId
       if (!memberId || typeof memberId !== 'string') {
         throw new Error('MemberId valide requis');
       }
 
-      // Utiliser la requête Firebase pour les tableaux et filtrer par status 'done'
       const q = query(
         collection(db, COLLECTION_NAME),
         where('assignees', 'array-contains', {
@@ -339,7 +371,6 @@ export const taskService = {
       return snapshot.docs.length;
     } catch (error) {
       console.error('Error getting completed tasks count:', error);
-      // En cas d'erreur, on retourne 0 pour éviter de bloquer le chargement de la page
       return 0;
     }
   }

@@ -2,7 +2,9 @@ import React, { useState } from 'react';
 import { X, Calendar, Package, Target, Clock, CheckSquare, Plus, Play, Edit, Trash2, CheckCircle } from 'lucide-react';
 import type { Sprint } from '../../types/sprint';
 import type { Product } from '../../types/product';
+import type { Task } from '../../types/task'; // AJOUTÉ: Importe le type Task
 import { SPRINT_STATUS_LABELS, SPRINT_STATUS_COLORS } from '../../types/sprint';
+import { TASK_STATUS_LABELS } from '../../types/task'; // AJOUTÉ: Importe les labels de statut de tâche
 
 interface SprintDetailsProps {
   sprint: Sprint;
@@ -10,6 +12,8 @@ interface SprintDetailsProps {
   canManageSprints: boolean;
   onClose: () => void;
   onAddTask: () => void;
+  // MODIFIÉ: S'assure que onUpdateTaskStatus est bien passé
+  onUpdateTaskStatus: (sprintId: string, taskId: string, newStatus: Task['status']) => Promise<void>; 
   onRemoveTask: (taskId: string) => void;
   onUpdateSprint: (updates: Partial<Sprint>) => void;
   onUpdateRetrospective: (retrospective: { wentWell: string[]; toImprove: string[]; actionItems: string[] }) => void;
@@ -27,7 +31,8 @@ const SprintDetails: React.FC<SprintDetailsProps> = ({
   onUpdateSprint,
   onUpdateRetrospective,
   onStartSprint,
-  onCompleteSprint
+  onCompleteSprint,
+  onUpdateTaskStatus // AJOUTÉ: Récupère la prop
 }) => {
   const [editingGoal, setEditingGoal] = useState(false);
   const [sprintGoal, setSprintGoal] = useState(sprint.goal);
@@ -41,11 +46,26 @@ const SprintDetails: React.FC<SprintDetailsProps> = ({
   });
   const [newWentWell, setNewWentWell] = useState('');
   const [newToImprove, setNewToImprove] = useState('');
-  const [newActionItem, setNewActionItem] = useState('');
+  const [newActionItem, setNewActionItem] = useState(''); // MODIFIÉ: Initialisation correcte
 
   // Formatter les dates
   const formatDate = (timestamp: any) => {
-    return new Date(timestamp.seconds * 1000).toLocaleDateString();
+    // Vérifie si timestamp est un objet Timestamp Firebase avant d'appeler toDate()
+    if (timestamp && typeof timestamp.toDate === 'function') {
+        return timestamp.toDate().toLocaleDateString();
+    }
+    // Si c'est autre chose (ex: chaîne, Date JS), essaie de le convertir
+    if (timestamp) {
+        try {
+            const date = new Date(timestamp);
+            if (!isNaN(date.getTime())) { // Vérifie si la date est valide
+                return date.toLocaleDateString();
+            }
+        } catch (e) {
+            // Ignore l'erreur, retournera une chaîne vide ou ce qui est approprié
+        }
+    }
+    return ''; // Retourne une chaîne vide si non valide
   };
   
   // Gérer la mise à jour du but du sprint
@@ -54,6 +74,12 @@ const SprintDetails: React.FC<SprintDetailsProps> = ({
     
     onUpdateSprint({ goal: sprintGoal });
     setEditingGoal(false);
+  };
+
+  // NOUVELLE FONCTION: Gérer le changement de statut d'une tâche
+  const handleTaskStatusChange = async (taskId: string, newStatus: Task['status']) => {
+    // Appelle la prop onUpdateTaskStatus passée depuis SprintManagement
+    await onUpdateTaskStatus(sprint.id, taskId, newStatus);
   };
 
   // Ajouter un élément à la rétrospective
@@ -90,9 +116,8 @@ const SprintDetails: React.FC<SprintDetailsProps> = ({
     return ['done', 'approved', 'staging', 'production'].includes(status);
   };
 
-  // Calculer la progression des tâches
-  const completedTasks = sprint.tasks.filter(task => isTaskCompleted(task.status)).length;
-  const taskProgress = sprint.tasks.length > 0 ? (completedTasks / sprint.tasks.length) * 100 : 0;
+  // Calculer la progression des tâches (ceci est l'affichage local du nombre de tâches, pas le sprint.progress)
+  const completedTasksCount = sprint.tasks.filter(task => isTaskCompleted(task.status)).length;
 
   return (
     <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md overflow-hidden">
@@ -196,7 +221,7 @@ const SprintDetails: React.FC<SprintDetailsProps> = ({
           
           <div className="bg-gray-50 dark:bg-gray-700/30 rounded-lg p-4">
             <div className="flex justify-between mb-2">
-              <span className="text-sm text-gray-700 dark:text-gray-300">{completedTasks} sur {sprint.tasks.length} tâches complétées</span>
+              <span className="text-sm text-gray-700 dark:text-gray-300">{completedTasksCount} sur {sprint.tasks.length} tâches complétées</span>
               <span className="text-sm font-medium text-gray-900 dark:text-white">{sprint.progress.toFixed(0)}%</span>
             </div>
             <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2.5 mb-4">
@@ -284,15 +309,37 @@ const SprintDetails: React.FC<SprintDetailsProps> = ({
                         <div className="text-sm text-gray-500 dark:text-gray-400">{task.storyPoints}</div>
                       </td>
                       <td className="px-4 py-3 whitespace-nowrap">
-                        <span className={`px-2 py-1 inline-flex text-xs leading-5 font-medium rounded-full ${
-                          isTaskCompleted(task.status)
-                            ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300'
-                            : task.status === 'in-progress'
-                            ? 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300'
-                            : 'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300'
-                        }`}>
-                          {task.status}
-                        </span>
+                        {/* MODIFIÉ: Ajout d'un sélecteur pour changer le statut de la tâche */}
+                        {canManageSprints && (sprint.status === 'planning' || sprint.status === 'active') ? (
+                          <select
+                            value={task.status}
+                            onChange={(e) => handleTaskStatusChange(task.taskId, e.target.value as Task['status'])}
+                            className={`px-2 py-1 inline-flex text-xs leading-5 font-medium rounded-full border dark:border-gray-600 focus:ring-2 focus:ring-purple-500 focus:border-purple-500 dark:bg-gray-700 dark:text-white ${
+                              isTaskCompleted(task.status)
+                                ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300'
+                                : task.status === 'in-progress'
+                                ? 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300'
+                                : 'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300'
+                            }`}
+                          >
+                            {Object.entries(TASK_STATUS_LABELS).map(([value, label]) => (
+                              <option key={value} value={value}>
+                                {label}
+                              </option>
+                            ))}
+                          </select>
+                        ) : (
+                          // Affichage statique si non modifiable
+                          <span className={`px-2 py-1 inline-flex text-xs leading-5 font-medium rounded-full ${
+                            isTaskCompleted(task.status)
+                              ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300'
+                              : task.status === 'in-progress'
+                              ? 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300'
+                              : 'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300'
+                          }`}>
+                            {TASK_STATUS_LABELS[task.status as Task['status']]}
+                          </span>
+                        )}
                       </td>
                       {canManageSprints && (
                         <td className="px-4 py-3 whitespace-nowrap text-right text-sm font-medium">
@@ -316,6 +363,7 @@ const SprintDetails: React.FC<SprintDetailsProps> = ({
 
         {/* Rétrospective (visible seulement pour les sprints terminés) */}
         {sprint.status === 'completed' && (
+          // ... (Le code de la rétrospective reste inchangé)
           <div className="mb-6">
             <div className="flex items-center justify-between mb-3">
               <h3 className="font-semibold text-gray-900 dark:text-white flex items-center gap-2">
@@ -454,8 +502,8 @@ const SprintDetails: React.FC<SprintDetailsProps> = ({
             ) : (
               <div className="bg-gray-50 dark:bg-gray-700/30 rounded-lg p-4">
                 {(sprint.retrospective && (
-                  sprint.retrospective.wentWell.length > 0 || 
-                  sprint.retrospective.toImprove.length > 0 || 
+                  sprint.retrospective.wentWell.length > 0 ||
+                  sprint.retrospective.toImprove.length > 0 ||
                   sprint.retrospective.actionItems.length > 0
                 )) ? (
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
