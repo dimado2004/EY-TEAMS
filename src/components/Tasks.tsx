@@ -16,6 +16,8 @@ import TaskHeader from './tasks/TaskHeader';
 import TaskFilters from './tasks/TaskFilters';
 import TaskList from './tasks/TaskList';
 import TaskKanban from './tasks/TaskKanban';
+import { Trash2, AlertTriangle } from 'lucide-react';
+import { toast } from 'react-hot-toast';
 
 const Tasks: React.FC = () => {
   const { userProfile } = useAuth();
@@ -32,6 +34,7 @@ const Tasks: React.FC = () => {
   const [showAddModal, setShowAddModal] = useState(false);
   const [viewTask, setViewTask] = useState<Task | null>(null);
   const [editTask, setEditTask] = useState<Task | null>(null);
+  const [taskToDelete, setTaskToDelete] = useState<Task | null>(null);
 
   // États des filtres
   const [filters, setFilters] = useState({
@@ -109,27 +112,15 @@ const Tasks: React.FC = () => {
     }
   };
 
-  const handleDeleteTask = async (taskId: string) => {
-    if (!isSuperAdmin) return;
-    
-    if (!window.confirm('Êtes-vous sûr de vouloir supprimer cette tâche ?')) {
-      return;
-    }
-
+  const handleDeleteTask = async (task: Task) => {
     try {
       setLoading(true);
-      // Récupère la tâche avant suppression pour avoir son sprintId
-      const taskToDelete = tasks.find(t => t.id === taskId);
-
-      await taskService.deleteTask(taskId);
-      setTasks(prev => prev.filter(task => task.id !== taskId));
-
-      if (taskToDelete && taskToDelete.sprintId) {
-        await sprintService.updateSprintProgress(taskToDelete.sprintId);
-      }
-    } catch (err) {
-      console.error('Error deleting task:', err); // MODIFIÉ: message plus spécifique
-      setError(err as Error);
+      await taskService.deleteTask(task.id);
+      setTaskToDelete(null);
+      toast.success('✨ Tâche supprimée avec succès');
+    } catch (error) {
+      console.error('Erreur lors de la suppression de la tâche:', error);
+      toast.error('❌ Erreur lors de la suppression de la tâche');
     } finally {
       setLoading(false);
     }
@@ -299,6 +290,63 @@ const Tasks: React.FC = () => {
           onSubmit={handleEditTask}
           loading={loading}
         />
+      )}
+
+      {/* Modal de confirmation de suppression */}
+      {taskToDelete && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+          <div className="bg-white dark:bg-gray-800 rounded-lg w-full max-w-md">
+            <div className="p-6 border-b border-gray-200 dark:border-gray-700">
+              <div className="flex items-center gap-3">
+                <div className="flex-shrink-0 w-12 h-12 rounded-full bg-red-100 dark:bg-red-900/30 flex items-center justify-center">
+                  <AlertTriangle className="w-6 h-6 text-red-600 dark:text-red-400" />
+                </div>
+                <div>
+                  <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
+                    Confirmer la suppression
+                  </h3>
+                  <p className="text-sm text-gray-500 dark:text-gray-400">
+                    Cette action est irréversible
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div className="p-6">
+              <p className="text-gray-700 dark:text-gray-300">
+                Vous êtes sur le point de supprimer la tâche "{taskToDelete.title}". Cette action ne pourra pas être annulée.
+              </p>
+              <div className="mt-4 p-4 bg-gray-50 dark:bg-gray-700/30 rounded-lg">
+                <h4 className="font-medium text-gray-900 dark:text-white mb-2">
+                  Détails de la tâche :
+                </h4>
+                <ul className="space-y-2 text-sm text-gray-600 dark:text-gray-400">
+                  <li>Description : {taskToDelete.description || 'Non spécifié'}</li>
+                  <li>Priorité : {taskToDelete.priority || 'Non spécifié'}</li>
+                  <li>Statut : {taskToDelete.status || 'Non spécifié'}</li>
+                </ul>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-3 px-6 py-4 bg-gray-50 dark:bg-gray-700/30 rounded-b-lg">
+              <button
+                onClick={() => setTaskToDelete(null)}
+                className="px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white"
+                disabled={loading}
+              >
+                Annuler
+              </button>
+              <button
+                onClick={() => handleDeleteTask(taskToDelete)}
+                disabled={loading}
+                className="px-4 py-2 text-sm font-medium text-white bg-red-600 rounded-lg hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 disabled:opacity-50 flex items-center gap-2"
+              >
+                <Trash2 className="w-4 h-4" />
+                {loading ? 'Suppression...' : 'Supprimer la tâche'}
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

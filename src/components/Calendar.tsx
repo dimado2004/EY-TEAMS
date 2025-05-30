@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Calendar as CalendarIcon, ChevronLeft, ChevronRight, Plus, Filter, Search, X } from 'lucide-react';
+import { Calendar as CalendarIcon, ChevronLeft, ChevronRight, Plus, Filter, Search, X, Trash2, AlertTriangle } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import MonthlyCalendar from './calendar/MonthlyCalendar';
 import EventForm from './calendar/EventForm';
@@ -7,6 +7,7 @@ import type { CalendarEvent } from '../types/calendar';
 import { calendarService } from '../services/calendarService';
 import LoadingState from './LoadingState';
 import ErrorState from './ErrorState';
+import { toast } from 'react-hot-toast';
 
 const Calendar: React.FC = () => {
   const { userProfile } = useAuth();
@@ -17,6 +18,7 @@ const Calendar: React.FC = () => {
   const [events, setEvents] = useState<CalendarEvent[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
+  const [eventToDelete, setEventToDelete] = useState<CalendarEvent | null>(null);
 
   // États des filtres
   const [filters, setFilters] = useState({
@@ -76,19 +78,19 @@ const Calendar: React.FC = () => {
     }
   };
 
-  const handleDeleteEvent = async (eventId: string) => {
+  const handleDeleteEvent = async (event: CalendarEvent) => {
     if (!window.confirm('Êtes-vous sûr de vouloir supprimer cet événement ?')) {
       return;
     }
 
     try {
       setLoading(true);
-      await calendarService.deleteEvent(eventId);
-      await loadEvents();
-      setSelectedEvent(null);
-    } catch (err) {
-      console.error('Error deleting event:', err);
-      setError(err as Error);
+      await calendarService.deleteEvent(event.id);
+      setEventToDelete(null);
+      toast.success('✨ Événement supprimé avec succès');
+    } catch (error) {
+      console.error('Erreur lors de la suppression de l\'événement:', error);
+      toast.error('❌ Erreur lors de la suppression de l\'événement');
     } finally {
       setLoading(false);
     }
@@ -309,6 +311,64 @@ const Calendar: React.FC = () => {
           }}
           event={selectedEvent}
         />
+      )}
+
+      {/* Modal de confirmation de suppression */}
+      {eventToDelete && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+          <div className="bg-white dark:bg-gray-800 rounded-lg w-full max-w-md">
+            <div className="p-6 border-b border-gray-200 dark:border-gray-700">
+              <div className="flex items-center gap-3">
+                <div className="flex-shrink-0 w-12 h-12 rounded-full bg-red-100 dark:bg-red-900/30 flex items-center justify-center">
+                  <AlertTriangle className="w-6 h-6 text-red-600 dark:text-red-400" />
+                </div>
+                <div>
+                  <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
+                    Confirmer la suppression
+                  </h3>
+                  <p className="text-sm text-gray-500 dark:text-gray-400">
+                    Cette action est irréversible
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div className="p-6">
+              <p className="text-gray-700 dark:text-gray-300">
+                Vous êtes sur le point de supprimer l'événement "{eventToDelete.title}". Cette action ne pourra pas être annulée.
+              </p>
+              <div className="mt-4 p-4 bg-gray-50 dark:bg-gray-700/30 rounded-lg">
+                <h4 className="font-medium text-gray-900 dark:text-white mb-2">
+                  Détails de l'événement :
+                </h4>
+                <ul className="space-y-2 text-sm text-gray-600 dark:text-gray-400">
+                  <li>Date : {new Date(eventToDelete.startDate).toLocaleDateString()}</li>
+                  <li>Heure : {eventToDelete.startTime} - {eventToDelete.endTime}</li>
+                  <li>Lieu : {eventToDelete.location || 'Non spécifié'}</li>
+                  <li>Participants : {eventToDelete.participants?.length || 0}</li>
+                </ul>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-3 px-6 py-4 bg-gray-50 dark:bg-gray-700/30 rounded-b-lg">
+              <button
+                onClick={() => setEventToDelete(null)}
+                className="px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white"
+                disabled={loading}
+              >
+                Annuler
+              </button>
+              <button
+                onClick={() => handleDeleteEvent(eventToDelete)}
+                disabled={loading}
+                className="px-4 py-2 text-sm font-medium text-white bg-red-600 rounded-lg hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 disabled:opacity-50 flex items-center gap-2"
+              >
+                <Trash2 className="w-4 h-4" />
+                {loading ? 'Suppression...' : 'Supprimer l\'événement'}
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );
