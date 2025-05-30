@@ -8,10 +8,12 @@ import {
   orderBy,
   getDocs,
   Timestamp,
-  where
+  where,
+  writeBatch
 } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import type { Notification } from '../types/notification';
+import { toastService } from './toastService';
 
 const COLLECTION_NAME = 'notifications';
 
@@ -25,9 +27,11 @@ export const notificationService = {
       };
 
       const docRef = await addDoc(collection(db, COLLECTION_NAME), notificationData);
+      toastService.success('✨ Notification créée avec succès');
       return { id: docRef.id, ...notificationData };
     } catch (error) {
       console.error('Error creating notification:', error);
+      toastService.error('❌ Erreur lors de la création de la notification');
       throw error;
     }
   },
@@ -38,13 +42,16 @@ export const notificationService = {
         read: true,
         readAt: Timestamp.now()
       });
+      toastService.success('✨ Notification marquée comme lue');
     } catch (error) {
       console.error('Error marking notification as read:', error);
+      toastService.error('❌ Erreur lors du marquage de la notification');
       throw error;
     }
   },
 
   async markAllAsRead(userId: string) {
+    const loadingId = toastService.loading('🔄 Marquage des notifications en cours...');
     try {
       const q = query(
         collection(db, COLLECTION_NAME),
@@ -53,7 +60,7 @@ export const notificationService = {
       );
       
       const snapshot = await getDocs(q);
-      const batch = db.batch();
+      const batch = writeBatch(db);
       
       snapshot.docs.forEach(doc => {
         batch.update(doc.ref, {
@@ -63,8 +70,10 @@ export const notificationService = {
       });
       
       await batch.commit();
+      toastService.success('✨ Toutes les notifications ont été marquées comme lues', loadingId);
     } catch (error) {
       console.error('Error marking all notifications as read:', error);
+      toastService.error('❌ Erreur lors du marquage des notifications', loadingId);
       throw error;
     }
   },
@@ -72,8 +81,10 @@ export const notificationService = {
   async deleteNotification(id: string) {
     try {
       await deleteDoc(doc(db, COLLECTION_NAME, id));
+      toastService.success('✨ Notification supprimée');
     } catch (error) {
       console.error('Error deleting notification:', error);
+      toastService.error('❌ Erreur lors de la suppression de la notification');
       throw error;
     }
   },
@@ -93,6 +104,7 @@ export const notificationService = {
       })) as Notification[];
     } catch (error) {
       console.error('Error getting notifications:', error);
+      toastService.error('❌ Erreur lors de la récupération des notifications');
       throw error;
     }
   },
@@ -109,6 +121,7 @@ export const notificationService = {
       return snapshot.size;
     } catch (error) {
       console.error('Error getting unread count:', error);
+      toastService.error('❌ Erreur lors du comptage des notifications non lues');
       throw error;
     }
   }

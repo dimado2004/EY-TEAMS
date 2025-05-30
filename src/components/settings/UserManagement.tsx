@@ -13,6 +13,8 @@ import { teamService } from '../../services/teamService';
 import LoadingState from '../LoadingState'; 
 import ErrorState from '../ErrorState';
 import RolePermissionsManager from './RolePermissionsManager';
+import { Toaster } from 'react-hot-toast';
+import { toastService } from '../../services/toastService';
 
 const DEFAULT_AVATAR = 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=150';
 
@@ -143,6 +145,8 @@ const UserManagement: React.FC = () => {
     e.preventDefault();
     if (!selectedUser) return;
 
+    const loadingToastId = toastService.loading('🔄 Mise à jour de l\'utilisateur...');
+
     try {
       setLoading(true);
       
@@ -163,9 +167,11 @@ const UserManagement: React.FC = () => {
       setShowEditModal(false);
       setSelectedUser(null);
       setFormData({ email: '', password: '', displayName: '', role: 'viewer', avatar: '', managerId: '', permissions: [] });
+      toastService.success('✨ Utilisateur mis à jour avec succès', loadingToastId);
     } catch (err) {
       console.error('Erreur lors de la mise à jour:', err);
       setError(err as Error);
+      toastService.error('❌ Erreur lors de la mise à jour de l\'utilisateur', loadingToastId);
     } finally {
       setLoading(false);
     }
@@ -176,14 +182,18 @@ const UserManagement: React.FC = () => {
       return;
     }
 
+    const loadingToastId = toastService.loading('🔄 Suppression de l\'utilisateur...');
+
     try {
       setLoading(true);
       await deleteDoc(doc(db, 'users', userId));
       
       setUsers(prev => prev.filter(user => user.uid !== userId));
+      toastService.success('✨ Utilisateur supprimé avec succès', loadingToastId);
     } catch (err) {
       console.error('Erreur lors de la suppression:', err);
       setError(err as Error);
+      toastService.error('❌ Erreur lors de la suppression de l\'utilisateur', loadingToastId);
     } finally {
       setLoading(false);
     }
@@ -526,6 +536,7 @@ const UserManagement: React.FC = () => {
 
   return (
     <div className="space-y-6">
+      <Toaster />
       {/* En-tête avec onglets */}
       <div className="bg-gradient-to-r from-indigo-600 to-purple-600 rounded-lg p-6 text-white">
         <div className="flex items-center gap-3 mb-6">

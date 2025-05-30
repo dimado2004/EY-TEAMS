@@ -4,6 +4,8 @@ import { doc, updateDoc, getDoc, setDoc, collection, query, where, getDocs, writ
 import { db } from '../../lib/firebase';
 import { ROLE_PERMISSIONS } from '../../types/auth';
 import type { UserRole } from '../../types/auth';
+import toast, { Toaster } from 'react-hot-toast';
+import { toastConfig } from '../../config/toast';
 
 interface Permission {
   name: string;
@@ -200,20 +202,21 @@ const RolePermissionsManager: React.FC = () => {
 
       setHasChanges(false);
       
-      // Afficher un message de succès avec le nombre d'utilisateurs mis à jour
-      const message = usersToUpdate.length > 0
-        ? `Les permissions ont été mises à jour pour ${usersToUpdate.length} utilisateur(s).`
-        : 'Les permissions des rôles ont été mises à jour.';
-      
-      // Utiliser un toast ou une notification plus élégante si disponible
-      alert(message);
+      // Afficher un toast de succès avec le nombre d'utilisateurs mis à jour
+      toast.success(
+        usersToUpdate.length > 0
+          ? `✨ Permissions mises à jour pour ${usersToUpdate.length} utilisateur(s)`
+          : '✨ Permissions des rôles mises à jour',
+        toastConfig.success
+      );
     } catch (error) {
       console.error('Erreur lors de la sauvegarde des permissions:', error);
-      // Message d'erreur plus détaillé
-      const errorMessage = error instanceof Error 
-        ? `Une erreur est survenue : ${error.message}`
-        : 'Une erreur inconnue est survenue lors de la mise à jour des permissions.';
-      alert(errorMessage);
+      toast.error(
+        error instanceof Error 
+          ? `❌ Erreur : ${error.message}`
+          : '❌ Une erreur est survenue lors de la mise à jour des permissions',
+        toastConfig.error
+      );
     } finally {
       setLoading(false);
     }
@@ -240,6 +243,10 @@ const RolePermissionsManager: React.FC = () => {
 
     try {
       setIsResetting(true);
+      toast.loading('🔄 Réinitialisation des permissions en cours...', {
+        ...toastConfig.loading,
+        id: 'reset-permissions',
+      });
 
       // 1. Réinitialiser l'état local avec toutes les permissions pour superadmin
       const defaultRolePermissions = Object.entries(ROLE_PERMISSIONS).reduce((acc, [role, perms]) => ({
@@ -280,13 +287,24 @@ const RolePermissionsManager: React.FC = () => {
       setRolePermissions(defaultRolePermissions);
       setHasChanges(false);
 
-      alert(`Réinitialisation réussie ! ${userCount} utilisateur(s) mis à jour.`);
+      toast.success(
+        `✨ Réinitialisation réussie ! ${userCount} utilisateur(s) mis à jour`,
+        {
+          ...toastConfig.success,
+          id: 'reset-permissions',
+        }
+      );
     } catch (error) {
       console.error('Erreur lors de la réinitialisation des permissions:', error);
-      const errorMessage = error instanceof Error 
-        ? `Erreur lors de la réinitialisation : ${error.message}`
-        : 'Une erreur inconnue est survenue lors de la réinitialisation des permissions.';
-      alert(errorMessage);
+      toast.error(
+        error instanceof Error 
+          ? `❌ Erreur lors de la réinitialisation : ${error.message}`
+          : '❌ Une erreur est survenue lors de la réinitialisation des permissions',
+        {
+          ...toastConfig.error,
+          id: 'reset-permissions',
+        }
+      );
     } finally {
       setIsResetting(false);
     }
@@ -294,6 +312,7 @@ const RolePermissionsManager: React.FC = () => {
 
   return (
     <div className="space-y-6">
+      <Toaster />
       {/* En-tête */}
       <div className="bg-gradient-to-r from-purple-600 to-indigo-600 rounded-lg p-6 text-white">
         <div className="flex items-center gap-3 mb-6">

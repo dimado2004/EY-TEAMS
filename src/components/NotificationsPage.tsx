@@ -1,10 +1,11 @@
 import React, { useState, useEffect } from 'react';
-import { Bell, Star, MessageSquare, Target, TrendingUp, Filter, X, Check, Calendar, Search, Trash2, ChevronRight } from 'lucide-react';
+import { Bell, Star, MessageSquare, Target, TrendingUp, X, Check, Search, Trash2, ChevronRight } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { notificationService } from '../services/notificationService';
 import type { Notification } from '../types/notification';
 import LoadingState from './LoadingState';
 import ErrorState from './ErrorState';
+import { Toaster } from 'react-hot-toast';
 
 const NotificationsPage: React.FC = () => {
   const { currentUser } = useAuth();
@@ -100,18 +101,22 @@ const NotificationsPage: React.FC = () => {
     if (filters.dateRange !== 'all') {
       const date = notification.timestamp.toDate();
       const now = new Date();
+      let compareDate: Date;
+
       switch (filters.dateRange) {
         case 'today':
           if (date.toDateString() !== now.toDateString()) return false;
           break;
-        case 'week':
-          const weekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
-          if (date < weekAgo) return false;
+        case 'week': {
+          compareDate = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+          if (date < compareDate) return false;
           break;
-        case 'month':
-          const monthAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
-          if (date < monthAgo) return false;
+        }
+        case 'month': {
+          compareDate = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+          if (date < compareDate) return false;
           break;
+        }
       }
     }
 
@@ -136,6 +141,7 @@ const NotificationsPage: React.FC = () => {
 
   return (
     <div className="space-y-6">
+      <Toaster />
       {/* En-tête */}
       <div className="bg-gradient-to-r from-blue-600 to-indigo-600 rounded-lg p-6 text-white">
         <div className="flex items-center gap-3 mb-6">

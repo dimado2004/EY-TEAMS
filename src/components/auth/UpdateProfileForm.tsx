@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
 import { User } from 'lucide-react';
+import { Toaster } from 'react-hot-toast';
+import { toastService } from '../../services/toastService';
 
 const UpdateProfileForm: React.FC = () => {
   const { userProfile, currentUser } = useAuth();
@@ -15,18 +17,33 @@ const UpdateProfileForm: React.FC = () => {
     setSuccess('');
     setLoading(true);
 
+    if (!displayName.trim()) {
+      setError('Le nom d\'affichage est requis');
+      toastService.error('⚠️ Le nom d\'affichage est requis');
+      setLoading(false);
+      return;
+    }
+
+    const loadingToastId = toastService.loading('🔄 Mise à jour du profil...');
+
     try {
       // Mettre à jour le profil
+      await currentUser?.updateProfile({
+        displayName
+      });
       setSuccess('Profil mis à jour avec succès');
+      toastService.success('✨ Profil mis à jour avec succès', loadingToastId);
     } catch (err) {
       setError('Erreur lors de la mise à jour du profil');
+      toastService.error('❌ Erreur lors de la mise à jour du profil', loadingToastId);
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="bg-white rounded-lg shadow-md p-6">
+    <div className="max-w-md mx-auto bg-white rounded-lg shadow-md p-6">
+      <Toaster />
       <div className="flex items-center gap-3 mb-6">
         <User className="w-6 h-6 text-blue-600" />
         <h2 className="text-xl font-semibold text-gray-900">Modifier le profil</h2>

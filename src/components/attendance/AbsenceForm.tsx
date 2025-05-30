@@ -3,6 +3,8 @@ import { X, Calendar, Clock, FileText, Save } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { Timestamp } from 'firebase/firestore';
 import LoadingState from '../LoadingState';
+import { Toaster } from 'react-hot-toast';
+import { toastService } from '../../services/toastService';
 
 interface AbsenceFormProps {
   onClose: () => void;
@@ -17,81 +19,72 @@ interface AbsenceData {
   reason: string;
   halfDay?: boolean;
   period?: 'morning' | 'afternoon';
+  description: string;
+  status: 'pending' | 'approved' | 'rejected';
 }
 
 const AbsenceForm: React.FC<AbsenceFormProps> = ({ onClose, onSubmit }) => {
   const { currentUser } = useAuth();
+  const [loading, setLoading] = useState(false);
   const [formData, setFormData] = useState({
-    startDate: '',
-    endDate: '',
+    startDate: new Date().toISOString().split('T')[0],
+    endDate: new Date().toISOString().split('T')[0],
     type: 'vacation' as AbsenceData['type'],
     reason: '',
     halfDay: false,
-    period: '' as '' | 'morning' | 'afternoon'
+    period: '' as '' | 'morning' | 'afternoon',
+    description: ''
   });
-
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [success, setSuccess] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!currentUser) return;
+
+    // Validation
+    if (!formData.reason.trim()) {
+      toastService.error('⚠️ Le motif est requis');
+      return;
+    }
+
+    const startDate = new Date(formData.startDate);
+    const endDate = new Date(formData.endDate);
+
+    if (endDate < startDate) {
+      toastService.error('⚠️ La date de fin doit être postérieure à la date de début');
+      return;
+    }
+
+    setLoading(true);
+    const loadingToastId = toastService.loading('🔄 Enregistrement de l\'absence...');
 
     try {
-      setLoading(true);
-      setError(null);
-      setSuccess(false);
-
-      // Valider les dates
-      const startDate = new Date(formData.startDate);
-      const endDate = new Date(formData.endDate);
-
-      if (endDate < startDate) {
-        setError('La date de fin doit être postérieure à la date de début');
-        return;
-      }
-
-      // Préparer les données d'absence
-      const absenceData: AbsenceData = {
-        userId: currentUser.uid,
+      await onSubmit({
+        userId: currentUser!.uid,
         startDate: Timestamp.fromDate(startDate),
         endDate: Timestamp.fromDate(endDate),
         type: formData.type,
         reason: formData.reason,
         halfDay: formData.halfDay,
-        // N'inclure period que si halfDay est true et qu'une période est sélectionnée
-        ...(formData.halfDay && formData.period ? { period: formData.period } : {})
-      };
-
-      await onSubmit(absenceData);
-      setSuccess(true);
-      
-      // Attendre un peu pour montrer le message de succès
-      setTimeout(() => {
-        onClose();
-      }, 1500);
-
+        period: formData.period,
+        description: formData.description,
+        status: 'pending'
+      });
+      toastService.success('✨ Demande d\'absence enregistrée avec succès', loadingToastId);
+      onClose();
     } catch (err) {
-      console.error('Error submitting absence:', err);
-      setError('Erreur lors de la soumission de l\'absence');
+      console.error('Erreur lors de l\'enregistrement:', err);
+      toastService.error('❌ Erreur lors de l\'enregistrement de la demande', loadingToastId);
     } finally {
       setLoading(false);
     }
   };
 
   if (loading) {
-    return (
-      <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
-        <div className="bg-white rounded-lg w-full max-w-lg p-6">
-          <LoadingState message="Enregistrement de l'absence..." />
-        </div>
-      </div>
-    );
+    return <LoadingState message="Enregistrement de la demande..." />;
   }
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+      <Toaster />
       <div className="bg-white rounded-lg w-full max-w-lg">
         <div className="flex justify-between items-center p-6 border-b border-gray-200">
           <div className="flex items-center gap-3">
@@ -105,18 +98,6 @@ const AbsenceForm: React.FC<AbsenceFormProps> = ({ onClose, onSubmit }) => {
             <X className="w-5 h-5" />
           </button>
         </div>
-
-        {error && (
-          <div className="mx-6 mt-6 p-4 bg-red-50 border-l-4 border-red-500 text-red-700">
-            {error}
-          </div>
-        )}
-
-        {success && (
-          <div className="mx-6 mt-6 p-4 bg-green-50 border-l-4 border-green-500 text-green-700">
-            Absence enregistrée avec succès !
-          </div>
-        )}
 
         <form onSubmit={handleSubmit} className="p-6 space-y-6">
           <div className="grid grid-cols-2 gap-4">

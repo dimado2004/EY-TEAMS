@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { X, Calendar, Clock, Users, MapPin, Save } from 'lucide-react';
 import type { CalendarEvent } from '../../types/calendar';
+import { Toaster } from 'react-hot-toast';
+import { toastService } from '../../services/toastService';
 
 interface EventFormProps {
   onClose: () => void;
@@ -12,26 +14,51 @@ const EventForm: React.FC<EventFormProps> = ({ onClose, onSubmit, event }) => {
   const [formData, setFormData] = useState({
     title: event?.title || '',
     description: event?.description || '',
-    start: event?.start.toISOString().slice(0, 16) || '',
-    end: event?.end.toISOString().slice(0, 16) || '',
-    type: event?.type || 'meeting',
+    startDate: event?.startDate || new Date().toISOString().split('T')[0],
+    startTime: event?.startTime || '09:00',
+    endDate: event?.endDate || new Date().toISOString().split('T')[0],
+    endTime: event?.endTime || '17:00',
     location: event?.location || '',
-    teamId: event?.teamId || '',
-    attendees: event?.attendees || [],
-    color: event?.color || 'blue'
+    attendees: event?.attendees || []
   });
+
+  const [loading, setLoading] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    await onSubmit({
-      ...formData,
-      start: new Date(formData.start),
-      end: new Date(formData.end)
-    });
+    
+    // Validation
+    if (!formData.title.trim()) {
+      toastService.error('⚠️ Le titre est requis');
+      return;
+    }
+
+    const startDateTime = new Date(`${formData.startDate}T${formData.startTime}`);
+    const endDateTime = new Date(`${formData.endDate}T${formData.endTime}`);
+
+    if (endDateTime <= startDateTime) {
+      toastService.error('⚠️ La date de fin doit être postérieure à la date de début');
+      return;
+    }
+
+    setLoading(true);
+    const loadingToastId = toastService.loading('🔄 Enregistrement de l\'événement...');
+
+    try {
+      await onSubmit(formData);
+      toastService.success('✨ Événement enregistré avec succès', loadingToastId);
+      onClose();
+    } catch (err) {
+      console.error('Erreur lors de l\'enregistrement:', err);
+      toastService.error('❌ Erreur lors de l\'enregistrement de l\'événement', loadingToastId);
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
     <div className="fixed inset-0 bg-black/50 dark:bg-black/70 flex items-center justify-center p-4 z-50">
+      <Toaster />
       <div className="bg-white dark:bg-gray-800 rounded-lg w-full max-w-lg">
         <div className="flex justify-between items-center p-6 border-b border-gray-200 dark:border-gray-700">
           <div className="flex items-center gap-3">
@@ -81,8 +108,8 @@ const EventForm: React.FC<EventFormProps> = ({ onClose, onSubmit, event }) => {
               </label>
               <input
                 type="datetime-local"
-                value={formData.start}
-                onChange={(e) => setFormData({ ...formData, start: e.target.value })}
+                value={formData.startDate}
+                onChange={(e) => setFormData({ ...formData, startDate: e.target.value })}
                 className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500 dark:bg-gray-700 dark:text-white"
                 required
               />
@@ -94,8 +121,8 @@ const EventForm: React.FC<EventFormProps> = ({ onClose, onSubmit, event }) => {
               </label>
               <input
                 type="datetime-local"
-                value={formData.end}
-                onChange={(e) => setFormData({ ...formData, end: e.target.value })}
+                value={formData.endDate}
+                onChange={(e) => setFormData({ ...formData, endDate: e.target.value })}
                 className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500 dark:bg-gray-700 dark:text-white"
                 required
               />
