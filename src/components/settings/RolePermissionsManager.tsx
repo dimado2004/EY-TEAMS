@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Shield, Plus, Save, X, Trash2, RotateCcw } from 'lucide-react';
+import { Shield, Plus, Save, X, Trash2, RotateCcw, AlertTriangle } from 'lucide-react';
 import { doc, updateDoc, getDoc, setDoc, collection, query, where, getDocs, writeBatch } from 'firebase/firestore';
 import { db } from '../../lib/firebase';
 import { ROLE_PERMISSIONS } from '../../types/auth';
@@ -55,6 +55,8 @@ const RolePermissionsManager: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const [hasChanges, setHasChanges] = useState(false);
   const [isResetting, setIsResetting] = useState(false);
+  const [showResetConfirmModal, setShowResetConfirmModal] = useState(false);
+  const [permissionToDelete, setPermissionToDelete] = useState<string | null>(null);
 
   useEffect(() => {
     loadCustomPermissions();
@@ -118,8 +120,6 @@ const RolePermissionsManager: React.FC = () => {
   };
 
   const handleDeletePermission = async (permissionName: string) => {
-    if (!window.confirm('Êtes-vous sûr de vouloir supprimer cette permission ?')) return;
-
     try {
       setLoading(true);
       const updatedPermissions = permissions.filter(p => p.name !== permissionName);
@@ -141,8 +141,12 @@ const RolePermissionsManager: React.FC = () => {
       await updateDoc(doc(db, 'settings', 'rolePermissions'), {
         permissions: updatedRolePermissions
       });
+
+      setPermissionToDelete(null);
+      toast.success('✨ Permission supprimée avec succès');
     } catch (error) {
       console.error('Erreur lors de la suppression de la permission:', error);
+      toast.error('❌ Erreur lors de la suppression de la permission');
     } finally {
       setLoading(false);
     }
@@ -237,10 +241,6 @@ const RolePermissionsManager: React.FC = () => {
   };
 
   const handleResetPermissions = async () => {
-    if (!window.confirm('Êtes-vous sûr de vouloir réinitialiser toutes les permissions aux valeurs par défaut ? Cette action affectera tous les utilisateurs et ne peut pas être annulée.')) {
-      return;
-    }
-
     try {
       setIsResetting(true);
       toast.loading('🔄 Réinitialisation des permissions en cours...', {
@@ -286,6 +286,7 @@ const RolePermissionsManager: React.FC = () => {
       // 5. Mettre à jour l'état local
       setRolePermissions(defaultRolePermissions);
       setHasChanges(false);
+      setShowResetConfirmModal(false);
 
       toast.success(
         `✨ Réinitialisation réussie ! ${userCount} utilisateur(s) mis à jour`,
@@ -356,7 +357,7 @@ const RolePermissionsManager: React.FC = () => {
                 </div>
                 {!DEFAULT_PERMISSIONS.find(p => p.name === permission.name) && (
                   <button
-                    onClick={() => handleDeletePermission(permission.name)}
+                    onClick={() => setPermissionToDelete(permission.name)}
                     className="text-red-500 hover:text-red-700"
                   >
                     <Trash2 className="w-4 h-4" />
@@ -376,7 +377,7 @@ const RolePermissionsManager: React.FC = () => {
           </h3>
           <div className="flex items-center gap-4">
             <button
-              onClick={handleResetPermissions}
+              onClick={() => setShowResetConfirmModal(true)}
               disabled={loading || isResetting}
               className="flex items-center gap-2 bg-gray-600 text-white px-4 py-2 rounded-lg hover:bg-gray-700 disabled:opacity-50"
             >
@@ -499,6 +500,128 @@ const RolePermissionsManager: React.FC = () => {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Modal de confirmation de réinitialisation */}
+      {showResetConfirmModal && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+          <div className="bg-white dark:bg-gray-800 rounded-lg w-full max-w-md">
+            <div className="p-6 border-b border-gray-200 dark:border-gray-700">
+              <div className="flex items-center gap-3">
+                <div className="flex-shrink-0 w-12 h-12 rounded-full bg-red-100 dark:bg-red-900/30 flex items-center justify-center">
+                  <AlertTriangle className="w-6 h-6 text-red-600 dark:text-red-400" />
+                </div>
+                <div>
+                  <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
+                    Confirmer la réinitialisation
+                  </h3>
+                  <p className="text-sm text-gray-500 dark:text-gray-400">
+                    Cette action est irréversible
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div className="p-6">
+              <p className="text-gray-700 dark:text-gray-300">
+                Vous êtes sur le point de réinitialiser toutes les permissions aux valeurs par défaut. Cette action :
+              </p>
+              <ul className="mt-4 space-y-2 text-sm text-gray-600 dark:text-gray-400">
+                <li className="flex items-center gap-2">
+                  <span className="w-1.5 h-1.5 bg-red-500 rounded-full"></span>
+                  Affectera tous les utilisateurs
+                </li>
+                <li className="flex items-center gap-2">
+                  <span className="w-1.5 h-1.5 bg-red-500 rounded-full"></span>
+                  Supprimera toutes les permissions personnalisées
+                </li>
+                <li className="flex items-center gap-2">
+                  <span className="w-1.5 h-1.5 bg-red-500 rounded-full"></span>
+                  Ne pourra pas être annulée
+                </li>
+              </ul>
+            </div>
+
+            <div className="flex items-center justify-end gap-3 px-6 py-4 bg-gray-50 dark:bg-gray-700/30 rounded-b-lg">
+              <button
+                onClick={() => setShowResetConfirmModal(false)}
+                className="px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white"
+                disabled={isResetting}
+              >
+                Annuler
+              </button>
+              <button
+                onClick={handleResetPermissions}
+                disabled={isResetting}
+                className="px-4 py-2 text-sm font-medium text-white bg-red-600 rounded-lg hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 disabled:opacity-50 flex items-center gap-2"
+              >
+                <RotateCcw className="w-4 h-4" />
+                {isResetting ? 'Réinitialisation...' : 'Réinitialiser les permissions'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal de confirmation de suppression */}
+      {permissionToDelete && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+          <div className="bg-white dark:bg-gray-800 rounded-lg w-full max-w-md">
+            <div className="p-6 border-b border-gray-200 dark:border-gray-700">
+              <div className="flex items-center gap-3">
+                <div className="flex-shrink-0 w-12 h-12 rounded-full bg-red-100 dark:bg-red-900/30 flex items-center justify-center">
+                  <AlertTriangle className="w-6 h-6 text-red-600 dark:text-red-400" />
+                </div>
+                <div>
+                  <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
+                    Confirmer la suppression
+                  </h3>
+                  <p className="text-sm text-gray-500 dark:text-gray-400">
+                    Cette action est irréversible
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div className="p-6">
+              <p className="text-gray-700 dark:text-gray-300">
+                Vous êtes sur le point de supprimer la permission "{permissionToDelete}". Cette action :
+              </p>
+              <ul className="mt-4 space-y-2 text-sm text-gray-600 dark:text-gray-400">
+                <li className="flex items-center gap-2">
+                  <span className="w-1.5 h-1.5 bg-red-500 rounded-full"></span>
+                  Retirera cette permission de tous les rôles
+                </li>
+                <li className="flex items-center gap-2">
+                  <span className="w-1.5 h-1.5 bg-red-500 rounded-full"></span>
+                  Affectera tous les utilisateurs ayant cette permission
+                </li>
+                <li className="flex items-center gap-2">
+                  <span className="w-1.5 h-1.5 bg-red-500 rounded-full"></span>
+                  Ne pourra pas être annulée
+                </li>
+              </ul>
+            </div>
+
+            <div className="flex items-center justify-end gap-3 px-6 py-4 bg-gray-50 dark:bg-gray-700/30 rounded-b-lg">
+              <button
+                onClick={() => setPermissionToDelete(null)}
+                className="px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white"
+                disabled={loading}
+              >
+                Annuler
+              </button>
+              <button
+                onClick={() => handleDeletePermission(permissionToDelete)}
+                disabled={loading}
+                className="px-4 py-2 text-sm font-medium text-white bg-red-600 rounded-lg hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 disabled:opacity-50 flex items-center gap-2"
+              >
+                <Trash2 className="w-4 h-4" />
+                {loading ? 'Suppression...' : 'Supprimer la permission'}
+              </button>
+            </div>
           </div>
         </div>
       )}

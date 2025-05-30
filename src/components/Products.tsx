@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Package } from 'lucide-react';
+import { Package, Filter, Search, ChevronUp, ChevronDown, List, Grid, Clock, Eye, Edit2, Trash2, AlertTriangle } from 'lucide-react';
 import { productService } from '../services/productService';
 import type { Product } from '../types/product';
 import { useAuth } from '../contexts/AuthContext';
@@ -13,6 +13,7 @@ import ProductHeader from './products/ProductHeader';
 import ProductFilters from './products/ProductFilters';
 import ProductGrid from './products/ProductGrid';
 import ProductList from './products/ProductList';
+import { toast } from 'react-hot-toast';
 
 const Products: React.FC = () => {
   const { userProfile } = useAuth();
@@ -26,6 +27,7 @@ const Products: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [showFilters, setShowFilters] = useState(false);
   const [viewMode, setViewMode] = useState<'list' | 'grid'>('grid');
+  const [productToDelete, setProductToDelete] = useState<Product | null>(null);
 
   // États des filtres
   const [filters, setFilters] = useState({
@@ -177,16 +179,23 @@ const Products: React.FC = () => {
   };
 
   const handleDeleteProduct = async (productId: string) => {
-    if (!window.confirm('Êtes-vous sûr de vouloir supprimer ce projet ?')) {
-      return;
-    }
+    const product = products.find(p => p.id === productId);
+    if (!product) return;
+    setProductToDelete(product);
+  };
+
+  const confirmDeleteProduct = async () => {
+    if (!productToDelete) return;
 
     try {
       setLoading(true);
-      await productService.deleteProduct(productId);
-      setProducts(prev => prev.filter(product => product.id !== productId));
+      await productService.deleteProduct(productToDelete.id);
+      setProducts(prev => prev.filter(product => product.id !== productToDelete.id));
+      setProductToDelete(null);
+      toast.success('✨ Projet supprimé avec succès');
     } catch (err) {
-      setError(err as Error);
+      console.error('Erreur lors de la suppression:', err);
+      toast.error('❌ Erreur lors de la suppression du projet');
     } finally {
       setLoading(false);
     }
@@ -304,6 +313,69 @@ const Products: React.FC = () => {
           onSubmit={handleEditProduct}
           loading={loading}
         />
+      )}
+
+      {/* Modal de confirmation de suppression */}
+      {productToDelete && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+          <div className="bg-white dark:bg-gray-800 rounded-lg w-full max-w-md">
+            <div className="p-6 border-b border-gray-200 dark:border-gray-700">
+              <div className="flex items-center gap-3">
+                <div className="flex-shrink-0 w-12 h-12 rounded-full bg-red-100 dark:bg-red-900/30 flex items-center justify-center">
+                  <AlertTriangle className="w-6 h-6 text-red-600 dark:text-red-400" />
+                </div>
+                <div>
+                  <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
+                    Confirmer la suppression
+                  </h3>
+                  <p className="text-sm text-gray-500 dark:text-gray-400">
+                    Cette action est irréversible
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div className="p-6">
+              <p className="text-gray-700 dark:text-gray-300">
+                Vous êtes sur le point de supprimer le projet "{productToDelete.name}". Cette action ne pourra pas être annulée.
+              </p>
+              <div className="mt-4 p-4 bg-gray-50 dark:bg-gray-700/30 rounded-lg">
+                <ul className="space-y-2 text-sm text-gray-600 dark:text-gray-400">
+                  <li className="flex items-center gap-2">
+                    <span className="w-1.5 h-1.5 bg-red-500 rounded-full"></span>
+                    Les données du projet seront définitivement supprimées
+                  </li>
+                  <li className="flex items-center gap-2">
+                    <span className="w-1.5 h-1.5 bg-red-500 rounded-full"></span>
+                    Les dépendances avec d'autres projets seront retirées
+                  </li>
+                  <li className="flex items-center gap-2">
+                    <span className="w-1.5 h-1.5 bg-red-500 rounded-full"></span>
+                    Les tâches associées seront supprimées
+                  </li>
+                </ul>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-3 px-6 py-4 bg-gray-50 dark:bg-gray-700/30 rounded-b-lg">
+              <button
+                onClick={() => setProductToDelete(null)}
+                className="px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white"
+                disabled={loading}
+              >
+                Annuler
+              </button>
+              <button
+                onClick={confirmDeleteProduct}
+                disabled={loading}
+                className="px-4 py-2 text-sm font-medium text-white bg-red-600 rounded-lg hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 disabled:opacity-50 flex items-center gap-2"
+              >
+                <Trash2 className="w-4 h-4" />
+                {loading ? 'Suppression...' : 'Supprimer le projet'}
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );
