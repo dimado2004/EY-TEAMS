@@ -73,6 +73,8 @@ export const productService = {
       await updateDoc(doc(db, COLLECTION_NAME, id), updateData);
       const updatedProduct = { id, ...updateData };
 
+      
+
       // Créer le log d'activité
       await activityLogService.createLog({
         type: 'project',

@@ -3,14 +3,15 @@ import {
   Shield, UserPlus, Edit2, Trash2, Lock, Users, X, Save, Eye, EyeOff, Image, Link2, AlertTriangle 
 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
-import { collection, getDocs, doc, updateDoc, deleteDoc, setDoc } from 'firebase/firestore';
-import { createUserWithEmailAndPassword } from 'firebase/auth';
+import { collection, getDocs, doc, updateDoc, deleteDoc, setDoc } from 'firebase/firestore'; 
+import { createUserWithEmailAndPassword } from 'firebase/auth'; 
 import { db, auth } from '../../lib/firebase';
+import { signUp, updateUserProfile as authServiceUpdateUserProfile } from '../../lib/auth'; 
 import type { UserProfile, UserRole } from '../../types/auth';
+import { ROLE_PERMISSIONS } from '../../types/auth'; 
 import type { TeamMember } from '../../types/team';
-import { ROLE_PERMISSIONS } from '../../types/auth';
 import { teamService } from '../../services/teamService';
-import LoadingState from '../LoadingState';
+import LoadingState from '../LoadingState'; 
 import ErrorState from '../ErrorState';
 
 const DEFAULT_AVATAR = 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=150';
@@ -34,10 +35,10 @@ const UserManagement: React.FC = () => {
     displayName: '',
     role: 'viewer' as UserRole,
     avatar: '',
-    managerId: ''
+    managerId: '',
+    permissions: [] as string[]
   });
 
-  // État pour la liaison utilisateur-membre
   const [selectedMemberId, setSelectedMemberId] = useState<string>('');
 
   useEffect(() => {
@@ -68,9 +69,8 @@ const UserManagement: React.FC = () => {
     }
   };
 
-  // Filtrer les managers potentiels en fonction du rôle
   const getPotentialManagers = (role: UserRole) => {
-    const roleHierarchy = {
+    const roleHierarchy: { [key in UserRole]: UserRole[] } = {
       viewer: ['developer', 'team_lead', 'manager', 'admin', 'superadmin'],
       developer: ['team_lead', 'manager', 'admin', 'superadmin'],
       team_lead: ['manager', 'admin', 'superadmin'],
@@ -80,7 +80,7 @@ const UserManagement: React.FC = () => {
     };
 
     return users.filter(user => 
-      roleHierarchy[role].includes(user.role) && 
+      (roleHierarchy[role] || []).includes(user.role) && 
       user.uid !== selectedUser?.uid
     );
   };
@@ -107,31 +107,27 @@ const UserManagement: React.FC = () => {
     try {
       setLoading(true);
 
-      // Créer l'utilisateur dans Firebase Auth
-      const userCredential = await createUserWithEmailAndPassword(
-        auth,
+      const newUserProfile = await signUp(
         formData.email,
-        formData.password
+        formData.password,
+        formData.displayName,
+        formData.role
       );
-
-      const newUser: Omit<UserProfile, 'uid'> = {
-        email: formData.email,
-        displayName: formData.displayName,
-        role: formData.role,
-        managerId: formData.managerId || null,
-        avatar: formData.avatar || DEFAULT_AVATAR,
-        permissions: ROLE_PERMISSIONS[formData.role],
-        createdAt: new Date().toISOString(),
-        lastLogin: new Date().toISOString(),
-        isActive: true
+      
+      const updates: Partial<UserProfile> = {
+          managerId: formData.managerId || null,
+          avatar: formData.avatar || DEFAULT_AVATAR,
+          permissions: formData.permissions.length > 0 ? formData.permissions : undefined
       };
 
-      // Créer le profil utilisateur dans Firestore
-      await setDoc(doc(db, 'users', userCredential.user.uid), newUser);
-      
-      setUsers(prev => [...prev, { ...newUser, uid: userCredential.user.uid }]);
+      if (Object.keys(updates).length > 0 || formData.permissions.length > 0) {
+          await authServiceUpdateUserProfile(newUserProfile.uid, updates);
+      }
+
+      await loadData();
+      setUsers(prev => [...prev, { ...newUserProfile, ...updates, uid: newUserProfile.uid }]);
       setShowAddModal(false);
-      setFormData({ email: '', password: '', displayName: '', role: 'viewer', avatar: '', managerId: '' });
+      setFormData({ email: '', password: '', displayName: '', role: 'viewer', avatar: '', managerId: '', permissions: [] });
     } catch (err) {
       console.error('Erreur lors de l\'ajout de l\'utilisateur:', err);
       setError(err as Error);
@@ -146,31 +142,24 @@ const UserManagement: React.FC = () => {
 
     try {
       setLoading(true);
-      const userRef = doc(db, 'users', selectedUser.uid);
       
-      // Create updates object with valid values only
       const updates: Partial<UserProfile> = {
         displayName: formData.displayName || null,
         role: formData.role,
         managerId: formData.managerId || null,
-        permissions: ROLE_PERMISSIONS[formData.role],
-        updatedAt: new Date().toISOString()
+        avatar: formData.avatar || DEFAULT_AVATAR,
+        permissions: formData.permissions,
       };
 
-      // Only include avatar if it's changed
-      if (formData.avatar || formData.avatar === '') {
-        updates.avatar = formData.avatar || DEFAULT_AVATAR;
-      }
-
-      await updateDoc(userRef, updates);
+      const updatedUserProfile = await authServiceUpdateUserProfile(selectedUser.uid, updates);
       
       setUsers(prev => prev.map(user => 
-        user.uid === selectedUser.uid ? { ...user, ...updates } : user
+        user.uid === selectedUser.uid ? { ...user, ...updatedUserProfile } : user
       ));
       
       setShowEditModal(false);
       setSelectedUser(null);
-      setFormData({ email: '', password: '', displayName: '', role: 'viewer', avatar: '', managerId: '' });
+      setFormData({ email: '', password: '', displayName: '', role: 'viewer', avatar: '', managerId: '', permissions: [] });
     } catch (err) {
       console.error('Erreur lors de la mise à jour:', err);
       setError(err as Error);
@@ -187,6 +176,7 @@ const UserManagement: React.FC = () => {
     try {
       setLoading(true);
       await deleteDoc(doc(db, 'users', userId));
+      
       setUsers(prev => prev.filter(user => user.uid !== userId));
     } catch (err) {
       console.error('Erreur lors de la suppression:', err);
@@ -204,7 +194,8 @@ const UserManagement: React.FC = () => {
       displayName: user.displayName || '',
       role: user.role,
       avatar: user.avatar || '',
-      managerId: user.managerId || ''
+      managerId: user.managerId || '',
+      permissions: user.permissions || []
     });
     setShowEditModal(true);
   };
@@ -222,22 +213,17 @@ const UserManagement: React.FC = () => {
     try {
       setLoading(true);
       
-      // Mettre à jour l'utilisateur avec l'ID du membre
-      const userRef = doc(db, 'users', selectedUser.uid);
-      await updateDoc(userRef, {
+      const updatedUserProfile = await authServiceUpdateUserProfile(selectedUser.uid, {
         linkedMemberId: selectedMemberId,
-        updatedAt: new Date().toISOString()
       });
 
-      // Mettre à jour le membre avec l'ID de l'utilisateur
       await teamService.updateMember(selectedMemberId, {
         linkedUserId: selectedUser.uid
       });
 
-      // Mettre à jour l'état local
       setUsers(prev => prev.map(user => 
         user.uid === selectedUser.uid 
-          ? { ...user, linkedMemberId: selectedMemberId }
+          ? { ...user, ...updatedUserProfile }
           : user
       ));
 
@@ -252,39 +238,42 @@ const UserManagement: React.FC = () => {
     }
   };
 
+  // Composant Modal pour l'ajout/édition d'utilisateur
   const UserModal = ({ isEdit = false }: { isEdit?: boolean }) => (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
-      <div className="bg-white rounded-lg w-full max-w-md">
-        <div className="flex justify-between items-center p-6 border-b border-gray-200">
-          <h2 className="text-xl font-semibold text-gray-900">
+      {/* MODIFIÉ: Ajout de max-h-[90vh] et overflow-y-auto à la div principale de la modale */}
+      <div className="bg-white rounded-lg w-full max-w-md dark:bg-gray-800 max-h-[90vh] overflow-y-auto">
+        <div className="flex justify-between items-center p-6 border-b border-gray-200 dark:border-gray-700">
+          <h2 className="text-xl font-semibold text-gray-900 dark:text-white">
             {isEdit ? 'Modifier l\'utilisateur' : 'Ajouter un utilisateur'}
           </h2>
           <button
             onClick={() => isEdit ? setShowEditModal(false) : setShowAddModal(false)}
-            className="text-gray-500 hover:text-gray-700"
+            className="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
+        {/* Le formulaire est maintenant dans une div scrollable si nécessaire */}
         <form onSubmit={isEdit ? handleUpdateUser : handleAddUser} className="p-6 space-y-4">
           {!isEdit && (
             <>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                   Email
                 </label>
                 <input
                   type="email"
                   value={formData.email}
                   onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white dark:border-gray-600"
                   required={!isEdit}
                 />
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                   Mot de passe
                 </label>
                 <div className="relative">
@@ -292,21 +281,21 @@ const UserManagement: React.FC = () => {
                     type={showPassword ? "text" : "password"}
                     value={formData.password}
                     onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 pr-10"
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 pr-10 dark:bg-gray-700 dark:text-white dark:border-gray-600"
                     required={!isEdit}
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-500 hover:text-gray-700"
+                    className="absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
                   >
                     {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
                 </div>
                 {passwordError && (
-                  <p className="mt-1 text-sm text-red-600">{passwordError}</p>
+                  <p className="mt-1 text-sm text-red-600 dark:text-red-400">{passwordError}</p>
                 )}
-                <div className="mt-2 space-y-1 text-xs text-gray-500">
+                <div className="mt-2 space-y-1 text-xs text-gray-500 dark:text-gray-400">
                   <p>Le mot de passe doit contenir :</p>
                   <ul className="list-disc pl-4">
                     <li>Au moins 8 caractères</li>
@@ -321,25 +310,32 @@ const UserManagement: React.FC = () => {
           )}
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
               Nom d'affichage
             </label>
             <input
               type="text"
               value={formData.displayName}
               onChange={(e) => setFormData({ ...formData, displayName: e.target.value })}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white dark:border-gray-600"
             />
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
               Rôle
             </label>
             <select
               value={formData.role}
-              onChange={(e) => setFormData({ ...formData, role: e.target.value as UserRole })}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+              onChange={(e) => {
+                const newRole = e.target.value as UserRole;
+                setFormData(prev => ({ 
+                  ...prev, 
+                  role: newRole,
+                  permissions: ROLE_PERMISSIONS[newRole] as string[]
+                }));
+              }}
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white dark:border-gray-600"
               required
             >
               {Object.keys(ROLE_PERMISSIONS).map((role) => (
@@ -348,14 +344,46 @@ const UserManagement: React.FC = () => {
             </select>
           </div>
 
+          {formData.role !== 'superadmin' && (
+            <div>
+              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                Permissions spécifiques
+              </label>
+              <div className="grid grid-cols-2 gap-2 text-sm bg-gray-50 dark:bg-gray-700/30 p-3 rounded-lg">
+                {Object.values(ROLE_PERMISSIONS).flat().filter((value, index, self) => self.indexOf(value) === index).sort().map(permission => (
+                  <label key={permission} className="flex items-center space-x-2 text-gray-700 dark:text-gray-300">
+                    <input
+                      type="checkbox"
+                      checked={formData.permissions.includes(permission)}
+                      onChange={(e) => {
+                        const isChecked = e.target.checked;
+                        setFormData(prev => ({
+                          ...prev,
+                          permissions: isChecked
+                            ? [...prev.permissions, permission]
+                            : prev.permissions.filter(p => p !== permission)
+                        }));
+                      }}
+                      className="rounded border-gray-300 text-blue-600 shadow-sm focus:border-blue-500 focus:ring-blue-500 dark:bg-gray-600 dark:border-gray-500"
+                    />
+                    <span>{permission.replace(/_/g, ' ')}</span>
+                  </label>
+                ))}
+              </div>
+              <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                Les permissions de base du rôle sélectionné sont automatiquement incluses.
+              </p>
+            </div>
+          )}
+
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
               Supérieur hiérarchique
             </label>
             <select
               value={formData.managerId}
               onChange={(e) => setFormData({ ...formData, managerId: e.target.value })}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white dark:border-gray-600"
             >
               <option value="">Sélectionner un supérieur</option>
               {getPotentialManagers(formData.role).map((manager) => (
@@ -367,14 +395,14 @@ const UserManagement: React.FC = () => {
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
               URL de l'avatar
             </label>
             <input
               type="url"
               value={formData.avatar}
               onChange={(e) => setFormData({ ...formData, avatar: e.target.value })}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white dark:border-gray-600"
               placeholder="https://example.com/avatar.jpg"
             />
           </div>
@@ -383,18 +411,18 @@ const UserManagement: React.FC = () => {
             <button
               type="button"
               onClick={() => isEdit ? setShowEditModal(false) : setShowAddModal(false)}
-              className="px-4 py-2 text-gray-700 hover:text-gray-900"
+              className="px-4 py-2 text-gray-700 hover:text-gray-900 dark:text-gray-300 dark:hover:text-gray-100"
               disabled={loading}
             >
               Annuler
             </button>
             <button
               type="submit"
-              className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 flex items-center gap-2"
+              className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 flex items-center gap-2 disabled:opacity-50"
               disabled={loading}
             >
               <Save className="w-4 h-4" />
-              {isEdit ? 'Mettre à jour' : 'Ajouter'}
+              {loading ? (isEdit ? 'Mise à jour...' : 'Ajout...') : (isEdit ? 'Mettre à jour' : 'Ajouter')}
             </button>
           </div>
         </form>
@@ -405,14 +433,14 @@ const UserManagement: React.FC = () => {
   // Modal de liaison utilisateur-membre
   const LinkModal = () => (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
-      <div className="bg-white rounded-lg w-full max-w-md">
-        <div className="flex justify-between items-center p-6 border-b border-gray-200">
-          <h2 className="text-xl font-semibold text-gray-900">
+      <div className="bg-white rounded-lg w-full max-w-md dark:bg-gray-800">
+        <div className="flex justify-between items-center p-6 border-b border-gray-200 dark:border-gray-700">
+          <h2 className="text-xl font-semibold text-gray-900 dark:text-white">
             Lier à un membre de l'équipe
           </h2>
           <button
             onClick={() => setShowLinkModal(false)}
-            className="text-gray-500 hover:text-gray-700"
+            className="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
           >
             <X className="w-5 h-5" />
           </button>
@@ -420,25 +448,25 @@ const UserManagement: React.FC = () => {
 
         <form onSubmit={handleLinkSubmit} className="p-6 space-y-4">
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
               Utilisateur
             </label>
             <input
               type="text"
               value={selectedUser?.displayName || selectedUser?.email || ''}
               disabled
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg bg-gray-50"
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg bg-gray-50 text-gray-500 dark:bg-gray-700 dark:border-gray-600 dark:text-gray-400"
             />
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
               Membre de l'équipe
             </label>
             <select
               value={selectedMemberId}
               onChange={(e) => setSelectedMemberId(e.target.value)}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white dark:border-gray-600"
               required
             >
               <option value="">Sélectionner un membre</option>
@@ -457,14 +485,14 @@ const UserManagement: React.FC = () => {
             <button
               type="button"
               onClick={() => setShowLinkModal(false)}
-              className="px-4 py-2 text-gray-700 hover:text-gray-900"
+              className="px-4 py-2 text-gray-700 hover:text-gray-900 dark:text-gray-300 dark:hover:text-gray-100"
               disabled={loading}
             >
               Annuler
             </button>
             <button
               type="submit"
-              className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 flex items-center gap-2"
+              className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 flex items-center gap-2 disabled:opacity-50"
               disabled={loading || !selectedMemberId}
             >
               <Link2 className="w-4 h-4" />
@@ -476,10 +504,11 @@ const UserManagement: React.FC = () => {
     </div>
   );
 
+  // Vérification de l'autorisation Super Admin
   if (!userProfile || userProfile.role !== 'superadmin') {
     return (
-      <div className="bg-red-50 p-4 rounded-lg">
-        <p className="text-red-800">Accès non autorisé</p>
+      <div className="bg-red-50 border-l-4 border-red-500 p-4 rounded dark:bg-red-900/20 dark:border-red-700">
+        <p className="text-red-800 dark:text-red-300">Accès non autorisé. Seuls les Super Admins peuvent gérer les utilisateurs.</p>
       </div>
     );
   }
@@ -527,10 +556,10 @@ const UserManagement: React.FC = () => {
       </div>
 
       {/* Liste des utilisateurs */}
-      <div className="bg-white rounded-lg shadow-md">
+      <div className="bg-white rounded-lg shadow-md dark:bg-gray-800">
         <div className="p-6">
           <div className="flex justify-between items-center mb-6">
-            <h3 className="text-lg font-semibold text-gray-900">Liste des utilisateurs</h3>
+            <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Liste des utilisateurs</h3>
             <button
               onClick={() => setShowAddModal(true)}
               className="flex items-center gap-2 bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700"
@@ -548,7 +577,7 @@ const UserManagement: React.FC = () => {
               return (
                 <div
                   key={user.uid}
-                  className="flex items-center justify-between p-4 bg-gray-50 rounded-lg hover:bg-gray-100"
+                  className="flex items-center justify-between p-4 bg-gray-50 rounded-lg hover:bg-gray-100 dark:bg-gray-700/30 dark:hover:bg-gray-700"
                 >
                   <div className="flex items-center gap-4">
                     <img
@@ -557,17 +586,17 @@ const UserManagement: React.FC = () => {
                       className="w-10 h-10 rounded-full object-cover"
                     />
                     <div>
-                      <div className="font-medium text-gray-900">
+                      <div className="font-medium text-gray-900 dark:text-white">
                         {user.displayName || user.email}
                       </div>
-                      <div className="text-sm text-gray-500">{user.email}</div>
+                      <div className="text-sm text-gray-500 dark:text-gray-400">{user.email}</div>
                       {manager && (
-                        <div className="text-xs text-gray-500 mt-1">
+                        <div className="text-xs text-gray-500 dark:text-gray-400 mt-1">
                           Manager: {manager.displayName || manager.email}
                         </div>
                       )}
                       {linkedMember && (
-                        <div className="text-xs text-blue-600 mt-1">
+                        <div className="text-xs text-blue-600 dark:text-blue-400 mt-1">
                           Lié à: {linkedMember.name}
                         </div>
                       )}
@@ -576,12 +605,12 @@ const UserManagement: React.FC = () => {
 
                   <div className="flex items-center gap-4">
                     <span className={`px-2 py-1 rounded-full text-xs ${
-                      user.role === 'superadmin' ? 'bg-purple-100 text-purple-800' :
-                      user.role === 'admin' ? 'bg-red-100 text-red-800' :
-                      user.role === 'manager' ? 'bg-blue-100 text-blue-800' :
-                      user.role === 'team_lead' ? 'bg-green-100 text-green-800' :
-                      user.role === 'developer' ? 'bg-yellow-100 text-yellow-800' :
-                      'bg-gray-100 text-gray-800'
+                      user.role === 'superadmin' ? 'bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-300' :
+                      user.role === 'admin' ? 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300' :
+                      user.role === 'manager' ? 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300' :
+                      user.role === 'team_lead' ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300' :
+                      user.role === 'developer' ? 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-300' :
+                      'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300'
                     }`}>
                       {user.role}
                     </span>
@@ -589,14 +618,14 @@ const UserManagement: React.FC = () => {
                     <div className="flex items-center gap-2">
                       <button
                         onClick={() => handleLinkClick(user)}
-                        className="p-2 text-gray-400 hover:text-blue-600 rounded-lg"
+                        className="p-2 text-gray-400 hover:text-blue-600 rounded-lg dark:text-gray-500 dark:hover:text-blue-400"
                         title="Lier à un membre"
                       >
                         <Link2 className="w-4 h-4" />
                       </button>
                       <button
                         onClick={() => handleEditClick(user)}
-                        className="p-2 text-gray-400 hover:text-blue-600 rounded-lg"
+                        className="p-2 text-gray-400 hover:text-blue-600 rounded-lg dark:text-gray-500 dark:hover:text-blue-400"
                         title="Modifier"
                       >
                         <Edit2 className="w-4 h-4" />
@@ -604,7 +633,7 @@ const UserManagement: React.FC = () => {
                       {user.role !== 'superadmin' && (
                         <button
                           onClick={() => handleDeleteUser(user.uid)}
-                          className="p-2 text-gray-400 hover:text-red-600 rounded-lg"
+                          className="p-2 text-gray-400 hover:text-red-600 rounded-lg dark:text-gray-500 dark:hover:text-red-400"
                           title="Supprimer"
                         >
                           <Trash2 className="w-4 h-4" />

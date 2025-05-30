@@ -2,6 +2,7 @@ import React from 'react';
 import { Footprints as SprintIcon, CheckSquare, Play, Calendar, Package, Users, ArrowRight, AlertTriangle } from 'lucide-react';
 import type { Sprint } from '../../types/sprint';
 import type { Product } from '../../types/product';
+import type { Task } from '../../types/task'; // AJOUTÉ: Importe le type Task
 import { SPRINT_STATUS_LABELS, SPRINT_STATUS_COLORS } from '../../types/sprint';
 
 interface SprintListProps {
@@ -13,6 +14,8 @@ interface SprintListProps {
   onCompleteSprint: (sprintId: string) => void;
   selectedSprintId?: string;
   isTaskCompleted?: (status: string) => boolean;
+  // AJOUTÉ: Prop pour la mise à jour du statut de la tâche
+  onUpdateTaskStatus: (sprintId: string, taskId: string, newStatus: Task['status']) => Promise<void>;
 }
 
 const SprintList: React.FC<SprintListProps> = ({
@@ -23,11 +26,24 @@ const SprintList: React.FC<SprintListProps> = ({
   onStartSprint,
   onCompleteSprint,
   selectedSprintId,
-  isTaskCompleted = (status) => status === 'done'
+  isTaskCompleted = (status) => status === 'done',
+  onUpdateTaskStatus // AJOUTÉ: Récupère la prop
 }) => {
   // Fonction utilitaire pour formater les dates
   const formatDate = (timestamp: any) => {
-    return new Date(timestamp.seconds * 1000).toLocaleDateString();
+    // AJOUTÉ: Vérification pour les Timestamps Firebase pour éviter l'erreur toDate
+    if (timestamp && typeof timestamp.toDate === 'function') {
+        return timestamp.toDate().toLocaleDateString();
+    }
+    if (timestamp) {
+        try {
+            const date = new Date(timestamp);
+            if (!isNaN(date.getTime())) {
+                return date.toLocaleDateString();
+            }
+        } catch (e) {}
+    }
+    return '';
   };
   
   // Vérifier si la liste est vide

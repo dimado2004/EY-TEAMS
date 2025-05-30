@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { taskService } from '../services/taskService';
 import { teamService } from '../services/teamService';
 import { productService } from '../services/productService';
+import { sprintService } from '../services/sprintService'; // AJOUTÉ: Import du sprintService
 import { useAuth } from '../contexts/AuthContext';
 import type { Task } from '../types/task';
 import type { TeamMember } from '../types/team';
@@ -60,6 +61,7 @@ const Tasks: React.FC = () => {
       setProducts(productsData);
       setError(null);
     } catch (err) {
+      console.error('Error loading tasks data:', err); // MODIFIÉ: message plus spécifique
       setError(err as Error);
     } finally {
       setLoading(false);
@@ -72,7 +74,12 @@ const Tasks: React.FC = () => {
       const newTask = await taskService.createTask(taskData);
       setTasks(prev => [newTask, ...prev]);
       setShowAddModal(false);
+      // AJOUTÉ: Si une nouvelle tâche est créée et qu'elle est déjà dans un sprint (peu probable à la création, mais possible si le champ sprintId est pré-rempli)
+      if (newTask.sprintId) {
+        await sprintService.updateSprintProgress(newTask.sprintId);
+      }
     } catch (err) {
+      console.error('Error creating task:', err); // MODIFIÉ: message plus spécifique
       setError(err as Error);
     } finally {
       setLoading(false);
@@ -82,21 +89,20 @@ const Tasks: React.FC = () => {
   const handleEditTask = async (taskId: string, taskData: Partial<Task>) => {
     try {
       setLoading(true);
-      await taskService.updateTask(taskId, taskData);
+      // MODIFIÉ: Capture la tâche complète retournée par taskService.updateTask
+      const updatedTask = await taskService.updateTask(taskId, taskData);
       
-      // Refresh tasks list after update to get the latest data
-      if (taskData.status === 'done') {
-        await loadData(); // Reload all data to reflect XP changes
-      } else {
-        // Just update the local state for other changes
-        setTasks(prev => prev.map(task => 
-          task.id === taskId ? { ...task, ...taskData } : task
-        ));
+      // La tâche mise à jour contient maintenant son sprintId correct, s'il existe
+      if (updatedTask && updatedTask.sprintId) {
+        await sprintService.updateSprintProgress(updatedTask.sprintId);
       }
       
-      // Close modal if open
+      // Recharge toutes les données pour rafraîchir l'UI des tâches ET la progression du sprint
+      await loadData(); 
+      
       setEditTask(null);
     } catch (err) {
+      console.error('Error updating task:', err); // MODIFIÉ: message plus spécifique
       setError(err as Error);
     } finally {
       setLoading(false);
@@ -112,9 +118,17 @@ const Tasks: React.FC = () => {
 
     try {
       setLoading(true);
+      // Récupère la tâche avant suppression pour avoir son sprintId
+      const taskToDelete = tasks.find(t => t.id === taskId);
+
       await taskService.deleteTask(taskId);
       setTasks(prev => prev.filter(task => task.id !== taskId));
+
+      if (taskToDelete && taskToDelete.sprintId) {
+        await sprintService.updateSprintProgress(taskToDelete.sprintId);
+      }
     } catch (err) {
+      console.error('Error deleting task:', err); // MODIFIÉ: message plus spécifique
       setError(err as Error);
     } finally {
       setLoading(false);
@@ -122,27 +136,15 @@ const Tasks: React.FC = () => {
   };
 
   const handleStatusChange = async (task: Task, newStatus: Task['status']) => {
-    // Update progress based on status
-    let progress = 0;
-    switch (newStatus) {
-      case 'in-progress': progress = 25; break;
-      case 'review': progress = 50; break;
-      case 'testing': progress = 65; break;
-      case 'approved': progress = 75; break;
-      case 'staging': progress = 85; break;
-      case 'production': progress = 95; break;
-      case 'done': 
-      case 'archived': progress = 100; break;
-      default: progress = 0;
-    }
-    
+    // La logique de calcul du progress est maintenant CENTRALISÉE dans taskService.ts,
+    // donc pas besoin de la répéter ici. Il suffit de passer le nouveau statut.
     await handleEditTask(task.id, { 
-      status: newStatus,
-      progress: progress
+      status: newStatus
+      // Le champ 'progress' sera calculé et ajouté par taskService.updateTask
     });
   };
 
-  // Filtrage des tâches
+  // Filtrage des tâches (inchangé)
   const filteredTasks = tasks.filter(task => {
     if (!filters.showCompleted && task.status === 'done') return false;
     if (filters.status !== 'all' && task.status !== filters.status) return false;
@@ -180,7 +182,7 @@ const Tasks: React.FC = () => {
     return true;
   });
 
-  // Group tasks by status for Kanban view
+  // Group tasks by status for Kanban view (inchangé)
   const kanbanTasks = {
     todo: filteredTasks.filter(task => task.status === 'todo'),
     inProgress: filteredTasks.filter(task => task.status === 'in-progress'),
@@ -250,6 +252,7 @@ const Tasks: React.FC = () => {
               onViewTask={setViewTask}
               onEditTask={setEditTask}
               onDeleteTask={handleDeleteTask}
+              onStatusChange={handleStatusChange}
             />
           ) : (
             <TaskKanban

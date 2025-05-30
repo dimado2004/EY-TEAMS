@@ -149,6 +149,19 @@ const ViewProductModal: React.FC<ViewProductModalProps> = ({ product, onClose })
                     </div>
                   </div>
                 )}
+                
+                {product.metadata.deliverables && product.metadata.deliverables.length > 0 && (
+                  <div>
+                    <div className="text-sm text-gray-500 mb-2">Livrables</div>
+                    <div className="flex flex-wrap gap-2">
+                      {product.metadata.deliverables.map((tech, index) => (
+                        <span key={index} className="px-3 py-1 bg-blue-100 text-blue-800 rounded-full text-sm">
+                          {tech}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
 
                 {product.metadata.teamSize && (
                   <div>

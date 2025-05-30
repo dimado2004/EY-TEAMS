@@ -1,8 +1,11 @@
+// src/components/tasks/TaskKanban.tsx
+
 import React from 'react';
 import { CheckSquare } from 'lucide-react';
 import type { Task } from '../../types/task';
 import type { Product } from '../../types/product';
 import TaskCard from './TaskCard';
+import { TASK_STATUS_LABELS } from '../../types/task'; // AJOUTÉ: Import pour les labels des statuts
 
 interface TaskKanbanProps {
   tasks: {
@@ -22,7 +25,8 @@ interface TaskKanbanProps {
   onViewTask: (task: Task) => void;
   onEditTask: (task: Task) => void;
   onDeleteTask: (taskId: string) => void;
-  onStatusChange: (task: Task, newStatus: Task['status']) => void;
+  // MODIFIÉ: S'assure que newStatus est de type Task['status']
+  onStatusChange: (task: Task, newStatus: Task['status']) => Promise<void>; 
 }
 
 const TaskKanban: React.FC<TaskKanbanProps> = ({
@@ -46,15 +50,20 @@ const TaskKanban: React.FC<TaskKanbanProps> = ({
   const handleDrop = (e: React.DragEvent, newStatus: Task['status']) => {
     e.preventDefault();
     const taskId = e.dataTransfer.getData('taskId');
+    // MODIFIÉ: Utilise find pour chercher la tâche dans toutes les colonnes
     const task = Object.values(tasks).flat().find(t => t.id === taskId);
     
     if (task && task.status !== newStatus) {
-      // Calculate progress based on status
-      const progress = getProgressForStatus(newStatus);
+      // Pas besoin de getProgressForStatus ici, car onStatusChange va déjà le gérer via Tasks.tsx
       onStatusChange(task, newStatus);
     }
   };
 
+  // REMARQUE: getProgressForStatus ici n'est plus appelé par handleDrop.
+  // La logique de calcul du progress est maintenant CENTRALISÉE dans taskService.ts et Tasks.tsx
+  // Si tu as besoin d'une progression pour l'affichage uniquement dans ce composant, tu peux la conserver.
+  // Sinon, tu peux la supprimer si elle n'est pas utilisée ailleurs.
+  // Pour l'instant, je la laisse car elle est définie mais non appelée par la logique de drop modifiée.
   const getProgressForStatus = (status: Task['status']) => {
     switch (status) {
       case 'todo': return 0;
@@ -82,6 +91,8 @@ const TaskKanban: React.FC<TaskKanbanProps> = ({
   }
 
   // Merge production and done tasks into a single array
+  // Si tu as 'done' comme statut terminal pour les tâches,
+  // il est logique de les regrouper avec 'production' dans cette colonne.
   const productionAndDoneTasks = [...tasks.production, ...tasks.done];
 
   // Configuration des colonnes à afficher
@@ -92,7 +103,8 @@ const TaskKanban: React.FC<TaskKanbanProps> = ({
     { key: 'testing', title: 'En test', color: 'bg-yellow-500', tasks: tasks.testing },
     { key: 'approved', title: 'Approuvé', color: 'bg-green-500', tasks: tasks.approved },
     { key: 'staging', title: 'Pré-production', color: 'bg-indigo-500', tasks: tasks.staging },
-    { key: 'production', title: 'Production', color: 'bg-teal-500', tasks: productionAndDoneTasks }
+    // MODIFIÉ: Utilise la clé 'production' pour la colonne qui contient 'production' et 'done'
+    { key: 'production', title: 'Production & Terminées', color: 'bg-teal-500', tasks: productionAndDoneTasks } 
   ];
 
   return (
@@ -112,7 +124,14 @@ const TaskKanban: React.FC<TaskKanbanProps> = ({
           <div 
             className={`bg-gray-50 dark:bg-gray-700/30 rounded-lg overflow-hidden flex-1 min-h-[500px]`}
             onDragOver={handleDragOver}
-            onDrop={(e) => handleDrop(e, column.key === 'inProgress' ? 'in-progress' : column.key as Task['status'])}
+            // MODIFIÉ: S'assure de passer le bon statut pour 'inProgress' (qui est 'in-progress' dans Task['status'])
+            // et que la clé 'production' pour la colonne de 'productionAndDoneTasks'
+            onDrop={(e) => {
+              const newStatusForKey = column.key === 'inProgress' ? 'in-progress' : column.key as Task['status'];
+              // Si la colonne est 'production', on peut la laisser sur 'production' ou la mettre sur 'done'
+              // Je suggère 'production' pour le drop sur cette colonne.
+              handleDrop(e, newStatusForKey === 'production' ? 'production' : newStatusForKey);
+            }}
           >
             <div className="p-3 space-y-3">
               {column.tasks.length > 0 ? (
@@ -131,7 +150,7 @@ const TaskKanban: React.FC<TaskKanbanProps> = ({
                       onView={() => onViewTask(task)}
                       onEdit={() => onEditTask(task)}
                       onDelete={() => onDeleteTask(task.id)}
-                      onStatusChange={newStatus => onStatusChange(task, newStatus)}
+                      onStatusChange={newStatus => onStatusChange(task, newStatus)} // Propagera le statut
                     />
                   </div>
                 ))

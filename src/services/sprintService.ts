@@ -9,14 +9,15 @@ import {
   getDocs,
   Timestamp,
   where,
-  getDoc
+  getDoc // AJOUTÉ: Import de getDoc pour récupérer un sprint
 } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import { activityLogService } from './activityLogService';
 import { notificationService } from './notificationService';
-import { taskService } from './taskService';
+// AJOUTÉ: Import de taskService et Task pour récupérer les informations complètes des tâches
+import { taskService } from './taskService'; 
 import type { Sprint, SprintSummary } from '../types/sprint';
-import type { Task } from '../types/task';
+import type { Task } from '../types/task'; 
 
 const COLLECTION_NAME = 'sprints';
 
@@ -217,14 +218,15 @@ export const sprintService = {
         throw new Error('Task already in sprint');
       }
       
-      // Ajouter la tâche au sprint
+      // Ajouter la tâche au sprint (avec son statut et sa progression initiaux de la tâche complète)
       const updatedTasks = [
         ...sprint.tasks,
         {
           taskId,
           title: task.title,
           storyPoints,
-          status: task.status,
+          status: task.status, // Utilisez le statut de la tâche complète
+          progress: task.progress || 0, // Utilisez la progression de la tâche complète
           assigneeId: task.assignees.length > 0 ? task.assignees[0].id : undefined
         }
       ];
@@ -334,50 +336,64 @@ export const sprintService = {
     }
   },
 
+  // MODIFIÉ: Fonction updateSprintProgress pour mettre à jour les statuts des tâches imbriquées
   async updateSprintProgress(sprintId: string) {
     try {
-      const sprint = await this.getSprint(sprintId);
-      
-      if (!sprint) {
+      const sprintRef = doc(db, COLLECTION_NAME, sprintId);
+      const sprintSnap = await getDoc(sprintRef); // Récupère le sprint actuel depuis Firestore
+
+      if (!sprintSnap.exists()) {
         throw new Error('Sprint not found');
       }
+      const sprint = sprintSnap.data() as Sprint; // L'objet sprint tel qu'il est en DB
+
+      const taskIdsInSprint = sprint.tasks.map(t => t.taskId);
       
-      // Récupérer toutes les tâches du sprint
-      const taskIds = sprint.tasks.map(t => t.taskId);
-      
-      if (taskIds.length === 0) {
+      if (taskIdsInSprint.length === 0) {
+        await updateDoc(sprintRef, { progress: 0, updatedAt: Timestamp.now(), tasks: [] });
         return { progress: 0 };
       }
       
-      // Récupérer l'état actuel des tâches
-      const tasksPromises = taskIds.map(id => taskService.getTask(id));
-      const tasks = await Promise.all(tasksPromises);
-      
-      // Calculer la progression
+      const fetchedTasksPromises = taskIdsInSprint.map(id => taskService.getTask(id));
+      const fetchedTasks = await Promise.all(fetchedTasksPromises); 
+
       let completedPoints = 0;
       let totalPoints = 0;
-      
-      sprint.tasks.forEach((sprintTask, index) => {
-        const task = tasks[index];
-        if (!task) return;
-        
-        totalPoints += sprintTask.storyPoints || 0;
-        
-        // Considérer certains statuts comme terminés
-        if (['done', 'approved', 'staging', 'production'].includes(task.status)) {
-          completedPoints += sprintTask.storyPoints || 0;
-        } else if (task.status !== 'todo') {
-          // Pour les tâches en cours, ajouter une fraction basée sur le progrès
-          completedPoints += (sprintTask.storyPoints || 0) * (task.progress / 100);
+
+      const statusesConsideredComplete = ['done', 'approved', 'staging', 'production'];
+
+      // NOUVEAU: Construit un tableau mis à jour des tâches du sprint.
+      // Cela est nécessaire car 'sprint.tasks' stocke une version simplifiée de la tâche.
+      const updatedSprintTasks = sprint.tasks.map(sprintTask => {
+        const fetchedTask = fetchedTasks.find(task => task?.id === sprintTask.taskId);
+
+        if (!fetchedTask) {
+          console.warn(`Task ${sprintTask.taskId} not found in 'tasks' collection. Skipping update for this task in sprint.`);
+          return sprintTask; 
         }
-      });
-      
-      // Calculer le pourcentage de progression
+
+        totalPoints += sprintTask.storyPoints || 0;
+
+        if (statusesConsideredComplete.includes(fetchedTask.status.toLowerCase())) {
+          completedPoints += sprintTask.storyPoints || 0;
+        } else if (fetchedTask.status !== 'todo') {
+          const contribution = (sprintTask.storyPoints || 0) * ((fetchedTask.progress || 0) / 100);
+          completedPoints += contribution;
+        }
+
+        // MISE À JOUR CRUCIALE : Retourne la tâche du sprint avec son statut et sa progression ACTUELS
+        return {
+          ...sprintTask, // Garde les propriétés existantes (taskId, title, storyPoints, assigneeId)
+          status: fetchedTask.status, // Met à jour le statut
+          progress: fetchedTask.progress || 0 // Met à jour la progression
+        };
+      }).filter(Boolean) as Sprint['tasks']; // Utilise filter(Boolean) pour retirer les éventuels éléments null/undefined
+
       const progress = totalPoints > 0 ? (completedPoints / totalPoints) * 100 : 0;
       
-      // Mettre à jour le sprint
-      await updateDoc(doc(db, COLLECTION_NAME, sprintId), {
-        progress,
+      await updateDoc(sprintRef, {
+        progress: Math.round(progress), // Met à jour le champ 'progress' du sprint
+        tasks: updatedSprintTasks,      // **MISE À JOUR CRUCIALE**: Met à jour le tableau 'tasks' imbriqué
         updatedAt: Timestamp.now()
       });
       
