@@ -4,9 +4,10 @@ import {
   signOut as firebaseSignOut,
   sendPasswordResetEmail
 } from 'firebase/auth';
-import { doc, setDoc, getDoc, collection, query, where, getDocs } from 'firebase/firestore';
+import { doc, setDoc, getDoc, collection, query, where, getDocs, updateDoc } from 'firebase/firestore'; // AJOUTÉ: updateDoc
 import { auth, db } from './firebase';
 import type { UserProfile, UserRole } from '../types/auth';
+import { ROLE_PERMISSIONS } from '../types/auth'; // AJOUTÉ: Importe ROLE_PERMISSIONS
 import type { TeamMember } from '../types/team';
 import { teamService } from '../services/teamService';
 import { gamificationService } from '../services/gamificationService';
@@ -60,13 +61,16 @@ export const signUp = async (
       linkedMemberId = createdMember.id;
     }
     
+    // Définir les permissions par défaut basées sur le rôle
+    const defaultPermissions = ROLE_PERMISSIONS[role] || []; // S'assurer que le rôle existe dans ROLE_PERMISSIONS
+    
     // Créer le profil utilisateur avec les points de bonus
     const userProfile: UserProfile = {
       uid: user.uid,
       email: user.email!,
       displayName,
       role,
-      permissions: ['view_projects', 'view_analytics'],
+      permissions: defaultPermissions as string[], // Utilise les permissions par défaut
       createdAt: new Date().toISOString(),
       lastLogin: new Date().toISOString(),
       isActive: true,
@@ -151,6 +155,54 @@ export const getUserProfile = async (uid: string): Promise<UserProfile> => {
     throw new Error('Erreur lors du chargement du profil');
   }
 };
+
+// NOUVELLE FONCTION: Mettre à jour le profil utilisateur
+export const updateUserProfile = async (uid: string, updates: Partial<UserProfile>): Promise<UserProfile> => {
+  console.log('Attempting to update user profile:', uid, updates);
+  try {
+    const userRef = doc(db, 'users', uid);
+    const userSnap = await getDoc(userRef);
+    
+    if (!userSnap.exists()) {
+      throw new Error('Profil utilisateur introuvable');
+    }
+    const currentUserProfile = userSnap.data() as UserProfile;
+
+    const dataToUpdate: Partial<UserProfile> = {
+      ...updates,
+      updatedAt: new Date().toISOString()
+    };
+
+    // Si le rôle est mis à jour, mettez à jour les permissions en fonction du rôle
+    // Sauf si les permissions sont explicitement passées dans 'updates'
+    if (updates.role && updates.role !== currentUserProfile.role && !updates.permissions) {
+      const newRolePermissions = ROLE_PERMISSIONS[updates.role as UserRole];
+      if (newRolePermissions) {
+        dataToUpdate.permissions = newRolePermissions as string[];
+      } else {
+        dataToUpdate.permissions = [];
+      }
+    }
+    // Si les permissions sont explicitement passées, elles écrasent celles du rôle (comportement souhaité)
+    if (updates.permissions !== undefined) { // Utilisez !== undefined pour permettre de passer un tableau vide
+        dataToUpdate.permissions = updates.permissions;
+    }
+
+    await updateDoc(userRef, dataToUpdate);
+    
+    // Récupérer le profil mis à jour pour le retourner
+    const updatedUserSnap = await getDoc(userRef);
+    if (!updatedUserSnap.exists()) {
+        throw new Error('Failed to retrieve updated user profile.');
+    }
+    return updatedUserSnap.data() as UserProfile;
+
+  } catch (error: any) {
+    console.error('Error updating user profile:', error);
+    throw new Error('Erreur lors de la mise à jour du profil utilisateur');
+  }
+};
+
 
 export const signOut = async (): Promise<void> => {
   console.log('Attempting sign out');
