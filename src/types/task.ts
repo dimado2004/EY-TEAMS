@@ -37,6 +37,10 @@ export interface Task {
     content: string;
     timestamp: Timestamp;
   }[];
+  metadata?: {
+    sprintId?: string;
+    [key: string]: any;
+  };
 }
 
 export const TASK_STATUS_LABELS: Record<Task['status'], string> = {

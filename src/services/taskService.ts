@@ -15,6 +15,7 @@ import {
 import { db } from '../lib/firebase';
 import { gamificationService } from './gamificationService';
 import { notificationService } from './notificationService';
+import { sprintService } from './sprintService';
 import type { Task } from '../types/task';
 import { activityLogService } from './activityLogService';
 
@@ -22,7 +23,7 @@ const COLLECTION_NAME = 'tasks';
 
 // Fonction utilitaire pour obtenir la progression basée sur le statut
 // CENTRALISÉE ici pour garantir la cohérence
-const getProgressForStatus = (status: Task['status']): number => {
+export const getProgressForStatus = (status: Task['status']): number => {
   switch (status) {
     case 'todo': return 0;
     case 'in-progress': return 25;
@@ -80,77 +81,70 @@ export const taskService = {
     }
   },
 
-  async updateTask(id: string, data: Partial<Task>): Promise<Task> { // MODIFIÉ: Ajout du type de retour Promise<Task>
+  async updateTask(taskId: string, data: Partial<Task>): Promise<Task> {
     try {
-      const taskRef = doc(db, COLLECTION_NAME, id);
+      const taskRef = doc(db, COLLECTION_NAME, taskId);
       const taskSnap = await getDoc(taskRef);
-      const oldTask = taskSnap.exists() ? { id: taskSnap.id, ...taskSnap.data() } as Task : null;
       
-      const updateData: Partial<Task> & { updatedAt: Timestamp } = { // TYPAGE EXPLICITE
+      if (!taskSnap.exists()) {
+        throw new Error('Task not found');
+      }
+
+      const currentTask = { id: taskId, ...taskSnap.data() } as Task;
+      
+      // Préparer les données de mise à jour avec la progression calculée
+      const progress = data.status ? getProgressForStatus(data.status) : (data.progress ?? currentTask.progress);
+      
+      const updateData: Partial<Task> & { updatedAt: Timestamp } = {
         ...data,
+        progress,
         updatedAt: Timestamp.now()
       };
 
-      // Si le statut est mis à jour dans les données entrantes
-      if (data.status) {
-        // AJOUTÉ: Recalcule la progression de la tâche basée sur le NOUVEAU statut
-        updateData.progress = getProgressForStatus(data.status);
-      } else if (oldTask?.progress !== undefined) {
-        // Si le statut n'est pas mis à jour mais que la progression était déjà présente
-        // et n'est pas explicitement modifiée dans 'data', on conserve l'ancienne.
-        updateData.progress = oldTask.progress;
-      }
-      
-      // AJOUTÉ: Gère les dates pour éviter la double conversion Timestamp -> Date -> Timestamp
-      if (data.startDate) {
-        if (typeof (data.startDate as any).toDate === 'function') {
-          updateData.startDate = data.startDate;
-        } else {
-          updateData.startDate = Timestamp.fromDate(new Date(data.startDate as any));
-        }
-      }
-      if (data.dueDate) {
-        if (typeof (data.dueDate as any).toDate === 'function') {
-          updateData.dueDate = data.dueDate;
-        } else {
-          updateData.dueDate = Timestamp.fromDate(new Date(data.dueDate as any));
-        }
-      }
-
+      // Mettre à jour la tâche
       await updateDoc(taskRef, updateData);
 
-      // MODIFIÉ: Récupère la tâche fraîchement mise à jour depuis Firestore
-      const updatedTaskSnap = await getDoc(taskRef);
-      const updatedTask = updatedTaskSnap.exists() ? { id: updatedTaskSnap.id, ...updatedTaskSnap.data() } as Task : null;
-      
-      if (!updatedTask) {
-        throw new Error('Failed to retrieve updated task.');
+      // Récupérer les sprintIds pour la synchronisation
+      const currentSprintId = currentTask.metadata?.sprintId;
+      const newSprintId = data.metadata?.sprintId;
+
+      // Mettre à jour la progression du sprint si la tâche est/était dans un sprint
+      if (currentSprintId) {
+        await sprintService.updateSprintProgress(currentSprintId);
+      }
+      // Si le sprint a changé, mettre à jour la progression du nouveau sprint aussi
+      if (newSprintId && newSprintId !== currentSprintId) {
+        await sprintService.updateSprintProgress(newSprintId);
       }
 
-      // Si la tâche est complétée et les assignés existent, distribuer les points XP
-      if (oldTask && updatedTask.status === 'done' && oldTask.status !== 'done' && oldTask.assignees && oldTask.assignees.length > 0) {
-        await this.distributeCompletionXP(id, oldTask);
-      }
-
+      // Créer un log d'activité
       await activityLogService.createLog({
         type: 'task',
-        action: updatedTask.status === 'done' ? 'complete' : 'update',
-        userId: updatedTask.assignees?.[0]?.id || oldTask?.assignees?.[0]?.id || '',
-        userName: updatedTask.assignees?.[0]?.name || oldTask?.assignees?.[0]?.name || '',
-        userAvatar: updatedTask.assignees?.[0]?.avatar || oldTask?.assignees?.[0]?.avatar || '',
-        targetId: id,
-        targetName: updatedTask.title || oldTask?.title || '',
-        details: updatedTask.status === 'done'
-          ? `a terminé la tâche "${updatedTask.title || oldTask?.title}"`
-          : `a mis à jour la tâche "${updatedTask.title || oldTask?.title}"`,
+        action: data.status === 'done' ? 'complete' : 'update',
+        userId: currentTask.assignees?.[0]?.id || '',
+        userName: currentTask.assignees?.[0]?.name || '',
+        userAvatar: currentTask.assignees?.[0]?.avatar || '',
+        targetId: taskId,
+        targetName: currentTask.title,
+        details: data.status === 'done'
+          ? `a terminé la tâche "${currentTask.title}"`
+          : `a mis à jour la tâche "${currentTask.title}"`,
         metadata: {
-          status: updatedTask.status,
-          progress: updatedTask.progress,
+          status: data.status || currentTask.status,
+          progress,
           changes: Object.keys(data).filter(key => key !== 'updatedAt')
         }
       });
 
-      return updatedTask; // Retourne la tâche complète et fraîchement récupérée
+      // Retourner la tâche mise à jour
+      const updatedTask: Task = {
+        ...currentTask,
+        ...updateData,
+        progress,
+        id: taskId
+      };
+
+      return updatedTask;
     } catch (error) {
       console.error('Error updating task:', error);
       throw error;

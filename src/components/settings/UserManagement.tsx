@@ -1,11 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { 
-  Shield, UserPlus, Edit2, Trash2, Lock, Users, X, Save, Eye, EyeOff, Image, Link2, AlertTriangle 
+  Shield, UserPlus, Edit2, Trash2, X, Save, Eye, EyeOff, Link2
 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
-import { collection, getDocs, doc, updateDoc, deleteDoc, setDoc } from 'firebase/firestore'; 
-import { createUserWithEmailAndPassword } from 'firebase/auth'; 
-import { db, auth } from '../../lib/firebase';
+import { collection, getDocs, doc, deleteDoc } from 'firebase/firestore'; 
+import { db } from '../../lib/firebase';
 import { signUp, updateUserProfile as authServiceUpdateUserProfile } from '../../lib/auth'; 
 import type { UserProfile, UserRole } from '../../types/auth';
 import { ROLE_PERMISSIONS } from '../../types/auth'; 
@@ -13,8 +12,11 @@ import type { TeamMember } from '../../types/team';
 import { teamService } from '../../services/teamService';
 import LoadingState from '../LoadingState'; 
 import ErrorState from '../ErrorState';
+import RolePermissionsManager from './RolePermissionsManager';
 
 const DEFAULT_AVATAR = 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=150';
+
+type Tab = 'users' | 'permissions';
 
 const UserManagement: React.FC = () => {
   const { userProfile } = useAuth();
@@ -28,6 +30,7 @@ const UserManagement: React.FC = () => {
   const [selectedUser, setSelectedUser] = useState<UserProfile | null>(null);
   const [showPassword, setShowPassword] = useState(false);
   const [passwordError, setPasswordError] = useState('');
+  const [activeTab, setActiveTab] = useState<Tab>('users');
 
   const [formData, setFormData] = useState({
     email: '',
@@ -115,7 +118,7 @@ const UserManagement: React.FC = () => {
       );
       
       const updates: Partial<UserProfile> = {
-          managerId: formData.managerId || null,
+          managerId: formData.managerId || undefined,
           avatar: formData.avatar || DEFAULT_AVATAR,
           permissions: formData.permissions.length > 0 ? formData.permissions : undefined
       };
@@ -144,9 +147,9 @@ const UserManagement: React.FC = () => {
       setLoading(true);
       
       const updates: Partial<UserProfile> = {
-        displayName: formData.displayName || null,
+        displayName: formData.displayName || undefined,
         role: formData.role,
-        managerId: formData.managerId || null,
+        managerId: formData.managerId || undefined,
         avatar: formData.avatar || DEFAULT_AVATAR,
         permissions: formData.permissions,
       };
@@ -195,7 +198,7 @@ const UserManagement: React.FC = () => {
       role: user.role,
       avatar: user.avatar || '',
       managerId: user.managerId || '',
-      permissions: user.permissions || []
+      permissions: [...(ROLE_PERMISSIONS[user.role] as unknown as string[])]
     });
     setShowEditModal(true);
   };
@@ -523,135 +526,165 @@ const UserManagement: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      {/* En-tête */}
+      {/* En-tête avec onglets */}
       <div className="bg-gradient-to-r from-indigo-600 to-purple-600 rounded-lg p-6 text-white">
         <div className="flex items-center gap-3 mb-6">
           <Shield className="w-8 h-8" />
           <div>
             <h2 className="text-2xl font-bold">Gestion des Utilisateurs</h2>
-            <p className="text-indigo-100">Gérez les rôles et permissions des utilisateurs</p>
+            <p className="text-indigo-100">Gérez les utilisateurs, les rôles et les permissions</p>
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div className="bg-white/10 rounded-lg p-4">
-            <div className="text-lg mb-1">Total Utilisateurs</div>
-            <div className="text-3xl font-bold">{users.length}</div>
-          </div>
-
-          <div className="bg-white/10 rounded-lg p-4">
-            <div className="text-lg mb-1">Administrateurs</div>
-            <div className="text-3xl font-bold">
-              {users.filter(u => u.role === 'admin' || u.role === 'superadmin').length}
-            </div>
-          </div>
-
-          <div className="bg-white/10 rounded-lg p-4">
-            <div className="text-lg mb-1">Utilisateurs Actifs</div>
-            <div className="text-3xl font-bold">
-              {users.filter(u => u.isActive).length}
-            </div>
-          </div>
+        <div className="flex space-x-4 border-b border-white/20">
+          <button
+            className={`px-4 py-2 text-sm font-medium ${
+              activeTab === 'users'
+                ? 'border-b-2 border-white text-white'
+                : 'text-indigo-200 hover:text-white'
+            }`}
+            onClick={() => setActiveTab('users')}
+          >
+            Utilisateurs
+          </button>
+          <button
+            className={`px-4 py-2 text-sm font-medium ${
+              activeTab === 'permissions'
+                ? 'border-b-2 border-white text-white'
+                : 'text-indigo-200 hover:text-white'
+            }`}
+            onClick={() => setActiveTab('permissions')}
+          >
+            Permissions et Rôles
+          </button>
         </div>
       </div>
 
-      {/* Liste des utilisateurs */}
-      <div className="bg-white rounded-lg shadow-md dark:bg-gray-800">
-        <div className="p-6">
-          <div className="flex justify-between items-center mb-6">
-            <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Liste des utilisateurs</h3>
-            <button
-              onClick={() => setShowAddModal(true)}
-              className="flex items-center gap-2 bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700"
-            >
-              <UserPlus className="w-4 h-4" />
-              Ajouter un utilisateur
-            </button>
+      {/* Contenu des onglets */}
+      {activeTab === 'users' ? (
+        <>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="bg-white/10 rounded-lg p-4">
+              <div className="text-lg mb-1">Total Utilisateurs</div>
+              <div className="text-3xl font-bold">{users.length}</div>
+            </div>
+
+            <div className="bg-white/10 rounded-lg p-4">
+              <div className="text-lg mb-1">Administrateurs</div>
+              <div className="text-3xl font-bold">
+                {users.filter(u => u.role === 'admin' || u.role === 'superadmin').length}
+              </div>
+            </div>
+
+            <div className="bg-white/10 rounded-lg p-4">
+              <div className="text-lg mb-1">Utilisateurs Actifs</div>
+              <div className="text-3xl font-bold">
+                {users.filter(u => u.isActive).length}
+              </div>
+            </div>
           </div>
 
-          <div className="space-y-4">
-            {users.map((user) => {
-              const manager = users.find(u => u.uid === user.managerId);
-              const linkedMember = teamMembers.find(m => m.id === user.linkedMemberId);
-              
-              return (
-                <div
-                  key={user.uid}
-                  className="flex items-center justify-between p-4 bg-gray-50 rounded-lg hover:bg-gray-100 dark:bg-gray-700/30 dark:hover:bg-gray-700"
+          {/* Liste des utilisateurs */}
+          <div className="bg-white rounded-lg shadow-md dark:bg-gray-800">
+            <div className="p-6">
+              <div className="flex justify-between items-center mb-6">
+                <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Liste des utilisateurs</h3>
+                <button
+                  onClick={() => setShowAddModal(true)}
+                  className="flex items-center gap-2 bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700"
                 >
-                  <div className="flex items-center gap-4">
-                    <img
-                      src={user.avatar || DEFAULT_AVATAR}
-                      alt={user.displayName || user.email}
-                      className="w-10 h-10 rounded-full object-cover"
-                    />
-                    <div>
-                      <div className="font-medium text-gray-900 dark:text-white">
-                        {user.displayName || user.email}
+                  <UserPlus className="w-4 h-4" />
+                  Ajouter un utilisateur
+                </button>
+              </div>
+
+              <div className="space-y-4">
+                {users.map((user) => {
+                  const manager = users.find(u => u.uid === user.managerId);
+                  const linkedMember = teamMembers.find(m => m.id === user.linkedMemberId);
+                  
+                  return (
+                    <div
+                      key={user.uid}
+                      className="flex items-center justify-between p-4 bg-gray-50 rounded-lg hover:bg-gray-100 dark:bg-gray-700/30 dark:hover:bg-gray-700"
+                    >
+                      <div className="flex items-center gap-4">
+                        <img
+                          src={user.avatar || DEFAULT_AVATAR}
+                          alt={user.displayName || user.email}
+                          className="w-10 h-10 rounded-full object-cover"
+                        />
+                        <div>
+                          <div className="font-medium text-gray-900 dark:text-white">
+                            {user.displayName || user.email}
+                          </div>
+                          <div className="text-sm text-gray-500 dark:text-gray-400">{user.email}</div>
+                          {manager && (
+                            <div className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                              Manager: {manager.displayName || manager.email}
+                            </div>
+                          )}
+                          {linkedMember && (
+                            <div className="text-xs text-blue-600 dark:text-blue-400 mt-1">
+                              Lié à: {linkedMember.name}
+                            </div>
+                          )}
+                        </div>
                       </div>
-                      <div className="text-sm text-gray-500 dark:text-gray-400">{user.email}</div>
-                      {manager && (
-                        <div className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-                          Manager: {manager.displayName || manager.email}
-                        </div>
-                      )}
-                      {linkedMember && (
-                        <div className="text-xs text-blue-600 dark:text-blue-400 mt-1">
-                          Lié à: {linkedMember.name}
-                        </div>
-                      )}
-                    </div>
-                  </div>
 
-                  <div className="flex items-center gap-4">
-                    <span className={`px-2 py-1 rounded-full text-xs ${
-                      user.role === 'superadmin' ? 'bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-300' :
-                      user.role === 'admin' ? 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300' :
-                      user.role === 'manager' ? 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300' :
-                      user.role === 'team_lead' ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300' :
-                      user.role === 'developer' ? 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-300' :
-                      'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300'
-                    }`}>
-                      {user.role}
-                    </span>
+                      <div className="flex items-center gap-4">
+                        <span className={`px-2 py-1 rounded-full text-xs ${
+                          user.role === 'superadmin' ? 'bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-300' :
+                          user.role === 'admin' ? 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300' :
+                          user.role === 'manager' ? 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300' :
+                          user.role === 'team_lead' ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300' :
+                          user.role === 'developer' ? 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-300' :
+                          'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300'
+                        }`}>
+                          {user.role}
+                        </span>
 
-                    <div className="flex items-center gap-2">
-                      <button
-                        onClick={() => handleLinkClick(user)}
-                        className="p-2 text-gray-400 hover:text-blue-600 rounded-lg dark:text-gray-500 dark:hover:text-blue-400"
-                        title="Lier à un membre"
-                      >
-                        <Link2 className="w-4 h-4" />
-                      </button>
-                      <button
-                        onClick={() => handleEditClick(user)}
-                        className="p-2 text-gray-400 hover:text-blue-600 rounded-lg dark:text-gray-500 dark:hover:text-blue-400"
-                        title="Modifier"
-                      >
-                        <Edit2 className="w-4 h-4" />
-                      </button>
-                      {user.role !== 'superadmin' && (
-                        <button
-                          onClick={() => handleDeleteUser(user.uid)}
-                          className="p-2 text-gray-400 hover:text-red-600 rounded-lg dark:text-gray-500 dark:hover:text-red-400"
-                          title="Supprimer"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      )}
+                        <div className="flex items-center gap-2">
+                          <button
+                            onClick={() => handleLinkClick(user)}
+                            className="p-2 text-gray-400 hover:text-blue-600 rounded-lg dark:text-gray-500 dark:hover:text-blue-400"
+                            title="Lier à un membre"
+                          >
+                            <Link2 className="w-4 h-4" />
+                          </button>
+                          <button
+                            onClick={() => handleEditClick(user)}
+                            className="p-2 text-gray-400 hover:text-blue-600 rounded-lg dark:text-gray-500 dark:hover:text-blue-400"
+                            title="Modifier"
+                          >
+                            <Edit2 className="w-4 h-4" />
+                          </button>
+                          {user.role !== 'superadmin' && (
+                            <button
+                              onClick={() => handleDeleteUser(user.uid)}
+                              className="p-2 text-gray-400 hover:text-red-600 rounded-lg dark:text-gray-500 dark:hover:text-red-400"
+                              title="Supprimer"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          )}
+                        </div>
+                      </div>
                     </div>
-                  </div>
-                </div>
-              );
-            })}
+                  );
+                })}
+              </div>
+            </div>
           </div>
-        </div>
-      </div>
 
-      {/* Modals */}
-      {showAddModal && <UserModal />}
-      {showEditModal && <UserModal isEdit />}
-      {showLinkModal && <LinkModal />}
+          {/* Modals */}
+          {showAddModal && <UserModal />}
+          {showEditModal && <UserModal isEdit />}
+          {showLinkModal && <LinkModal />}
+        </>
+      ) : (
+        <RolePermissionsManager />
+      )}
     </div>
   );
 };

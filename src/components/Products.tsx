@@ -3,6 +3,7 @@ import { Package } from 'lucide-react';
 import { productService } from '../services/productService';
 import type { Product } from '../types/product';
 import { useAuth } from '../contexts/AuthContext';
+import { Timestamp } from 'firebase/firestore';
 import CreateProductModal from './modals/CreateProductModal';
 import ViewProductModal from './modals/ViewProductModal';
 import EditProductModal from './modals/EditProductModal';
@@ -94,20 +95,24 @@ const Products: React.FC = () => {
 
     // Filtre de date
     if (filters.dateRange.start) {
+      const startFilterDate = new Date(filters.dateRange.start);
       filtered = filtered.filter(product => {
-        const startDate = product.startDate && typeof product.startDate.toDate === 'function' 
+        if (!product.startDate) return false;
+        const productStartDate = product.startDate instanceof Timestamp 
           ? product.startDate.toDate() 
           : new Date(product.startDate);
-        return startDate >= new Date(filters.dateRange.start);
+        return productStartDate >= startFilterDate;
       });
     }
     
     if (filters.dateRange.end) {
+      const endFilterDate = new Date(filters.dateRange.end);
       filtered = filtered.filter(product => {
-        const startDate = product.startDate && typeof product.startDate.toDate === 'function' 
+        if (!product.startDate) return false;
+        const productStartDate = product.startDate instanceof Timestamp 
           ? product.startDate.toDate() 
           : new Date(product.startDate);
-        return startDate <= new Date(filters.dateRange.end);
+        return productStartDate <= endFilterDate;
       });
     }
 
@@ -133,9 +138,36 @@ const Products: React.FC = () => {
     try {
       setLoading(true);
       await productService.updateProduct(productId, productData);
-      setProducts(prev => prev.map(product => 
-        product.id === productId ? { ...product, ...productData } : product
-      ));
+      
+      // Mettre à jour le state en conservant les Timestamps
+      setProducts(prev => prev.map(product => {
+        if (product.id === productId) {
+          // S'assurer que les dates sont des Timestamps valides
+          let updatedStartDate = product.startDate;
+          let updatedEndDate = product.endDate;
+
+          if (productData.startDate) {
+            updatedStartDate = productData.startDate instanceof Date 
+              ? Timestamp.fromDate(productData.startDate)
+              : productData.startDate;
+          }
+
+          if (productData.endDate) {
+            updatedEndDate = productData.endDate instanceof Date 
+              ? Timestamp.fromDate(productData.endDate)
+              : productData.endDate;
+          }
+
+          return {
+            ...product,
+            ...productData,
+            startDate: updatedStartDate,
+            endDate: updatedEndDate
+          };
+        }
+        return product;
+      }));
+      
       setEditProduct(null);
     } catch (err) {
       setError(err as Error);

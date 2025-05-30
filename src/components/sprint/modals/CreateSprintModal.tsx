@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { X, Calendar, Package, Target, Save, Search } from 'lucide-react';
 import type { Product } from '../../../types/product';
 import type { Sprint } from '../../../types/sprint';
@@ -9,6 +9,23 @@ interface CreateSprintModalProps {
   onSubmit: (data: Omit<Sprint, 'id' | 'createdAt' | 'updatedAt'>) => Promise<void>;
   products: Product[];
 }
+
+// Fonction pour générer le nom du sprint
+const generateSprintName = (startDate: Date): string => {
+  const weekNumber = getWeekNumber(startDate);
+  const year = startDate.getFullYear();
+  const weekStr = weekNumber.toString().padStart(2, '0');
+  return `EY-S${weekStr}-${year}`;
+};
+
+// Fonction pour obtenir le numéro de la semaine
+const getWeekNumber = (date: Date): number => {
+  const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+  const dayNum = d.getUTCDay() || 7;
+  d.setUTCDate(d.getUTCDate() + 4 - dayNum);
+  const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+  return Math.ceil((((d.getTime() - yearStart.getTime()) / 86400000) + 1) / 7);
+};
 
 const CreateSprintModal: React.FC<CreateSprintModalProps> = ({
   onClose,
@@ -25,7 +42,7 @@ const CreateSprintModal: React.FC<CreateSprintModalProps> = ({
   twoWeeksLater.setDate(twoWeeksLater.getDate() + 14);
   
   const [formData, setFormData] = useState({
-    name: '',
+    name: generateSprintName(today),
     goal: '',
     productIds: [] as string[],
     mainProductId: '',
@@ -37,10 +54,19 @@ const CreateSprintModal: React.FC<CreateSprintModalProps> = ({
     tasks: []
   });
 
+  // Mettre à jour le nom du sprint quand la date de début change
+  useEffect(() => {
+    const startDate = new Date(formData.startDate);
+    setFormData(prev => ({
+      ...prev,
+      name: generateSprintName(startDate)
+    }));
+  }, [formData.startDate]);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
-    if (!formData.name || !formData.goal || !formData.mainProductId || !formData.startDate || !formData.endDate) {
+    if (!formData.goal || !formData.mainProductId || !formData.startDate || !formData.endDate) {
       setError('Veuillez remplir tous les champs obligatoires');
       return;
     }
@@ -57,11 +83,9 @@ const CreateSprintModal: React.FC<CreateSprintModalProps> = ({
       setLoading(true);
       setError(null);
       
-      // Use mainProductId as the primary product for the sprint
-      // and store all selected productIds in metadata
       await onSubmit({
         ...formData,
-        productId: formData.mainProductId, // Main product for the sprint
+        productId: formData.mainProductId,
         startDate: Timestamp.fromDate(startDate),
         endDate: Timestamp.fromDate(endDate),
         metadata: {
@@ -154,7 +178,7 @@ const CreateSprintModal: React.FC<CreateSprintModalProps> = ({
         )}
 
         <form onSubmit={handleSubmit} className="p-6 space-y-4">
-          {/* Nom du sprint */}
+          {/* Nom du sprint (désactivé car généré automatiquement) */}
           <div>
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
               Nom du sprint
@@ -162,11 +186,12 @@ const CreateSprintModal: React.FC<CreateSprintModalProps> = ({
             <input
               type="text"
               value={formData.name}
-              onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-              placeholder="ex: Sprint 1 - MVP"
-              className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500 dark:bg-gray-700 dark:text-white"
-              required
+              disabled
+              className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-gray-50 dark:bg-gray-700 text-gray-500 dark:text-gray-400 cursor-not-allowed"
             />
+            <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+              Le nom du sprint est généré automatiquement en fonction de la date de début
+            </p>
           </div>
 
           {/* Produits */}
