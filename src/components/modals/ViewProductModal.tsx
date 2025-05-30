@@ -1,5 +1,5 @@
 import React from 'react';
-import { X, Tag, Calendar, Package, Clock, DollarSign } from 'lucide-react';
+import { X, Tag, Calendar, Package, Clock, DollarSign, ExternalLink } from 'lucide-react';
 import type { Product } from '../../types/product';
 
 interface ViewProductModalProps {
@@ -180,6 +180,75 @@ const ViewProductModal: React.FC<ViewProductModalProps> = ({ product, onClose })
                         </span>
                       ))}
                     </div>
+                  </div>
+                )}
+
+                {/* URLs des environnements */}
+                {product.metadata.environments && (
+                  <div>
+                    <div className="text-sm text-gray-500 dark:text-gray-400 mb-2">Environnements</div>
+                    <div className="space-y-2">
+                      {product.metadata.environments.dev && (
+                        <div>
+                          <div className="text-sm text-gray-500 dark:text-gray-400">Développement</div>
+                          <a 
+                            href={product.metadata.environments.dev}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300 flex items-center gap-1"
+                          >
+                            {product.metadata.environments.dev}
+                            <ExternalLink className="w-4 h-4" />
+                          </a>
+                        </div>
+                      )}
+                      
+                      {product.metadata.environments.staging && (
+                        <div>
+                          <div className="text-sm text-gray-500 dark:text-gray-400">Staging</div>
+                          <a 
+                            href={product.metadata.environments.staging}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300 flex items-center gap-1"
+                          >
+                            {product.metadata.environments.staging}
+                            <ExternalLink className="w-4 h-4" />
+                          </a>
+                        </div>
+                      )}
+                      
+                      {product.metadata.environments.prod && (
+                        <div>
+                          <div className="text-sm text-gray-500 dark:text-gray-400">Production</div>
+                          <a 
+                            href={product.metadata.environments.prod}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300 flex items-center gap-1"
+                          >
+                            {product.metadata.environments.prod}
+                            <ExternalLink className="w-4 h-4" />
+                          </a>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                {/* Repository */}
+                {product.metadata.repository && (
+                  <div>
+                    <div className="text-sm text-gray-500 dark:text-gray-400 mb-2">Repository</div>
+                    <a 
+                      href={product.metadata.repository}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300 flex items-center gap-1"
+                    >
+                      {product.metadata.repository}
+                      <ExternalLink className="w-4 h-4" />
+                    </a>
                   </div>
                 )}
               </div>
