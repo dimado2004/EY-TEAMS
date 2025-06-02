@@ -113,14 +113,34 @@ const Tasks: React.FC = () => {
   };
 
   const handleDeleteTask = async (task: Task) => {
+    if (!task || !task.id) {
+      console.error('Tentative de suppression d\'une tâche invalide');
+      toast.error('Erreur: tâche invalide');
+      return;
+    }
+
     try {
       setLoading(true);
       await taskService.deleteTask(task.id);
+      
+      // Mise à jour de l'état local des tâches
+      setTasks(prev => prev.filter(t => t.id !== task.id));
+      
+      // Mise à jour des états de l'interface
       setTaskToDelete(null);
-      toast.success('✨ Tâche supprimée avec succès');
+      
+      // Si la tâche était en cours de visualisation ou d'édition, fermer les modales
+      if (viewTask?.id === task.id) setViewTask(null);
+      if (editTask?.id === task.id) setEditTask(null);
+      
+      toast.success('Tâche supprimée avec succès');
+      
+      // Recharger les données pour s'assurer de la synchronisation
+      await loadData();
     } catch (error) {
       console.error('Erreur lors de la suppression de la tâche:', error);
-      toast.error('❌ Erreur lors de la suppression de la tâche');
+      setError(error as Error);
+      toast.error('Erreur lors de la suppression de la tâche');
     } finally {
       setLoading(false);
     }
@@ -185,6 +205,17 @@ const Tasks: React.FC = () => {
     done: []
   };
 
+  // Fonction de confirmation de suppression
+  const onDeleteConfirm = (taskId: string) => {
+    const taskToConfirm = tasks.find(t => t.id === taskId);
+    if (!taskToConfirm) {
+      console.error('Tâche non trouvée:', taskId);
+      toast.error('Erreur: tâche non trouvée');
+      return;
+    }
+    setTaskToDelete(taskToConfirm);
+  };
+
   if (loading && !tasks.length) {
     return <LoadingState message="Chargement des tâches..." />;
   }
@@ -242,7 +273,7 @@ const Tasks: React.FC = () => {
               isSuperAdmin={isSuperAdmin}
               onViewTask={setViewTask}
               onEditTask={setEditTask}
-              onDeleteTask={handleDeleteTask}
+              onDeleteTask={onDeleteConfirm}
               onStatusChange={handleStatusChange}
             />
           ) : (
@@ -253,7 +284,7 @@ const Tasks: React.FC = () => {
               isSuperAdmin={isSuperAdmin}
               onViewTask={setViewTask}
               onEditTask={setEditTask}
-              onDeleteTask={handleDeleteTask}
+              onDeleteTask={onDeleteConfirm}
               onStatusChange={handleStatusChange}
             />
           )}

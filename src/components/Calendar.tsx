@@ -8,6 +8,7 @@ import { calendarService } from '../services/calendarService';
 import LoadingState from './LoadingState';
 import ErrorState from './ErrorState';
 import { toast } from 'react-hot-toast';
+import { Calendar as BigCalendar, dateFnsLocalizer } from 'react-big-calendar';
 
 const Calendar: React.FC = () => {
   const { userProfile } = useAuth();
@@ -18,7 +19,7 @@ const Calendar: React.FC = () => {
   const [events, setEvents] = useState<CalendarEvent[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
-  const [eventToDelete, setEventToDelete] = useState<CalendarEvent | null>(null);
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
 
   // États des filtres
   const [filters, setFilters] = useState({
@@ -79,18 +80,13 @@ const Calendar: React.FC = () => {
   };
 
   const handleDeleteEvent = async (event: CalendarEvent) => {
-    if (!window.confirm('Êtes-vous sûr de vouloir supprimer cet événement ?')) {
-      return;
-    }
-
     try {
       setLoading(true);
       await calendarService.deleteEvent(event.id);
-      setEventToDelete(null);
-      toast.success('✨ Événement supprimé avec succès');
+      toast.success('Événement supprimé avec succès');
     } catch (error) {
       console.error('Erreur lors de la suppression de l\'événement:', error);
-      toast.error('❌ Erreur lors de la suppression de l\'événement');
+      toast.error('Erreur lors de la suppression de l\'événement');
     } finally {
       setLoading(false);
     }
@@ -137,6 +133,53 @@ const Calendar: React.FC = () => {
     meetings: events.filter(e => e.type === 'meeting').length,
     deadlines: events.filter(e => e.type === 'deadline').length,
     upcoming: events.filter(e => new Date(e.start) > new Date()).length
+  };
+
+  // Modal de confirmation de suppression
+  const DeleteModal = () => (
+    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+      <div className="bg-white rounded-lg w-full max-w-md dark:bg-gray-800">
+        <div className="flex justify-between items-center p-6 border-b border-gray-200 dark:border-gray-700">
+          <h2 className="text-xl font-semibold text-gray-900 dark:text-white">
+            Confirmer la suppression
+          </h2>
+          <button
+            onClick={() => setShowDeleteModal(false)}
+            className="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+
+        <div className="p-6 space-y-4">
+          <p className="text-gray-700 dark:text-gray-300">
+            Êtes-vous sûr de vouloir supprimer cet événement ?
+          </p>
+
+          <div className="flex justify-end gap-4 mt-6">
+            <button
+              type="button"
+              onClick={() => setShowDeleteModal(false)}
+              className="px-4 py-2 text-gray-700 hover:text-gray-900 dark:text-gray-300 dark:hover:text-gray-100"
+            >
+              Annuler
+            </button>
+            <button
+              onClick={() => selectedEvent && handleDeleteEvent(selectedEvent)}
+              className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 flex items-center gap-2"
+            >
+              <Trash2 className="w-4 h-4" />
+              Supprimer
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+
+  const onDeleteEvent = (event: CalendarEvent) => {
+    setSelectedEvent(event);
+    setShowDeleteModal(true);
   };
 
   if (loading && !events.length) {
@@ -313,63 +356,7 @@ const Calendar: React.FC = () => {
         />
       )}
 
-      {/* Modal de confirmation de suppression */}
-      {eventToDelete && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
-          <div className="bg-white dark:bg-gray-800 rounded-lg w-full max-w-md">
-            <div className="p-6 border-b border-gray-200 dark:border-gray-700">
-              <div className="flex items-center gap-3">
-                <div className="flex-shrink-0 w-12 h-12 rounded-full bg-red-100 dark:bg-red-900/30 flex items-center justify-center">
-                  <AlertTriangle className="w-6 h-6 text-red-600 dark:text-red-400" />
-                </div>
-                <div>
-                  <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
-                    Confirmer la suppression
-                  </h3>
-                  <p className="text-sm text-gray-500 dark:text-gray-400">
-                    Cette action est irréversible
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            <div className="p-6">
-              <p className="text-gray-700 dark:text-gray-300">
-                Vous êtes sur le point de supprimer l'événement "{eventToDelete.title}". Cette action ne pourra pas être annulée.
-              </p>
-              <div className="mt-4 p-4 bg-gray-50 dark:bg-gray-700/30 rounded-lg">
-                <h4 className="font-medium text-gray-900 dark:text-white mb-2">
-                  Détails de l'événement :
-                </h4>
-                <ul className="space-y-2 text-sm text-gray-600 dark:text-gray-400">
-                  <li>Date : {new Date(eventToDelete.startDate).toLocaleDateString()}</li>
-                  <li>Heure : {eventToDelete.startTime} - {eventToDelete.endTime}</li>
-                  <li>Lieu : {eventToDelete.location || 'Non spécifié'}</li>
-                  <li>Participants : {eventToDelete.participants?.length || 0}</li>
-                </ul>
-              </div>
-            </div>
-
-            <div className="flex items-center justify-end gap-3 px-6 py-4 bg-gray-50 dark:bg-gray-700/30 rounded-b-lg">
-              <button
-                onClick={() => setEventToDelete(null)}
-                className="px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white"
-                disabled={loading}
-              >
-                Annuler
-              </button>
-              <button
-                onClick={() => handleDeleteEvent(eventToDelete)}
-                disabled={loading}
-                className="px-4 py-2 text-sm font-medium text-white bg-red-600 rounded-lg hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 disabled:opacity-50 flex items-center gap-2"
-              >
-                <Trash2 className="w-4 h-4" />
-                {loading ? 'Suppression...' : 'Supprimer l\'événement'}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      {showDeleteModal && <DeleteModal />}
     </div>
   );
 };

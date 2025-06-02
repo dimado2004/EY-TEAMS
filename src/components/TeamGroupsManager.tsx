@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Users, UserPlus, Search, Plus, Edit2, Trash2, ChevronLeft, UserCircle, Group as UserGroup, Image, AlertTriangle } from 'lucide-react';
+import { Users, UserPlus, Search, Plus, Edit2, Trash2, ChevronLeft, UserCircle, Group as UserGroup, Image, AlertTriangle, X } from 'lucide-react';
 import { teamGroupService } from '../services/teamGroupService';
 import { teamService } from '../services/teamService';
 import type { TeamGroup, TeamMember } from '../types/team';
@@ -24,7 +24,8 @@ const TeamGroupsManager: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [editGroup, setEditGroup] = useState<TeamGroup | null>(null);
-  const [groupToDelete, setGroupToDelete] = useState<{ id: string; name: string } | null>(null);
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [selectedGroup, setSelectedGroup] = useState<TeamGroup | null>(null);
 
   // Check if user can edit/create groups
   const canManageGroups = userProfile?.role !== 'viewer';
@@ -60,9 +61,11 @@ const TeamGroupsManager: React.FC = () => {
       await teamGroupService.createGroup(groupData, userProfile.uid);
       await loadData();
       setShowCreateModal(false);
-    } catch (err) {
-      console.error('Error creating group:', err);
-      setError(err as Error);
+      toast.success('Groupe créé avec succès');
+    } catch (error) {
+      console.error('Erreur lors de la création:', error);
+      setError(error as Error);
+      toast.error('Erreur lors de la création du groupe');
     } finally {
       setLoading(false);
     }
@@ -76,9 +79,11 @@ const TeamGroupsManager: React.FC = () => {
       await teamGroupService.updateGroup(groupId, updates, userProfile.uid);
       await loadData();
       setEditGroup(null);
-    } catch (err) {
-      console.error('Error updating group:', err);
-      setError(err as Error);
+      toast.success('Groupe mis à jour avec succès');
+    } catch (error) {
+      console.error('Erreur lors de la mise à jour:', error);
+      setError(error as Error);
+      toast.error('Erreur lors de la mise à jour du groupe');
     } finally {
       setLoading(false);
     }
@@ -87,20 +92,15 @@ const TeamGroupsManager: React.FC = () => {
   const handleDeleteGroup = async (groupId: string) => {
     if (!userProfile) return;
     
-    if (!window.confirm('Êtes-vous sûr de vouloir supprimer ce groupe ?')) {
-      return;
-    }
-    
     try {
       setLoading(true);
       await teamGroupService.deleteGroup(groupId, userProfile.uid);
-      setGroupToDelete(null);
-      toast.success('✨ Groupe supprimé avec succès');
+      toast.success('Groupe supprimé avec succès');
       await loadData();
-    } catch (err) {
-      console.error('Error deleting group:', err);
-      setError(err as Error);
-      toast.error('❌ Erreur lors de la suppression du groupe');
+    } catch (error) {
+      console.error('Erreur lors de la suppression:', error);
+      setError(error as Error);
+      toast.error('Erreur lors de la suppression du groupe');
     } finally {
       setLoading(false);
     }
@@ -119,6 +119,53 @@ const TeamGroupsManager: React.FC = () => {
   const membersWithoutGroup = teamMembers.filter(member => 
     !groups.some(group => group.members.includes(member.id))
   );
+
+  // Modal de confirmation de suppression
+  const DeleteModal = () => (
+    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+      <div className="bg-white rounded-lg w-full max-w-md dark:bg-gray-800">
+        <div className="flex justify-between items-center p-6 border-b border-gray-200 dark:border-gray-700">
+          <h2 className="text-xl font-semibold text-gray-900 dark:text-white">
+            Confirmer la suppression
+          </h2>
+          <button
+            onClick={() => setShowDeleteModal(false)}
+            className="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+
+        <div className="p-6 space-y-4">
+          <p className="text-gray-700 dark:text-gray-300">
+            Êtes-vous sûr de vouloir supprimer ce groupe ?
+          </p>
+
+          <div className="flex justify-end gap-4 mt-6">
+            <button
+              type="button"
+              onClick={() => setShowDeleteModal(false)}
+              className="px-4 py-2 text-gray-700 hover:text-gray-900 dark:text-gray-300 dark:hover:text-gray-100"
+            >
+              Annuler
+            </button>
+            <button
+              onClick={() => selectedGroup && handleDeleteGroup(selectedGroup.id)}
+              className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 flex items-center gap-2"
+            >
+              <Trash2 className="w-4 h-4" />
+              Supprimer
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+
+  const onDeleteGroup = (group: TeamGroup) => {
+    setSelectedGroup(group);
+    setShowDeleteModal(true);
+  };
 
   if (loading && !groups.length) {
     return <LoadingState message="Chargement des groupes..." />;
@@ -237,7 +284,7 @@ const TeamGroupsManager: React.FC = () => {
                         <Edit2 className="w-4 h-4" />
                       </button>
                       <button
-                        onClick={() => setGroupToDelete({ id: group.id, name: group.name })}
+                        onClick={() => onDeleteGroup(group)}
                         className="p-1 text-gray-400 hover:text-red-600 dark:text-gray-500 dark:hover:text-red-400"
                       >
                         <Trash2 className="w-4 h-4" />
@@ -371,64 +418,7 @@ const TeamGroupsManager: React.FC = () => {
         />
       )}
 
-      {/* Modal de confirmation de suppression */}
-      {groupToDelete && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
-          <div className="bg-white dark:bg-gray-800 rounded-lg w-full max-w-md">
-            <div className="p-6 border-b border-gray-200 dark:border-gray-700">
-              <div className="flex items-center gap-3">
-                <div className="flex-shrink-0 w-12 h-12 rounded-full bg-red-100 dark:bg-red-900/30 flex items-center justify-center">
-                  <AlertTriangle className="w-6 h-6 text-red-600 dark:text-red-400" />
-                </div>
-                <div>
-                  <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
-                    Confirmer la suppression
-                  </h3>
-                  <p className="text-sm text-gray-500 dark:text-gray-400">
-                    Cette action est irréversible
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            <div className="p-6">
-              <p className="text-gray-700 dark:text-gray-300">
-                Vous êtes sur le point de supprimer le groupe "{groupToDelete.name}". Cette action ne pourra pas être annulée.
-              </p>
-              <div className="mt-4 p-4 bg-gray-50 dark:bg-gray-700/30 rounded-lg">
-                <ul className="space-y-2 text-sm text-gray-600 dark:text-gray-400">
-                  <li className="flex items-center gap-2">
-                    <span className="w-1.5 h-1.5 bg-red-500 rounded-full"></span>
-                    Les membres du groupe seront retirés du groupe
-                  </li>
-                  <li className="flex items-center gap-2">
-                    <span className="w-1.5 h-1.5 bg-red-500 rounded-full"></span>
-                    Les permissions associées au groupe seront supprimées
-                  </li>
-                </ul>
-              </div>
-            </div>
-
-            <div className="flex items-center justify-end gap-3 px-6 py-4 bg-gray-50 dark:bg-gray-700/30 rounded-b-lg">
-              <button
-                onClick={() => setGroupToDelete(null)}
-                className="px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white"
-                disabled={loading}
-              >
-                Annuler
-              </button>
-              <button
-                onClick={() => handleDeleteGroup(groupToDelete.id)}
-                disabled={loading}
-                className="px-4 py-2 text-sm font-medium text-white bg-red-600 rounded-lg hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 disabled:opacity-50 flex items-center gap-2"
-              >
-                <Trash2 className="w-4 h-4" />
-                {loading ? 'Suppression...' : 'Supprimer le groupe'}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      {showDeleteModal && <DeleteModal />}
     </div>
   );
 };

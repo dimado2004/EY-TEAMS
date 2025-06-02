@@ -6,7 +6,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { collection, getDocs, doc, deleteDoc } from 'firebase/firestore'; 
 import { db } from '../../lib/firebase';
 import { signUp, updateUserProfile as authServiceUpdateUserProfile } from '../../lib/auth'; 
-import type { UserProfile, UserRole } from '../../types/auth';
+import type { UserProfile, UserRole, Permission } from '../../types/auth';
 import { ROLE_PERMISSIONS } from '../../types/auth'; 
 import type { TeamMember } from '../../types/team';
 import { teamService } from '../../services/teamService';
@@ -29,6 +29,7 @@ const UserManagement: React.FC = () => {
   const [showAddModal, setShowAddModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
   const [showLinkModal, setShowLinkModal] = useState(false);
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [selectedUser, setSelectedUser] = useState<UserProfile | null>(null);
   const [showPassword, setShowPassword] = useState(false);
   const [passwordError, setPasswordError] = useState('');
@@ -41,7 +42,7 @@ const UserManagement: React.FC = () => {
     role: 'viewer' as UserRole,
     avatar: '',
     managerId: '',
-    permissions: [] as string[]
+    permissions: [] as Permission[]
   });
 
   const [selectedMemberId, setSelectedMemberId] = useState<string>('');
@@ -178,10 +179,6 @@ const UserManagement: React.FC = () => {
   };
 
   const handleDeleteUser = async (userId: string) => {
-    if (!window.confirm('Êtes-vous sûr de vouloir supprimer cet utilisateur ?')) {
-      return;
-    }
-
     const loadingToastId = toastService.loading('🔄 Suppression de l\'utilisateur...');
 
     try {
@@ -189,6 +186,7 @@ const UserManagement: React.FC = () => {
       await deleteDoc(doc(db, 'users', userId));
       
       setUsers(prev => prev.filter(user => user.uid !== userId));
+      setShowDeleteModal(false);
       toastService.success('✨ Utilisateur supprimé avec succès', loadingToastId);
     } catch (err) {
       console.error('Erreur lors de la suppression:', err);
@@ -208,7 +206,7 @@ const UserManagement: React.FC = () => {
       role: user.role,
       avatar: user.avatar || '',
       managerId: user.managerId || '',
-      permissions: [...(ROLE_PERMISSIONS[user.role] as unknown as string[])]
+      permissions: [...(ROLE_PERMISSIONS[user.role] as unknown as Permission[])]
     });
     setShowEditModal(true);
   };
@@ -345,7 +343,7 @@ const UserManagement: React.FC = () => {
                 setFormData(prev => ({ 
                   ...prev, 
                   role: newRole,
-                  permissions: ROLE_PERMISSIONS[newRole] as string[]
+                  permissions: ROLE_PERMISSIONS[newRole] as Permission[]
                 }));
               }}
               className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white dark:border-gray-600"
@@ -363,7 +361,15 @@ const UserManagement: React.FC = () => {
                 Permissions spécifiques
               </label>
               <div className="grid grid-cols-2 gap-2 text-sm bg-gray-50 dark:bg-gray-700/30 p-3 rounded-lg">
-                {Object.values(ROLE_PERMISSIONS).flat().filter((value, index, self) => self.indexOf(value) === index).sort().map(permission => (
+                {([
+                  'manage_users', 'manage_roles', 'manage_teams', 'manage_projects',
+                  'view_analytics', 'manage_settings', 'manage_billing', 'manage_gamification',
+                  'manage_resources', 'approve_timesheets', 'view_gamification',
+                  'manage_team_projects', 'assign_tasks', 'view_team_analytics',
+                  'manage_team_resources', 'view_projects', 'manage_tasks',
+                  'submit_timesheets', 'view_personal_analytics',
+                  'view_feedback', 'submit_feedback'
+                ] as Permission[]).map(permission => (
                   <label key={permission} className="flex items-center space-x-2 text-gray-700 dark:text-gray-300">
                     <input
                       type="checkbox"
@@ -513,6 +519,50 @@ const UserManagement: React.FC = () => {
             </button>
           </div>
         </form>
+      </div>
+    </div>
+  );
+
+  // Composant Modal pour la suppression d'utilisateur
+  const DeleteModal = () => (
+    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+      <div className="bg-white rounded-lg w-full max-w-md dark:bg-gray-800">
+        <div className="flex justify-between items-center p-6 border-b border-gray-200 dark:border-gray-700">
+          <h2 className="text-xl font-semibold text-gray-900 dark:text-white">
+            Confirmer la suppression
+          </h2>
+          <button
+            onClick={() => setShowDeleteModal(false)}
+            className="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+
+        <div className="p-6 space-y-4">
+          <p className="text-gray-700 dark:text-gray-300">
+            Êtes-vous sûr de vouloir supprimer cet utilisateur ? Cette action est irréversible.
+          </p>
+
+          <div className="flex justify-end gap-4 mt-6">
+            <button
+              type="button"
+              onClick={() => setShowDeleteModal(false)}
+              className="px-4 py-2 text-gray-700 hover:text-gray-900 dark:text-gray-300 dark:hover:text-gray-100"
+              disabled={loading}
+            >
+              Annuler
+            </button>
+            <button
+              onClick={() => selectedUser && handleDeleteUser(selectedUser.uid)}
+              className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 flex items-center gap-2 disabled:opacity-50"
+              disabled={loading}
+            >
+              <Trash2 className="w-4 h-4" />
+              {loading ? 'Suppression...' : 'Supprimer'}
+            </button>
+          </div>
+        </div>
       </div>
     </div>
   );
@@ -672,7 +722,10 @@ const UserManagement: React.FC = () => {
                           </button>
                           {user.role !== 'superadmin' && (
                             <button
-                              onClick={() => handleDeleteUser(user.uid)}
+                              onClick={() => {
+                                setSelectedUser(user);
+                                setShowDeleteModal(true);
+                              }}
                               className="p-2 text-gray-400 hover:text-red-600 rounded-lg dark:text-gray-500 dark:hover:text-red-400"
                               title="Supprimer"
                             >
@@ -692,6 +745,7 @@ const UserManagement: React.FC = () => {
           {showAddModal && <UserModal />}
           {showEditModal && <UserModal isEdit />}
           {showLinkModal && <LinkModal />}
+          {showDeleteModal && <DeleteModal />}
         </>
       ) : (
         <RolePermissionsManager />

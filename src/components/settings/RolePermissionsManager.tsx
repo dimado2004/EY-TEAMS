@@ -3,154 +3,57 @@ import { Shield, Plus, Save, X, Trash2, RotateCcw, AlertTriangle } from 'lucide-
 import { doc, updateDoc, getDoc, setDoc, collection, query, where, getDocs, writeBatch } from 'firebase/firestore';
 import { db } from '../../lib/firebase';
 import { ROLE_PERMISSIONS } from '../../types/auth';
-import type { UserRole } from '../../types/auth';
+import type { UserRole, Permission } from '../../types/auth';
 import toast, { Toaster } from 'react-hot-toast';
 import { toastConfig } from '../../config/toast';
 
-interface Permission {
-  name: string;
-  description: string;
-}
-
-const DEFAULT_PERMISSIONS: Permission[] = [
-  { name: 'manage_users', description: 'Gérer les utilisateurs' },
-  { name: 'manage_roles', description: 'Gérer les rôles et permissions' },
-  { name: 'manage_teams', description: 'Gérer les équipes' },
-  { name: 'manage_projects', description: 'Gérer les projets' },
-  { name: 'view_analytics', description: 'Voir les analyses' },
-  { name: 'manage_settings', description: 'Gérer les paramètres' },
-  { name: 'manage_billing', description: 'Gérer la facturation' },
-  { name: 'manage_gamification', description: 'Gérer la gamification' },
-  { name: 'manage_resources', description: 'Gérer les ressources' },
-  { name: 'approve_timesheets', description: 'Approuver les feuilles de temps' },
-  { name: 'manage_team_projects', description: 'Gérer les projets d\'équipe' },
-  { name: 'assign_tasks', description: 'Assigner des tâches' },
-  { name: 'view_team_analytics', description: 'Voir les analyses d\'équipe' },
-  { name: 'manage_team_resources', description: 'Gérer les ressources d\'équipe' },
-  { name: 'manage_tasks', description: 'Gérer les tâches' },
-  { name: 'submit_timesheets', description: 'Soumettre des feuilles de temps' },
-  { name: 'view_personal_analytics', description: 'Voir ses analyses personnelles' },
-  { name: 'view_feedback', description: 'Voir les retours' },
-  { name: 'submit_feedback', description: 'Soumettre des retours' },
-  { name: 'view_gamification', description: 'Voir la gamification' }
-];
+// Liste des permissions par défaut avec leurs descriptions
+const PERMISSION_DESCRIPTIONS: Record<Permission, string> = {
+  manage_users: 'Gérer les utilisateurs',
+  manage_roles: 'Gérer les rôles et permissions',
+  manage_teams: 'Gérer les équipes',
+  manage_projects: 'Gérer les projets',
+  view_analytics: 'Voir les analyses',
+  manage_settings: 'Gérer les paramètres',
+  manage_billing: 'Gérer la facturation',
+  manage_gamification: 'Gérer la gamification',
+  manage_resources: 'Gérer les ressources',
+  approve_timesheets: 'Approuver les feuilles de temps',
+  manage_team_projects: 'Gérer les projets d\'équipe',
+  assign_tasks: 'Assigner des tâches',
+  view_team_analytics: 'Voir les analyses d\'équipe',
+  manage_team_resources: 'Gérer les ressources d\'équipe',
+  view_projects: 'Voir les projets',
+  manage_tasks: 'Gérer les tâches',
+  submit_timesheets: 'Soumettre des feuilles de temps',
+  view_personal_analytics: 'Voir ses analyses personnelles',
+  view_feedback: 'Voir les retours',
+  submit_feedback: 'Soumettre des retours',
+  view_gamification: 'Voir la gamification'
+};
 
 const RolePermissionsManager: React.FC = () => {
-  const [rolePermissions, setRolePermissions] = useState<Record<UserRole, string[]>>(() => {
+  const [rolePermissions, setRolePermissions] = useState<Record<UserRole, Permission[]>>(() => {
     // S'assurer que le superadmin a toutes les permissions dès l'initialisation
     const initialPermissions = Object.entries(ROLE_PERMISSIONS).reduce((acc, [role, perms]) => ({
       ...acc,
       [role]: [...perms]
-    }), {} as Record<UserRole, string[]>);
+    }), {} as Record<UserRole, Permission[]>);
 
     // Ajouter toutes les permissions au superadmin
-    const allPermissions = DEFAULT_PERMISSIONS.map(p => p.name);
-    initialPermissions.superadmin = allPermissions;
+    initialPermissions.superadmin = Object.keys(PERMISSION_DESCRIPTIONS) as Permission[];
 
     return initialPermissions;
   });
-  const [newPermission, setNewPermission] = useState<Permission>({ name: '', description: '' });
-  const [permissions, setPermissions] = useState<Permission[]>(DEFAULT_PERMISSIONS);
-  const [showAddPermission, setShowAddPermission] = useState(false);
+
   const [loading, setLoading] = useState(false);
   const [hasChanges, setHasChanges] = useState(false);
   const [isResetting, setIsResetting] = useState(false);
   const [showResetConfirmModal, setShowResetConfirmModal] = useState(false);
-  const [permissionToDelete, setPermissionToDelete] = useState<string | null>(null);
-
-  useEffect(() => {
-    loadCustomPermissions();
-  }, []);
-
-  const loadCustomPermissions = async () => {
-    try {
-      const customPermissionsDoc = await getDoc(doc(db, 'settings', 'permissions'));
-      if (customPermissionsDoc.exists()) {
-        const customPermissions = customPermissionsDoc.data().permissions as Permission[];
-        const newPermissions = [...DEFAULT_PERMISSIONS, ...customPermissions];
-        setPermissions(newPermissions);
-        
-        // Mettre à jour les permissions du superadmin avec toutes les permissions disponibles
-        setRolePermissions(prev => ({
-          ...prev,
-          superadmin: newPermissions.map(p => p.name)
-        }));
-      }
-    } catch (error) {
-      console.error('Erreur lors du chargement des permissions personnalisées:', error);
-    }
-  };
-
-  const handleAddPermission = async () => {
-    if (!newPermission.name || !newPermission.description) return;
-
-    try {
-      setLoading(true);
-      const permissionsRef = doc(db, 'settings', 'permissions');
-      const permissionsDoc = await getDoc(permissionsRef);
-      
-      const updatedPermissions = [...permissions, newPermission];
-      
-      if (permissionsDoc.exists()) {
-        await updateDoc(permissionsRef, {
-          permissions: updatedPermissions
-        });
-      } else {
-        await setDoc(permissionsRef, {
-          permissions: updatedPermissions
-        });
-      }
-
-      setPermissions(updatedPermissions);
-      
-      // Ajouter automatiquement la nouvelle permission au superadmin
-      setRolePermissions(prev => ({
-        ...prev,
-        superadmin: [...prev.superadmin, newPermission.name]
-      }));
-
-      setNewPermission({ name: '', description: '' });
-      setShowAddPermission(false);
-      setHasChanges(true);
-    } catch (error) {
-      console.error('Erreur lors de l\'ajout de la permission:', error);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleDeletePermission = async (permissionName: string) => {
-    try {
-      setLoading(true);
-      const updatedPermissions = permissions.filter(p => p.name !== permissionName);
-      
-      await updateDoc(doc(db, 'settings', 'permissions'), {
-        permissions: updatedPermissions
-      });
-
-      setPermissions(updatedPermissions);
-      
-      // Mettre à jour les rôles qui utilisent cette permission
-      const updatedRolePermissions = { ...rolePermissions };
-      Object.keys(updatedRolePermissions).forEach(role => {
-        updatedRolePermissions[role as UserRole] = updatedRolePermissions[role as UserRole]
-          .filter(p => p !== permissionName);
-      });
-      setRolePermissions(updatedRolePermissions);
-      
-      await updateDoc(doc(db, 'settings', 'rolePermissions'), {
-        permissions: updatedRolePermissions
-      });
-
-      setPermissionToDelete(null);
-      toast.success('✨ Permission supprimée avec succès');
-    } catch (error) {
-      console.error('Erreur lors de la suppression de la permission:', error);
-      toast.error('❌ Erreur lors de la suppression de la permission');
-    } finally {
-      setLoading(false);
-    }
-  };
+  const [showAddPermission, setShowAddPermission] = useState(false);
+  const [permissionToDelete, setPermissionToDelete] = useState<Permission | null>(null);
+  const [newPermission, setNewPermission] = useState({ key: '', description: '' });
+  const [permissionDescriptions, setPermissionDescriptions] = useState<Record<Permission, string>>(PERMISSION_DESCRIPTIONS);
 
   const handleSaveChanges = async () => {
     try {
@@ -166,7 +69,7 @@ const RolePermissionsManager: React.FC = () => {
       await setDoc(rolePermissionsRef, rolePermissionsData, { merge: true });
 
       // 2. Récupérer tous les utilisateurs qui doivent être mis à jour
-      const usersToUpdate: { userId: string; role: UserRole; newPermissions: string[] }[] = [];
+      const usersToUpdate: { userId: string; role: UserRole; newPermissions: Permission[] }[] = [];
       
       // Pour chaque rôle qui a des permissions différentes des permissions par défaut
       for (const [role, permissions] of Object.entries(rolePermissions)) {
@@ -206,27 +109,24 @@ const RolePermissionsManager: React.FC = () => {
 
       setHasChanges(false);
       
-      // Afficher un toast de succès avec le nombre d'utilisateurs mis à jour
       toast.success(
         usersToUpdate.length > 0
           ? `✨ Permissions mises à jour pour ${usersToUpdate.length} utilisateur(s)`
-          : '✨ Permissions des rôles mises à jour',
-        toastConfig.success
+          : '✨ Permissions des rôles mises à jour'
       );
     } catch (error) {
       console.error('Erreur lors de la sauvegarde des permissions:', error);
       toast.error(
         error instanceof Error 
           ? `❌ Erreur : ${error.message}`
-          : '❌ Une erreur est survenue lors de la mise à jour des permissions',
-        toastConfig.error
+          : '❌ Une erreur est survenue lors de la mise à jour des permissions'
       );
     } finally {
       setLoading(false);
     }
   };
 
-  const togglePermissionForRole = (role: UserRole, permission: string) => {
+  const togglePermissionForRole = (role: UserRole, permission: Permission) => {
     // Ne rien faire si c'est le superadmin
     if (role === 'superadmin') return;
 
@@ -244,18 +144,12 @@ const RolePermissionsManager: React.FC = () => {
     try {
       setIsResetting(true);
       toast.loading('🔄 Réinitialisation des permissions en cours...', {
-        ...toastConfig.loading,
         id: 'reset-permissions',
       });
 
-      // 1. Réinitialiser l'état local avec toutes les permissions pour superadmin
-      const defaultRolePermissions = Object.entries(ROLE_PERMISSIONS).reduce((acc, [role, perms]) => ({
-        ...acc,
-        [role]: [...perms]
-      }), {} as Record<UserRole, string[]>);
-
-      // S'assurer que le superadmin a toutes les permissions
-      defaultRolePermissions.superadmin = permissions.map(p => p.name);
+      // 1. Réinitialiser l'état local avec les permissions par défaut
+      const defaultRolePermissions = { ...ROLE_PERMISSIONS };
+      defaultRolePermissions.superadmin = Object.keys(PERMISSION_DESCRIPTIONS) as Permission[];
 
       // 2. Sauvegarder les permissions par défaut dans Firestore
       await setDoc(doc(db, 'settings', 'rolePermissions'), defaultRolePermissions);
@@ -291,7 +185,6 @@ const RolePermissionsManager: React.FC = () => {
       toast.success(
         `✨ Réinitialisation réussie ! ${userCount} utilisateur(s) mis à jour`,
         {
-          ...toastConfig.success,
           id: 'reset-permissions',
         }
       );
@@ -302,7 +195,6 @@ const RolePermissionsManager: React.FC = () => {
           ? `❌ Erreur lors de la réinitialisation : ${error.message}`
           : '❌ Une erreur est survenue lors de la réinitialisation des permissions',
         {
-          ...toastConfig.error,
           id: 'reset-permissions',
         }
       );
@@ -311,13 +203,98 @@ const RolePermissionsManager: React.FC = () => {
     }
   };
 
+  const handleAddPermission = async () => {
+    if (!newPermission.key || !newPermission.description) {
+      toast.error('Veuillez remplir tous les champs');
+      return;
+    }
+
+    const permissionKey = newPermission.key.toLowerCase().replace(/\s+/g, '_') as Permission;
+
+    if (permissionDescriptions[permissionKey]) {
+      toast.error('Cette permission existe déjà');
+      return;
+    }
+
+    try {
+      setLoading(true);
+
+      // Mettre à jour le document des descriptions de permissions
+      const settingsRef = doc(db, 'settings', 'permissions');
+      await setDoc(settingsRef, {
+        descriptions: {
+          ...permissionDescriptions,
+          [permissionKey]: newPermission.description
+        }
+      }, { merge: true });
+
+      // Mettre à jour l'état local
+      setPermissionDescriptions(prev => ({
+        ...prev,
+        [permissionKey]: newPermission.description
+      }));
+
+      // Réinitialiser le formulaire
+      setNewPermission({ key: '', description: '' });
+      setShowAddPermission(false);
+      
+      toast.success('✨ Permission ajoutée avec succès');
+    } catch (error) {
+      console.error('Erreur lors de l\'ajout de la permission:', error);
+      toast.error(
+        error instanceof Error 
+          ? `❌ Erreur : ${error.message}`
+          : '❌ Une erreur est survenue lors de l\'ajout de la permission'
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleDeletePermission = async (permission: Permission) => {
+    // Vérifier si la permission est utilisée
+    if (Object.values(ROLE_PERMISSIONS).some(perms => perms.includes(permission))) {
+      toast.error('Cette permission est utilisée par au moins un rôle');
+      return;
+    }
+
+    try {
+      setLoading(true);
+
+      // Supprimer la permission des descriptions
+      const { [permission]: _removedPermission, ...remainingDescriptions } = permissionDescriptions;
+
+      // Mettre à jour le document des descriptions de permissions
+      const settingsRef = doc(db, 'settings', 'permissions');
+      await setDoc(settingsRef, {
+        descriptions: remainingDescriptions
+      });
+
+      // Mettre à jour l'état local
+      setPermissionDescriptions(remainingDescriptions as Record<Permission, string>);
+
+      setPermissionToDelete(null);
+      toast.success('✨ Permission supprimée avec succès');
+    } catch (error) {
+      console.error('Erreur lors de la suppression de la permission:', error);
+      toast.error(
+        error instanceof Error 
+          ? `❌ Erreur : ${error.message}`
+          : '❌ Une erreur est survenue lors de la suppression de la permission'
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 animate-fadeIn">
       <Toaster />
+      
       {/* En-tête */}
-      <div className="bg-gradient-to-r from-purple-600 to-indigo-600 rounded-lg p-6 text-white">
+      <div className="bg-gradient-to-r from-purple-600 to-indigo-600 rounded-lg p-6 text-white animate-slideDown">
         <div className="flex items-center gap-3 mb-6">
-          <Shield className="w-8 h-8" />
+          <Shield className="w-8 h-8 animate-pulse" />
           <div>
             <h2 className="text-2xl font-bold">Permissions et Rôles</h2>
             <p className="text-purple-100">Gérez les permissions associées à chaque rôle</p>
@@ -326,39 +303,40 @@ const RolePermissionsManager: React.FC = () => {
       </div>
 
       {/* Liste des permissions */}
-      <div className="bg-white rounded-lg shadow-md dark:bg-gray-800 p-6">
+      <div className="bg-white rounded-lg shadow-md dark:bg-gray-800 p-6 transition-all duration-300 ease-in-out hover:shadow-lg transform hover:-translate-y-1">
         <div className="flex justify-between items-center mb-6">
           <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
             Permissions disponibles
           </h3>
           <button
             onClick={() => setShowAddPermission(true)}
-            className="flex items-center gap-2 bg-purple-600 text-white px-4 py-2 rounded-lg hover:bg-purple-700"
+            className="flex items-center gap-2 bg-purple-600 text-white px-4 py-2 rounded-lg hover:bg-purple-700 transition-colors duration-200"
           >
             <Plus className="w-4 h-4" />
             Ajouter une permission
           </button>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {permissions.map((permission) => (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 animate-fadeInUp">
+          {Object.entries(permissionDescriptions).map(([permission, description], index) => (
             <div
-              key={permission.name}
-              className="p-4 bg-gray-50 rounded-lg dark:bg-gray-700/30"
+              key={permission}
+              className="p-4 bg-gray-50 rounded-lg dark:bg-gray-700/30 transform transition-all duration-300 hover:scale-102 hover:shadow-md"
+              style={{ animationDelay: `${index * 50}ms` }}
             >
               <div className="flex justify-between items-start">
                 <div>
                   <h4 className="font-medium text-gray-900 dark:text-white">
-                    {permission.name}
+                    {permission}
                   </h4>
                   <p className="text-sm text-gray-500 dark:text-gray-400">
-                    {permission.description}
+                    {description}
                   </p>
                 </div>
-                {!DEFAULT_PERMISSIONS.find(p => p.name === permission.name) && (
+                {!Object.values(ROLE_PERMISSIONS).some(perms => perms.includes(permission as Permission)) && (
                   <button
-                    onClick={() => setPermissionToDelete(permission.name)}
-                    className="text-red-500 hover:text-red-700"
+                    onClick={() => setPermissionToDelete(permission as Permission)}
+                    className="text-red-500 hover:text-red-700 transition-colors duration-200"
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
@@ -370,7 +348,7 @@ const RolePermissionsManager: React.FC = () => {
       </div>
 
       {/* Matrice des rôles et permissions */}
-      <div className="bg-white rounded-lg shadow-md dark:bg-gray-800 p-6">
+      <div className="bg-white rounded-lg shadow-md dark:bg-gray-800 p-6 transition-all duration-300 ease-in-out hover:shadow-lg transform hover:-translate-y-1">
         <div className="flex justify-between items-center mb-6">
           <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
             Matrice des rôles et permissions
@@ -379,7 +357,7 @@ const RolePermissionsManager: React.FC = () => {
             <button
               onClick={() => setShowResetConfirmModal(true)}
               disabled={loading || isResetting}
-              className="flex items-center gap-2 bg-gray-600 text-white px-4 py-2 rounded-lg hover:bg-gray-700 disabled:opacity-50"
+              className="flex items-center gap-2 bg-gray-600 text-white px-4 py-2 rounded-lg hover:bg-gray-700 disabled:opacity-50 transition-colors duration-200"
             >
               <RotateCcw className="w-4 h-4" />
               {isResetting ? 'Réinitialisation...' : 'Réinitialiser les permissions'}
@@ -388,7 +366,7 @@ const RolePermissionsManager: React.FC = () => {
               <button
                 onClick={handleSaveChanges}
                 disabled={loading || isResetting}
-                className="flex items-center gap-2 bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 disabled:opacity-50"
+                className="flex items-center gap-2 bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 disabled:opacity-50 transition-colors duration-200"
               >
                 <Save className="w-4 h-4" />
                 {loading ? 'Enregistrement...' : 'Enregistrer les modifications'}
@@ -397,17 +375,18 @@ const RolePermissionsManager: React.FC = () => {
           </div>
         </div>
 
-        <div className="overflow-x-auto">
+        {/* Tableau des permissions */}
+        <div className="overflow-x-auto animate-fadeIn">
           <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
             <thead>
               <tr>
-                <th className="px-6 py-3 bg-gray-50 dark:bg-gray-700/50 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                <th className="px-6 py-3 bg-gray-50 dark:bg-gray-700/50 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider transition-colors duration-200">
                   Permission
                 </th>
                 {Object.keys(rolePermissions).map((role) => (
                   <th
                     key={role}
-                    className="px-6 py-3 bg-gray-50 dark:bg-gray-700/50 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider"
+                    className="px-6 py-3 bg-gray-50 dark:bg-gray-700/50 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider transition-colors duration-200"
                   >
                     {role}
                   </th>
@@ -415,19 +394,25 @@ const RolePermissionsManager: React.FC = () => {
               </tr>
             </thead>
             <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
-              {permissions.map((permission) => (
-                <tr key={permission.name}>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-white">
-                    {permission.name}
+              {Object.entries(permissionDescriptions).map(([permission], index) => (
+                <tr 
+                  key={permission}
+                  className="transition-colors duration-200 hover:bg-gray-50 dark:hover:bg-gray-700/30"
+                  style={{ animationDelay: `${index * 30}ms` }}
+                >
+                  <td className="px-6 py-4 whitespace-nowrap">
+                    <div className="text-sm text-gray-900 dark:text-white font-medium">
+                      {permission}
+                    </div>
                   </td>
                   {Object.entries(rolePermissions).map(([role, permissions]) => (
                     <td key={role} className="px-6 py-4 whitespace-nowrap">
                       <input
                         type="checkbox"
-                        checked={role === 'superadmin' || permissions.includes(permission.name)}
-                        onChange={() => togglePermissionForRole(role as UserRole, permission.name)}
-                        className="rounded border-gray-300 text-purple-600 shadow-sm focus:border-purple-500 focus:ring-purple-500"
-                        disabled={role === 'superadmin'} // Le superadmin a toujours toutes les permissions
+                        checked={role === 'superadmin' || permissions.includes(permission as Permission)}
+                        onChange={() => togglePermissionForRole(role as UserRole, permission as Permission)}
+                        className="rounded border-gray-300 text-purple-600 shadow-sm focus:border-purple-500 focus:ring-purple-500 transition-colors duration-200"
+                        disabled={role === 'superadmin'}
                       />
                     </td>
                   ))}
@@ -437,72 +422,6 @@ const RolePermissionsManager: React.FC = () => {
           </table>
         </div>
       </div>
-
-      {/* Modal d'ajout de permission */}
-      {showAddPermission && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
-          <div className="bg-white rounded-lg w-full max-w-md dark:bg-gray-800">
-            <div className="flex justify-between items-center p-6 border-b border-gray-200 dark:border-gray-700">
-              <h2 className="text-xl font-semibold text-gray-900 dark:text-white">
-                Ajouter une permission
-              </h2>
-              <button
-                onClick={() => setShowAddPermission(false)}
-                className="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <form onSubmit={(e) => { e.preventDefault(); handleAddPermission(); }} className="p-6 space-y-4">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                  Nom de la permission
-                </label>
-                <input
-                  type="text"
-                  value={newPermission.name}
-                  onChange={(e) => setNewPermission({ ...newPermission, name: e.target.value })}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500 dark:bg-gray-700 dark:text-white dark:border-gray-600"
-                  required
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                  Description
-                </label>
-                <input
-                  type="text"
-                  value={newPermission.description}
-                  onChange={(e) => setNewPermission({ ...newPermission, description: e.target.value })}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500 dark:bg-gray-700 dark:text-white dark:border-gray-600"
-                  required
-                />
-              </div>
-
-              <div className="flex justify-end gap-4 mt-6">
-                <button
-                  type="button"
-                  onClick={() => setShowAddPermission(false)}
-                  className="px-4 py-2 text-gray-700 hover:text-gray-900 dark:text-gray-300 dark:hover:text-gray-100"
-                  disabled={loading}
-                >
-                  Annuler
-                </button>
-                <button
-                  type="submit"
-                  className="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 flex items-center gap-2 disabled:opacity-50"
-                  disabled={loading}
-                >
-                  <Save className="w-4 h-4" />
-                  {loading ? 'Ajout...' : 'Ajouter'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
 
       {/* Modal de confirmation de réinitialisation */}
       {showResetConfirmModal && (
@@ -565,60 +484,133 @@ const RolePermissionsManager: React.FC = () => {
         </div>
       )}
 
+      {/* Modal d'ajout de permission */}
+      {showAddPermission && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+          <div className="bg-white dark:bg-gray-800 rounded-lg w-full max-w-md">
+            <div className="p-6">
+              <div className="flex justify-between items-center mb-6">
+                <div className="flex items-center gap-3">
+                  <div className="flex-shrink-0 w-12 h-12 rounded-full bg-purple-100 dark:bg-purple-900/30 flex items-center justify-center">
+                    <Plus className="w-6 h-6 text-purple-600 dark:text-purple-400" />
+                  </div>
+                  <div>
+                    <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
+                      Ajouter une permission
+                    </h3>
+                    <p className="text-sm text-gray-500 dark:text-gray-400">
+                      Créez une nouvelle permission pour votre application
+                    </p>
+                  </div>
+                </div>
+                <button
+                  onClick={() => setShowAddPermission(false)}
+                  className="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-300"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              <div className="space-y-6">
+                <div>
+                  <label htmlFor="permissionKey" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                    Clé de la permission
+                  </label>
+                  <div className="relative">
+                    <input
+                      type="text"
+                      id="permissionKey"
+                      value={newPermission.key}
+                      onChange={(e) => setNewPermission(prev => ({ ...prev, key: e.target.value }))}
+                      className="block w-full px-4 py-3 rounded-lg border border-gray-300 dark:border-gray-600 focus:ring-2 focus:ring-purple-500 focus:border-transparent bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500"
+                      placeholder="ex: manage_something"
+                    />
+                    <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
+                      <Shield className="h-5 w-5 text-gray-400" />
+                    </div>
+                  </div>
+                  <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
+                    La clé doit être unique et en minuscules avec des underscores
+                  </p>
+                </div>
+
+                <div>
+                  <label htmlFor="permissionDescription" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                    Description
+                  </label>
+                  <div className="relative">
+                    <textarea
+                      id="permissionDescription"
+                      value={newPermission.description}
+                      onChange={(e) => setNewPermission(prev => ({ ...prev, description: e.target.value }))}
+                      rows={3}
+                      className="block w-full px-4 py-3 rounded-lg border border-gray-300 dark:border-gray-600 focus:ring-2 focus:ring-purple-500 focus:border-transparent bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 resize-none"
+                      placeholder="Décrivez ce que cette permission permet de faire..."
+                    />
+                  </div>
+                  <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
+                    Une description claire et concise de ce que cette permission permet
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-3 px-6 py-4 bg-gray-50 dark:bg-gray-700/30 rounded-b-lg">
+              <button
+                onClick={() => setShowAddPermission(false)}
+                className="px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white"
+              >
+                Annuler
+              </button>
+              <button
+                onClick={handleAddPermission}
+                disabled={loading || !newPermission.key || !newPermission.description}
+                className="px-4 py-2 text-sm font-medium text-white bg-purple-600 rounded-lg hover:bg-purple-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-purple-500 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+              >
+                <Plus className="w-4 h-4" />
+                {loading ? 'Ajout...' : 'Ajouter la permission'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Modal de confirmation de suppression */}
       {permissionToDelete && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
           <div className="bg-white dark:bg-gray-800 rounded-lg w-full max-w-md">
-            <div className="p-6 border-b border-gray-200 dark:border-gray-700">
-              <div className="flex items-center gap-3">
+            <div className="p-6">
+              <div className="flex items-center gap-3 mb-4">
                 <div className="flex-shrink-0 w-12 h-12 rounded-full bg-red-100 dark:bg-red-900/30 flex items-center justify-center">
                   <AlertTriangle className="w-6 h-6 text-red-600 dark:text-red-400" />
                 </div>
                 <div>
                   <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
-                    Confirmer la suppression
+                    Supprimer la permission
                   </h3>
                   <p className="text-sm text-gray-500 dark:text-gray-400">
                     Cette action est irréversible
                   </p>
                 </div>
               </div>
-            </div>
 
-            <div className="p-6">
               <p className="text-gray-700 dark:text-gray-300">
-                Vous êtes sur le point de supprimer la permission "{permissionToDelete}". Cette action :
+                Êtes-vous sûr de vouloir supprimer la permission "{permissionToDelete}" ?
               </p>
-              <ul className="mt-4 space-y-2 text-sm text-gray-600 dark:text-gray-400">
-                <li className="flex items-center gap-2">
-                  <span className="w-1.5 h-1.5 bg-red-500 rounded-full"></span>
-                  Retirera cette permission de tous les rôles
-                </li>
-                <li className="flex items-center gap-2">
-                  <span className="w-1.5 h-1.5 bg-red-500 rounded-full"></span>
-                  Affectera tous les utilisateurs ayant cette permission
-                </li>
-                <li className="flex items-center gap-2">
-                  <span className="w-1.5 h-1.5 bg-red-500 rounded-full"></span>
-                  Ne pourra pas être annulée
-                </li>
-              </ul>
             </div>
 
             <div className="flex items-center justify-end gap-3 px-6 py-4 bg-gray-50 dark:bg-gray-700/30 rounded-b-lg">
               <button
                 onClick={() => setPermissionToDelete(null)}
                 className="px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white"
-                disabled={loading}
               >
                 Annuler
               </button>
               <button
                 onClick={() => handleDeletePermission(permissionToDelete)}
                 disabled={loading}
-                className="px-4 py-2 text-sm font-medium text-white bg-red-600 rounded-lg hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 disabled:opacity-50 flex items-center gap-2"
+                className="px-4 py-2 text-sm font-medium text-white bg-red-600 rounded-lg hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 disabled:opacity-50"
               >
-                <Trash2 className="w-4 h-4" />
                 {loading ? 'Suppression...' : 'Supprimer la permission'}
               </button>
             </div>

@@ -7,6 +7,7 @@ import { teamService } from '../services/teamService';
 import ViewMemberModal from './modals/ViewMemberModal';
 import EditMemberModal from './modals/EditMemberModal';
 import { toast } from 'react-hot-toast';
+import ErrorState from './ErrorState';
 
 const DEFAULT_AVATAR = 'https://cdn1.vc4a.com/media/2017/06/eyone-logo.png';
 
@@ -24,24 +25,22 @@ const TeamList: React.FC<TeamListProps> = ({ members, onMemberUpdated }) => {
   const [viewMember, setViewMember] = useState<TeamMember | null>(null);
   const [editMember, setEditMember] = useState<TeamMember | null>(null);
   const [loading, setLoading] = useState(false);
-  const [memberToDelete, setMemberToDelete] = useState<TeamMember | null>(null);
+  const [error, setError] = useState<Error | null>(null);
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [selectedMember, setSelectedMember] = useState<TeamMember | null>(null);
 
   const handleDeleteMember = async (member: TeamMember) => {
     if (!isSuperAdmin) return;
-    
-    if (!window.confirm(`Êtes-vous sûr de vouloir supprimer ${member.name} ?`)) {
-      return;
-    }
 
     try {
       setLoading(true);
       await teamService.deleteMember(member.id);
-      setMemberToDelete(null);
-      toast.success(`✨ ${member.name} a été retiré(e) de l'équipe`);
+      toast.success(`${member.name} a été retiré de l'équipe`);
       onMemberUpdated?.();
     } catch (error) {
       console.error('Erreur lors de la suppression:', error);
-      toast.error('❌ Erreur lors de la suppression du membre');
+      setError(error as Error);
+      toast.error('Erreur lors de la suppression du membre');
     } finally {
       setLoading(false);
     }
@@ -53,13 +52,65 @@ const TeamList: React.FC<TeamListProps> = ({ members, onMemberUpdated }) => {
       await teamService.updateMember(member.id, member);
       setEditMember(null);
       onMemberUpdated?.();
+      toast.success(`${member.name} a été mis à jour avec succès`);
     } catch (error) {
       console.error('Erreur lors de la mise à jour:', error);
-      alert('Erreur lors de la mise à jour du membre');
+      setError(error as Error);
+      toast.error('Erreur lors de la mise à jour du membre');
     } finally {
       setLoading(false);
     }
   };
+
+  const DeleteModal = () => (
+    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+      <div className="bg-white rounded-lg w-full max-w-md dark:bg-gray-800">
+        <div className="flex justify-between items-center p-6 border-b border-gray-200 dark:border-gray-700">
+          <h2 className="text-xl font-semibold text-gray-900 dark:text-white">
+            Confirmer la suppression
+          </h2>
+          <button
+            onClick={() => setShowDeleteModal(false)}
+            className="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+
+        <div className="p-6 space-y-4">
+          <p className="text-gray-700 dark:text-gray-300">
+            Êtes-vous sûr de vouloir supprimer {selectedMember?.name} ?
+          </p>
+
+          <div className="flex justify-end gap-4 mt-6">
+            <button
+              type="button"
+              onClick={() => setShowDeleteModal(false)}
+              className="px-4 py-2 text-gray-700 hover:text-gray-900 dark:text-gray-300 dark:hover:text-gray-100"
+            >
+              Annuler
+            </button>
+            <button
+              onClick={() => selectedMember && handleDeleteMember(selectedMember)}
+              className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 flex items-center gap-2"
+            >
+              <Trash2 className="w-4 h-4" />
+              Supprimer
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+
+  const onDeleteMember = (member: TeamMember) => {
+    setSelectedMember(member);
+    setShowDeleteModal(true);
+  };
+
+  if (error) {
+    return <ErrorState error={error} onRetry={() => setError(null)} />;
+  }
 
   return (
     <div className="space-y-6">
@@ -123,7 +174,7 @@ const TeamList: React.FC<TeamListProps> = ({ members, onMemberUpdated }) => {
                 )}
                 {isSuperAdmin && (
                   <button
-                    onClick={() => setMemberToDelete(member)}
+                    onClick={() => onDeleteMember(member)}
                     className="p-2 text-gray-600 dark:text-gray-400 hover:text-red-600 dark:hover:text-red-400 rounded-lg"
                     title="Supprimer"
                     disabled={loading}
@@ -179,68 +230,7 @@ const TeamList: React.FC<TeamListProps> = ({ members, onMemberUpdated }) => {
         />
       )}
 
-      {/* Modal de confirmation de suppression */}
-      {memberToDelete && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
-          <div className="bg-white dark:bg-gray-800 rounded-lg w-full max-w-md">
-            <div className="p-6 border-b border-gray-200 dark:border-gray-700">
-              <div className="flex items-center gap-3">
-                <div className="flex-shrink-0 w-12 h-12 rounded-full bg-red-100 dark:bg-red-900/30 flex items-center justify-center">
-                  <AlertTriangle className="w-6 h-6 text-red-600 dark:text-red-400" />
-                </div>
-                <div>
-                  <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
-                    Confirmer la suppression
-                  </h3>
-                  <p className="text-sm text-gray-500 dark:text-gray-400">
-                    Cette action est irréversible
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            <div className="p-6">
-              <p className="text-gray-700 dark:text-gray-300">
-                Vous êtes sur le point de retirer {memberToDelete.name} de l'équipe. Cette action ne pourra pas être annulée.
-              </p>
-              <div className="mt-4 p-4 bg-gray-50 dark:bg-gray-700/30 rounded-lg">
-                <ul className="space-y-2 text-sm text-gray-600 dark:text-gray-400">
-                  <li className="flex items-center gap-2">
-                    <span className="w-1.5 h-1.5 bg-red-500 rounded-full"></span>
-                    Le membre sera retiré de tous ses groupes
-                  </li>
-                  <li className="flex items-center gap-2">
-                    <span className="w-1.5 h-1.5 bg-red-500 rounded-full"></span>
-                    Les tâches assignées seront désassignées
-                  </li>
-                  <li className="flex items-center gap-2">
-                    <span className="w-1.5 h-1.5 bg-red-500 rounded-full"></span>
-                    L'accès aux ressources de l'équipe sera révoqué
-                  </li>
-                </ul>
-              </div>
-            </div>
-
-            <div className="flex items-center justify-end gap-3 px-6 py-4 bg-gray-50 dark:bg-gray-700/30 rounded-b-lg">
-              <button
-                onClick={() => setMemberToDelete(null)}
-                className="px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white"
-                disabled={loading}
-              >
-                Annuler
-              </button>
-              <button
-                onClick={() => handleDeleteMember(memberToDelete)}
-                disabled={loading}
-                className="px-4 py-2 text-sm font-medium text-white bg-red-600 rounded-lg hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 disabled:opacity-50 flex items-center gap-2"
-              >
-                <Trash2 className="w-4 h-4" />
-                {loading ? 'Suppression...' : 'Retirer de l\'équipe'}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      {showDeleteModal && <DeleteModal />}
     </div>
   );
 };
