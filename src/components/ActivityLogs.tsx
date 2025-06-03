@@ -69,222 +69,231 @@ const ActivityLogs: React.FC = () => {
     );
   }
 
-  // Le reste du code du composant reste inchangé...
-  // [Le code existant continue ici]
-
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 w-full px-4 sm:px-6">
       {/* En-tête */}
-      <div className="bg-gradient-to-r from-indigo-600 to-purple-600 dark:from-indigo-900 dark:to-purple-900 rounded-lg p-6 text-white">
-        <div className="flex items-center gap-3 mb-6">
-          <Activity className="w-8 h-8" />
-          <div>
-            <h2 className="text-2xl font-bold">Journaux d'Activités</h2>
-            <p className="text-indigo-100 dark:text-indigo-200">Suivi des actions sur la plateforme</p>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-          <div className="bg-white/10 dark:bg-white/5 rounded-lg p-4">
-            <div className="flex items-center gap-2 mb-2">
-              <Activity className="w-5 h-5" />
-              <span>Total Actions</span>
-              <button
-                onClick={() => setShowInfoTooltip(showInfoTooltip === 'total' ? null : 'total')}
-                className="ml-auto"
-              >
-                <Info className="w-4 h-4" />
-              </button>
+      <div className="bg-gradient-to-br from-purple-600 via-purple-500 to-indigo-600 rounded-xl shadow-xl overflow-hidden">
+        <div className="p-6 sm:p-8">
+          <div className="flex items-center gap-4 mb-8">
+            <div className="flex-shrink-0 w-14 h-14 rounded-2xl bg-white/10 backdrop-blur-sm flex items-center justify-center shadow-inner">
+              <Activity className="w-7 h-7 text-white" />
             </div>
-            <div className="text-3xl font-bold">{logs.length}</div>
-            {showInfoTooltip === 'total' && (
-              <div className="mt-2 p-2 bg-black/20 dark:bg-white/10 rounded-lg text-xs">
-                Nombre total d'actions enregistrées
-              </div>
-            )}
+            <div>
+              <h2 className="text-2xl sm:text-3xl font-bold text-white">Journaux d'Activités</h2>
+              <p className="text-purple-100 text-sm sm:text-base">Suivi des actions sur la plateforme</p>
+            </div>
           </div>
 
-          <div className="bg-white/10 dark:bg-white/5 rounded-lg p-4">
-            <div className="flex items-center gap-2 mb-2">
-              <Clock className="w-5 h-5" />
-              <span>Aujourd'hui</span>
-              <button
-                onClick={() => setShowInfoTooltip(showInfoTooltip === 'today' ? null : 'today')}
-                className="ml-auto"
-              >
-                <Info className="w-4 h-4" />
-              </button>
-            </div>
-            <div className="text-3xl font-bold">
-              {logs.filter(log => 
-                log.timestamp.toDate().toDateString() === new Date().toDateString()
-              ).length}
-            </div>
-            {showInfoTooltip === 'today' && (
-              <div className="mt-2 p-2 bg-black/20 dark:bg-white/10 rounded-lg text-xs">
-                Actions effectuées aujourd'hui
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+            <div className="bg-white/10 backdrop-blur-sm rounded-xl p-5 transition-all duration-300 hover:bg-white/20 hover:shadow-lg hover:scale-[1.02] group">
+              <div className="flex items-center gap-3 mb-3 text-purple-100">
+                <Activity className="w-5 h-5 group-hover:scale-110 transition-transform" />
+                <span className="font-medium">Total Actions</span>
+                <button
+                  onClick={() => setShowInfoTooltip(showInfoTooltip === 'total' ? null : 'total')}
+                  className="ml-auto hover:text-white transition-colors"
+                >
+                  <Info className="w-4 h-4" />
+                </button>
               </div>
-            )}
-          </div>
+              <div className="text-3xl font-bold text-white tracking-tight">{logs.length}</div>
+              {showInfoTooltip === 'total' && (
+                <div className="mt-3 p-2.5 bg-black/20 backdrop-blur-sm rounded-lg text-xs text-purple-100 animate-fadeIn">
+                  Nombre total d'actions enregistrées
+                </div>
+              )}
+            </div>
 
-          <div className="bg-white/10 dark:bg-white/5 rounded-lg p-4">
-            <div className="flex items-center gap-2 mb-2">
-              <User className="w-5 h-5" />
-              <span>Utilisateurs actifs</span>
-              <button
-                onClick={() => setShowInfoTooltip(showInfoTooltip === 'users' ? null : 'users')}
-                className="ml-auto"
-              >
-                <Info className="w-4 h-4" />
-              </button>
-            </div>
-            <div className="text-3xl font-bold">
-              {new Set(logs.map(log => log.userId)).size}
-            </div>
-            {showInfoTooltip === 'users' && (
-              <div className="mt-2 p-2 bg-black/20 dark:bg-white/10 rounded-lg text-xs">
-                Nombre d'utilisateurs uniques ayant effectué des actions
+            <div className="bg-white/10 backdrop-blur-sm rounded-xl p-5 transition-all duration-300 hover:bg-white/20 hover:shadow-lg hover:scale-[1.02] group">
+              <div className="flex items-center gap-3 mb-3 text-purple-100">
+                <Clock className="w-5 h-5 group-hover:scale-110 transition-transform" />
+                <span className="font-medium">Aujourd'hui</span>
+                <button
+                  onClick={() => setShowInfoTooltip(showInfoTooltip === 'today' ? null : 'today')}
+                  className="ml-auto hover:text-white transition-colors"
+                >
+                  <Info className="w-4 h-4" />
+                </button>
               </div>
-            )}
-          </div>
+              <div className="text-3xl font-bold text-white tracking-tight">
+                {logs.filter(log => 
+                  log.timestamp.toDate().toDateString() === new Date().toDateString()
+                ).length}
+              </div>
+              {showInfoTooltip === 'today' && (
+                <div className="mt-3 p-2.5 bg-black/20 backdrop-blur-sm rounded-lg text-xs text-purple-100 animate-fadeIn">
+                  Actions effectuées aujourd'hui
+                </div>
+              )}
+            </div>
 
-          <div className="bg-white/10 dark:bg-white/5 rounded-lg p-4">
-            <div className="flex items-center gap-2 mb-2">
-              <Activity className="w-5 h-5" />
-              <span>Types d'Actions</span>
-              <button
-                onClick={() => setShowInfoTooltip(showInfoTooltip === 'types' ? null : 'types')}
-                className="ml-auto"
-              >
-                <Info className="w-4 h-4" />
-              </button>
-            </div>
-            <div className="text-3xl font-bold">
-              {new Set(logs.map(log => log.action)).size}
-            </div>
-            {showInfoTooltip === 'types' && (
-              <div className="mt-2 p-2 bg-black/20 dark:bg-white/10 rounded-lg text-xs">
-                Nombre de types d'actions différents
+            <div className="bg-white/10 backdrop-blur-sm rounded-xl p-5 transition-all duration-300 hover:bg-white/20 hover:shadow-lg hover:scale-[1.02] group">
+              <div className="flex items-center gap-3 mb-3 text-purple-100">
+                <User className="w-5 h-5 group-hover:scale-110 transition-transform" />
+                <span className="font-medium">Utilisateurs actifs</span>
+                <button
+                  onClick={() => setShowInfoTooltip(showInfoTooltip === 'users' ? null : 'users')}
+                  className="ml-auto hover:text-white transition-colors"
+                >
+                  <Info className="w-4 h-4" />
+                </button>
               </div>
-            )}
+              <div className="text-3xl font-bold text-white tracking-tight">
+                {new Set(logs.map(log => log.userId)).size}
+              </div>
+              {showInfoTooltip === 'users' && (
+                <div className="mt-3 p-2.5 bg-black/20 backdrop-blur-sm rounded-lg text-xs text-purple-100 animate-fadeIn">
+                  Nombre d'utilisateurs uniques ayant effectué des actions
+                </div>
+              )}
+            </div>
+
+            <div className="bg-white/10 backdrop-blur-sm rounded-xl p-5 transition-all duration-300 hover:bg-white/20 hover:shadow-lg hover:scale-[1.02] group">
+              <div className="flex items-center gap-3 mb-3 text-purple-100">
+                <Activity className="w-5 h-5 group-hover:scale-110 transition-transform" />
+                <span className="font-medium">Types d'Actions</span>
+                <button
+                  onClick={() => setShowInfoTooltip(showInfoTooltip === 'types' ? null : 'types')}
+                  className="ml-auto hover:text-white transition-colors"
+                >
+                  <Info className="w-4 h-4" />
+                </button>
+              </div>
+              <div className="text-3xl font-bold text-white tracking-tight">
+                {new Set(logs.map(log => log.action)).size}
+              </div>
+              {showInfoTooltip === 'types' && (
+                <div className="mt-3 p-2.5 bg-black/20 backdrop-blur-sm rounded-lg text-xs text-purple-100 animate-fadeIn">
+                  Nombre de types d'actions différents
+                </div>
+              )}
+            </div>
           </div>
         </div>
       </div>
 
       {/* Filtres */}
-      <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md p-6">
-        <div className="flex flex-wrap gap-4 items-center">
-          <div className="flex-1 min-w-[200px]">
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
-              <input
-                type="text"
-                placeholder="Rechercher..."
-                value={filters.search}
-                onChange={(e) => setFilters(prev => ({ ...prev, search: e.target.value }))}
-                className="w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white dark:placeholder-gray-400"
-              />
+      <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md overflow-hidden">
+        <div className="p-4 border-b border-gray-200 dark:border-gray-700">
+          <div className="flex flex-wrap gap-4 items-center">
+            <div className="flex-1 min-w-[200px]">
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
+                <input
+                  type="text"
+                  placeholder="Rechercher dans les journaux..."
+                  value={filters.search}
+                  onChange={(e) => setFilters(prev => ({ ...prev, search: e.target.value }))}
+                  className="w-full pl-10 pr-4 py-3 rounded-lg border border-gray-300 dark:border-gray-600 focus:ring-2 focus:ring-purple-500 focus:border-transparent bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500"
+                />
+              </div>
+            </div>
+
+            <div className="flex flex-wrap gap-3">
+              <select
+                value={filters.type}
+                onChange={(e) => setFilters(prev => ({ ...prev, type: e.target.value as typeof filters.type }))}
+                className="appearance-none pl-4 pr-10 py-3 rounded-lg border border-gray-300 dark:border-gray-600 focus:ring-2 focus:ring-purple-500 focus:border-transparent bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
+              >
+                <option value="all">Tous les types</option>
+                <option value="task">Tâches</option>
+                <option value="project">Projets</option>
+                <option value="feedback">Feedback</option>
+                <option value="achievement">Réalisations</option>
+                <option value="user">Utilisateurs</option>
+                <option value="settings">Paramètres</option>
+              </select>
+
+              <select
+                value={filters.action}
+                onChange={(e) => setFilters(prev => ({ ...prev, action: e.target.value as typeof filters.action }))}
+                className="appearance-none pl-4 pr-10 py-3 rounded-lg border border-gray-300 dark:border-gray-600 focus:ring-2 focus:ring-purple-500 focus:border-transparent bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
+              >
+                <option value="all">Toutes les actions</option>
+                <option value="create">Création</option>
+                <option value="update">Modification</option>
+                <option value="delete">Suppression</option>
+                <option value="complete">Complétion</option>
+                <option value="award">Récompense</option>
+                <option value="assign">Attribution</option>
+              </select>
+
+              <select
+                value={filters.dateRange}
+                onChange={(e) => setFilters(prev => ({ ...prev, dateRange: e.target.value }))}
+                className="appearance-none pl-4 pr-10 py-3 rounded-lg border border-gray-300 dark:border-gray-600 focus:ring-2 focus:ring-purple-500 focus:border-transparent bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
+              >
+                <option value="all">Toutes les dates</option>
+                <option value="today">Aujourd'hui</option>
+                <option value="week">Cette semaine</option>
+                <option value="month">Ce mois</option>
+              </select>
+
+              {(filters.type !== 'all' || filters.action !== 'all' || filters.user !== 'all' || 
+                filters.dateRange.start || filters.dateRange.end || filters.search) && (
+                <button
+                  onClick={() => setFilters({
+                    type: 'all',
+                    action: 'all',
+                    user: 'all',
+                    dateRange: {
+                      start: '',
+                      end: ''
+                    },
+                    search: ''
+                  })}
+                  className="inline-flex items-center gap-2 px-4 py-3 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/30 rounded-lg border border-red-200 dark:border-red-800 transition-colors"
+                >
+                  <X className="w-4 h-4" />
+                  Réinitialiser
+                </button>
+              )}
             </div>
           </div>
-
-          <select
-            value={filters.type}
-            onChange={(e) => setFilters(prev => ({ ...prev, type: e.target.value as typeof filters.type }))}
-            className="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white"
-          >
-            <option value="all">Tous les types</option>
-            <option value="task">Tâches</option>
-            <option value="project">Projets</option>
-            <option value="feedback">Feedback</option>
-            <option value="achievement">Réalisations</option>
-            <option value="user">Utilisateurs</option>
-            <option value="settings">Paramètres</option>
-          </select>
-
-          <select
-            value={filters.action}
-            onChange={(e) => setFilters(prev => ({ ...prev, action: e.target.value as typeof filters.action }))}
-            className="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white"
-          >
-            <option value="all">Toutes les actions</option>
-            <option value="create">Création</option>
-            <option value="update">Modification</option>
-            <option value="delete">Suppression</option>
-            <option value="complete">Complétion</option>
-            <option value="award">Récompense</option>
-            <option value="assign">Attribution</option>
-          </select>
-
-          <select
-            value={filters.dateRange}
-            onChange={(e) => setFilters(prev => ({ ...prev, dateRange: e.target.value }))}
-            className="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white"
-          >
-            <option value="all">Toutes les dates</option>
-            <option value="today">Aujourd'hui</option>
-            <option value="week">Cette semaine</option>
-            <option value="month">Ce mois</option>
-          </select>
-
-          {(filters.type !== 'all' || filters.action !== 'all' || filters.user !== 'all' || 
-            filters.dateRange.start || filters.dateRange.end || filters.search) && (
-            <button
-              onClick={() => setFilters({
-                type: 'all',
-                action: 'all',
-                user: 'all',
-                dateRange: {
-                  start: '',
-                  end: ''
-                },
-                search: ''
-              })}
-              className="flex items-center gap-1 px-3 py-2 text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white"
-            >
-              <X className="w-4 h-4" />
-              Réinitialiser
-            </button>
-          )}
         </div>
       </div>
 
       {/* Liste des activités */}
-      <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md divide-y divide-gray-100 dark:divide-gray-700">
+      <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg divide-y divide-gray-100 dark:divide-gray-700 overflow-hidden">
         {logs.length === 0 ? (
-          <div className="p-8 text-center">
-            <Activity className="w-12 h-12 text-gray-300 dark:text-gray-600 mx-auto mb-3" />
-            <p className="text-gray-500 dark:text-gray-400">Aucune activité ne correspond à vos critères</p>
+          <div className="p-12 text-center">
+            <div className="w-16 h-16 rounded-2xl bg-gray-100 dark:bg-gray-700 flex items-center justify-center mx-auto mb-4 transform -rotate-12">
+              <Activity className="w-8 h-8 text-gray-400 dark:text-gray-500" />
+            </div>
+            <p className="text-gray-500 dark:text-gray-400 text-lg">Aucune activité ne correspond à vos critères</p>
           </div>
         ) : (
           logs.map((log) => (
             <div
               key={log.id}
-              className="p-4 hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors"
+              className="p-4 hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-all duration-200"
             >
               <div className="flex gap-4">
                 <div className="flex-shrink-0">
-                  <img
-                    src={log.userAvatar}
-                    alt={log.userName}
-                    className="w-10 h-10 rounded-full"
-                  />
+                  <div className="w-12 h-12 rounded-xl bg-gray-200 dark:bg-gray-700 overflow-hidden shadow-sm">
+                    <img
+                      src={log.userAvatar}
+                      alt={log.userName}
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="flex justify-between items-start gap-2">
                     <div>
-                      <p className="text-sm font-medium text-gray-900 dark:text-white">
+                      <p className="text-base font-semibold text-gray-900 dark:text-white">
                         {log.userName}
                       </p>
                       <p className="text-sm text-gray-600 dark:text-gray-300 mt-0.5">
                         {log.details}
                       </p>
                     </div>
-                    <span className={`px-2 py-1 rounded-full text-xs ${
-                      log.type === 'task' ? 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-300' :
-                      log.type === 'project' ? 'bg-purple-100 text-purple-800 dark:bg-purple-900 dark:text-purple-300' :
-                      log.type === 'feedback' ? 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300' :
-                      log.type === 'achievement' ? 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-300' :
-                      log.type === 'user' ? 'bg-indigo-100 text-indigo-800 dark:bg-indigo-900 dark:text-indigo-300' :
+                    <span className={`px-3 py-1 rounded-full text-xs font-medium shadow-sm ${
+                      log.type === 'task' ? 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300' :
+                      log.type === 'project' ? 'bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-300' :
+                      log.type === 'feedback' ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300' :
+                      log.type === 'achievement' ? 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-300' :
+                      log.type === 'user' ? 'bg-indigo-100 text-indigo-800 dark:bg-indigo-900/30 dark:text-indigo-300' :
                       'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300'
                     }`}>
                       {log.type}
@@ -297,7 +306,7 @@ const ActivityLogs: React.FC = () => {
                     {log.metadata && Object.entries(log.metadata).map(([key, value]) => (
                       <span
                         key={key}
-                        className="inline-flex items-center gap-1 px-2 py-1 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-full text-xs"
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-full text-xs font-medium shadow-sm"
                       >
                         {key}: {value.toString()}
                       </span>

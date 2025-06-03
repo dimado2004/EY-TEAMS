@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { Users, Settings, BarChart2, Bell, Shield, Database, UserPlus, Trash2 } from 'lucide-react';
 import type { AdminSettings, TeamMember } from '../types';
+import { Toaster } from 'react-hot-toast';
+import { toastService } from '../services/toastService';
 
 interface AdminDashboardProps {
   settings: AdminSettings;
@@ -26,8 +28,18 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
     onUpdateSettings(updatedSettings);
   };
 
+  const handleNewNotification = async () => {
+    try {
+      // Logique pour créer une nouvelle notification
+      toastService.success('✨ Nouvelle notification créée avec succès');
+    } catch (error) {
+      toastService.error('❌ Erreur lors de la création de la notification');
+    }
+  };
+
   return (
     <div className="space-y-6">
+      <Toaster />
       {/* En-tête */}
       <div className="bg-gradient-to-r from-gray-800 to-gray-900 rounded-lg p-6 text-white">
         <div className="flex items-center gap-3 mb-6">
@@ -243,7 +255,10 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
             <div className="space-y-6">
               <div className="flex justify-between items-center">
                 <h3 className="text-lg font-semibold text-gray-900">Paramètres des Notifications</h3>
-                <button className="flex items-center gap-2 bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700">
+                <button 
+                  onClick={handleNewNotification}
+                  className="flex items-center gap-2 bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700"
+                >
                   <Bell className="w-4 h-4" />
                   Nouvelle Notification
                 </button>

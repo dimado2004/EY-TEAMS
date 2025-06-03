@@ -2,6 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
 import { Link, useNavigate } from 'react-router-dom';
 import { Shield, AlertTriangle, Eye, EyeOff } from 'lucide-react';
+import { Toaster } from 'react-hot-toast';
+import { toastService } from '../../services/toastService';
 
 const SignUpForm: React.FC = () => {
   const [emailPrefix, setEmailPrefix] = useState('');
@@ -39,53 +41,50 @@ const SignUpForm: React.FC = () => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
-    setLoading(true);
 
-    const failedRules = validatePassword(password);
-    if (failedRules.length > 0) {
-      setError('Le mot de passe doit contenir : ' + failedRules.map(r => r.message).join(', '));
-      setLoading(false);
+    // Validation
+    if (!emailPrefix.trim() || !password || !confirmPassword) {
+      setError('Tous les champs sont requis');
+      toastService.error('⚠️ Tous les champs sont requis');
       return;
     }
 
     if (password !== confirmPassword) {
       setError('Les mots de passe ne correspondent pas');
-      setLoading(false);
+      toastService.error('⚠️ Les mots de passe ne correspondent pas');
       return;
     }
 
-    if (!emailPrefix.trim()) {
-      setError('Veuillez entrer un nom d\'utilisateur');
-      setLoading(false);
+    const failedRules = validatePassword(password);
+    if (failedRules.length > 0) {
+      setError(`Le mot de passe doit contenir : ${failedRules.map(r => r.message).join(', ')}`);
+      toastService.error('⚠️ Le mot de passe ne respecte pas les critères de sécurité');
       return;
     }
 
-    if (!firstName.trim() || !lastName.trim()) {
-      setError('Veuillez remplir tous les champs');
-      setLoading(false);
-      return;
-    }
-
+    setLoading(true);
     const email = emailPrefix + DOMAIN;
-    const displayName = `${firstName} ${lastName}`;
+    const loadingToastId = toastService.loading('🔄 Création de votre compte...');
 
     try {
-      await signUp(email, password, displayName);
-      navigate('/login', { 
-        state: { 
-          message: 'Inscription réussie ! Vous pouvez maintenant vous connecter.' 
-        }
+      await signUp(email, password, {
+        displayName: `${firstName} ${lastName}`,
+        role: 'viewer'
       });
+      toastService.success('✨ Compte créé avec succès', loadingToastId);
+      navigate('/');
     } catch (err) {
       console.error('Erreur lors de l\'inscription:', err);
       setError('Erreur lors de la création du compte');
+      toastService.error('❌ Erreur lors de la création du compte', loadingToastId);
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="min-h-screen flex">
+    <div className="min-h-screen flex items-center justify-center bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
+      <Toaster />
       {/* Panneau de gauche - Animation galactique */}
       <div className="hidden lg:flex lg:w-1/2 bg-gradient-to-br from-eyone-blue via-indigo-900 to-black relative overflow-hidden">
         {/* Étoiles scintillantes */}

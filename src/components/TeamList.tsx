@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
-import { Star, Award, TrendingUp, MessageSquare, Trophy, X, Edit2, Trash2, Eye } from 'lucide-react';
+import { Star, Award, TrendingUp, MessageSquare, Trophy, X, Edit2, Trash2, Eye, AlertTriangle } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import type { TeamMember } from '../types/team';
 import AchievementsPanel from './AchievementsPanel';
 import { teamService } from '../services/teamService';
 import ViewMemberModal from './modals/ViewMemberModal';
 import EditMemberModal from './modals/EditMemberModal';
+import { toast } from 'react-hot-toast';
+import ErrorState from './ErrorState';
 
 const DEFAULT_AVATAR = 'https://cdn1.vc4a.com/media/2017/06/eyone-logo.png';
 
@@ -23,21 +25,22 @@ const TeamList: React.FC<TeamListProps> = ({ members, onMemberUpdated }) => {
   const [viewMember, setViewMember] = useState<TeamMember | null>(null);
   const [editMember, setEditMember] = useState<TeamMember | null>(null);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<Error | null>(null);
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [selectedMember, setSelectedMember] = useState<TeamMember | null>(null);
 
   const handleDeleteMember = async (member: TeamMember) => {
     if (!isSuperAdmin) return;
-    
-    if (!window.confirm(`Êtes-vous sûr de vouloir supprimer ${member.name} ?`)) {
-      return;
-    }
 
     try {
       setLoading(true);
       await teamService.deleteMember(member.id);
+      toast.success(`${member.name} a été retiré de l'équipe`);
       onMemberUpdated?.();
     } catch (error) {
       console.error('Erreur lors de la suppression:', error);
-      alert('Erreur lors de la suppression du membre');
+      setError(error as Error);
+      toast.error('Erreur lors de la suppression du membre');
     } finally {
       setLoading(false);
     }
@@ -49,13 +52,65 @@ const TeamList: React.FC<TeamListProps> = ({ members, onMemberUpdated }) => {
       await teamService.updateMember(member.id, member);
       setEditMember(null);
       onMemberUpdated?.();
+      toast.success(`${member.name} a été mis à jour avec succès`);
     } catch (error) {
       console.error('Erreur lors de la mise à jour:', error);
-      alert('Erreur lors de la mise à jour du membre');
+      setError(error as Error);
+      toast.error('Erreur lors de la mise à jour du membre');
     } finally {
       setLoading(false);
     }
   };
+
+  const DeleteModal = () => (
+    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+      <div className="bg-white rounded-lg w-full max-w-md dark:bg-gray-800">
+        <div className="flex justify-between items-center p-6 border-b border-gray-200 dark:border-gray-700">
+          <h2 className="text-xl font-semibold text-gray-900 dark:text-white">
+            Confirmer la suppression
+          </h2>
+          <button
+            onClick={() => setShowDeleteModal(false)}
+            className="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+
+        <div className="p-6 space-y-4">
+          <p className="text-gray-700 dark:text-gray-300">
+            Êtes-vous sûr de vouloir supprimer {selectedMember?.name} ?
+          </p>
+
+          <div className="flex justify-end gap-4 mt-6">
+            <button
+              type="button"
+              onClick={() => setShowDeleteModal(false)}
+              className="px-4 py-2 text-gray-700 hover:text-gray-900 dark:text-gray-300 dark:hover:text-gray-100"
+            >
+              Annuler
+            </button>
+            <button
+              onClick={() => selectedMember && handleDeleteMember(selectedMember)}
+              className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 flex items-center gap-2"
+            >
+              <Trash2 className="w-4 h-4" />
+              Supprimer
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+
+  const onDeleteMember = (member: TeamMember) => {
+    setSelectedMember(member);
+    setShowDeleteModal(true);
+  };
+
+  if (error) {
+    return <ErrorState error={error} onRetry={() => setError(null)} />;
+  }
 
   return (
     <div className="space-y-6">
@@ -119,7 +174,7 @@ const TeamList: React.FC<TeamListProps> = ({ members, onMemberUpdated }) => {
                 )}
                 {isSuperAdmin && (
                   <button
-                    onClick={() => handleDeleteMember(member)}
+                    onClick={() => onDeleteMember(member)}
                     className="p-2 text-gray-600 dark:text-gray-400 hover:text-red-600 dark:hover:text-red-400 rounded-lg"
                     title="Supprimer"
                     disabled={loading}
@@ -174,6 +229,8 @@ const TeamList: React.FC<TeamListProps> = ({ members, onMemberUpdated }) => {
           teamMembers={members}
         />
       )}
+
+      {showDeleteModal && <DeleteModal />}
     </div>
   );
 };

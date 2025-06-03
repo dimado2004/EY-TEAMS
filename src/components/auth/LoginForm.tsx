@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { LogIn, AlertTriangle, Mail, Lock, Eye, EyeOff } from 'lucide-react';
+import { Toaster } from 'react-hot-toast';
+import { toastService } from '../../services/toastService';
 
 const LoginForm: React.FC = () => {
   const [emailPrefix, setEmailPrefix] = useState('');
@@ -23,25 +25,30 @@ const LoginForm: React.FC = () => {
 
     if (!emailPrefix.trim()) {
       setError('Veuillez entrer un nom d\'utilisateur');
+      toastService.error('⚠️ Veuillez entrer un nom d\'utilisateur');
       setLoading(false);
       return;
     }
 
     const email = emailPrefix + DOMAIN;
+    const loadingToastId = toastService.loading('🔄 Connexion en cours...');
 
     try {
       await signIn(email, password);
+      toastService.success('✨ Connexion réussie', loadingToastId);
       const from = (location.state as any)?.from || '/';
       navigate(from, { replace: true });
     } catch (err) {
       setError('Email ou mot de passe incorrect');
+      toastService.error('❌ Email ou mot de passe incorrect', loadingToastId);
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="min-h-screen flex">
+    <div className="min-h-screen flex items-center justify-center bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
+      <Toaster />
       {/* Panneau de gauche - Animation galactique */}
       <div className="hidden lg:flex lg:w-1/2 bg-gradient-to-br from-eyone-blue via-indigo-900 to-black relative overflow-hidden">
         {/* Étoiles scintillantes */}
