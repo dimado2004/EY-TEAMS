@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { 
-  Shield, UserPlus, Edit2, Trash2, X, Save, Eye, EyeOff, Link2
+  Shield, UserPlus, Edit2, Trash2, X, Save, Eye, EyeOff, Link2, Mail, Lock, Image, User
 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { collection, getDocs, doc, deleteDoc } from 'firebase/firestore'; 
@@ -253,191 +253,238 @@ const UserManagement: React.FC = () => {
   const UserModal = ({ isEdit = false }: { isEdit?: boolean }) => (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
       {/* MODIFIÉ: Ajout de max-h-[90vh] et overflow-y-auto à la div principale de la modale */}
-      <div className="bg-white rounded-lg w-full max-w-md dark:bg-gray-800 max-h-[90vh] overflow-y-auto">
-        <div className="flex justify-between items-center p-6 border-b border-gray-200 dark:border-gray-700">
-          <h2 className="text-xl font-semibold text-gray-900 dark:text-white">
-            {isEdit ? 'Modifier l\'utilisateur' : 'Ajouter un utilisateur'}
-          </h2>
-          <button
-            onClick={() => isEdit ? setShowEditModal(false) : setShowAddModal(false)}
-            className="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
-          >
-            <X className="w-5 h-5" />
-          </button>
+      <div className="bg-white dark:bg-gray-800 rounded-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+        {/* En-tête avec gradient */}
+        <div className="bg-gradient-to-r from-blue-600 to-indigo-600 p-6 rounded-t-xl">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-4">
+              <div className="p-3 bg-white/10 rounded-lg">
+                <User className="w-8 h-8 text-white" />
+              </div>
+              <div>
+                <h2 className="text-2xl font-bold text-white">
+                  {isEdit ? 'Modifier l\'utilisateur' : 'Ajouter un utilisateur'}
+                </h2>
+                <p className="text-blue-100 mt-1">
+                  {isEdit ? 'Modifier les informations de l\'utilisateur' : 'Créer un nouvel utilisateur'}
+                </p>
+              </div>
+            </div>
+            <button
+              onClick={() => isEdit ? setShowEditModal(false) : setShowAddModal(false)}
+              className="p-2 text-white/70 hover:text-white rounded-lg transition-colors"
+            >
+              <X className="w-6 h-6" />
+            </button>
+          </div>
         </div>
 
         {/* Le formulaire est maintenant dans une div scrollable si nécessaire */}
-        <form onSubmit={isEdit ? handleUpdateUser : handleAddUser} className="p-6 space-y-4">
+        <form onSubmit={isEdit ? handleUpdateUser : handleAddUser} className="p-6 space-y-6">
           {!isEdit && (
             <>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                  Email
-                </label>
-                <input
-                  type="email"
-                  value={formData.email}
-                  onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white dark:border-gray-600"
-                  required={!isEdit}
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                  Mot de passe
-                </label>
-                <div className="relative">
-                  <input
-                    type={showPassword ? "text" : "password"}
-                    value={formData.password}
-                    onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 pr-10 dark:bg-gray-700 dark:text-white dark:border-gray-600"
-                    required={!isEdit}
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
-                  >
-                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                  </button>
+              <div className="space-y-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                    Email
+                  </label>
+                  <div className="relative">
+                    <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                      <Mail className="h-5 w-5 text-gray-400" />
+                    </div>
+                    <input
+                      type="email"
+                      value={formData.email}
+                      onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                      className="pl-10 w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white transition-all duration-200"
+                      required={!isEdit}
+                    />
+                  </div>
                 </div>
-                {passwordError && (
-                  <p className="mt-1 text-sm text-red-600 dark:text-red-400">{passwordError}</p>
-                )}
-                <div className="mt-2 space-y-1 text-xs text-gray-500 dark:text-gray-400">
-                  <p>Le mot de passe doit contenir :</p>
-                  <ul className="list-disc pl-4">
-                    <li>Au moins 8 caractères</li>
-                    <li>Au moins une majuscule</li>
-                    <li>Au moins une minuscule</li>
-                    <li>Au moins un chiffre</li>
-                    <li>Au moins un caractère spécial</li>
-                  </ul>
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                    Mot de passe
+                  </label>
+                  <div className="relative">
+                    <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                      <Lock className="h-5 w-5 text-gray-400" />
+                    </div>
+                    <input
+                      type={showPassword ? "text" : "password"}
+                      value={formData.password}
+                      onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+                      className="pl-10 w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 pr-10 dark:bg-gray-700 dark:border-gray-600 dark:text-white transition-all duration-200"
+                      required={!isEdit}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword(!showPassword)}
+                      className="absolute right-2 top-1/2 transform -translate-y-1/2 p-1 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 rounded-full hover:bg-gray-100 dark:hover:bg-gray-600 transition-all duration-200"
+                    >
+                      {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
+                  </div>
+                  {passwordError && (
+                    <p className="mt-1 text-sm text-red-600 dark:text-red-400">{passwordError}</p>
+                  )}
+                  <div className="mt-2 space-y-1 text-xs text-gray-500 dark:text-gray-400">
+                    <p>Le mot de passe doit contenir :</p>
+                    <ul className="list-disc pl-4 space-y-1">
+                      <li>Au moins 8 caractères</li>
+                      <li>Au moins une majuscule</li>
+                      <li>Au moins une minuscule</li>
+                      <li>Au moins un chiffre</li>
+                      <li>Au moins un caractère spécial</li>
+                    </ul>
+                  </div>
                 </div>
               </div>
             </>
           )}
 
-          <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-              Nom d'affichage
-            </label>
-            <input
-              type="text"
-              value={formData.displayName}
-              onChange={(e) => setFormData({ ...formData, displayName: e.target.value })}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white dark:border-gray-600"
-            />
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-              Rôle
-            </label>
-            <select
-              value={formData.role}
-              onChange={(e) => {
-                const newRole = e.target.value as UserRole;
-                setFormData(prev => ({ 
-                  ...prev, 
-                  role: newRole,
-                  permissions: ROLE_PERMISSIONS[newRole] as Permission[]
-                }));
-              }}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white dark:border-gray-600"
-              required
-            >
-              {Object.keys(ROLE_PERMISSIONS).map((role) => (
-                <option key={role} value={role}>{role}</option>
-              ))}
-            </select>
-          </div>
-
-          {formData.role !== 'superadmin' && (
+          <div className="space-y-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                Permissions spécifiques
+              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                Nom d'affichage
               </label>
-              <div className="grid grid-cols-2 gap-2 text-sm bg-gray-50 dark:bg-gray-700/30 p-3 rounded-lg">
-                {([
-                  'manage_users', 'manage_roles', 'manage_teams', 'manage_projects',
-                  'view_analytics', 'manage_settings', 'manage_billing', 'manage_gamification',
-                  'manage_resources', 'approve_timesheets', 'view_gamification',
-                  'manage_team_projects', 'assign_tasks', 'view_team_analytics',
-                  'manage_team_resources', 'view_projects', 'manage_tasks',
-                  'submit_timesheets', 'view_personal_analytics',
-                  'view_feedback', 'submit_feedback'
-                ] as Permission[]).map(permission => (
-                  <label key={permission} className="flex items-center space-x-2 text-gray-700 dark:text-gray-300">
-                    <input
-                      type="checkbox"
-                      checked={formData.permissions.includes(permission)}
-                      onChange={(e) => {
-                        const isChecked = e.target.checked;
-                        setFormData(prev => ({
-                          ...prev,
-                          permissions: isChecked
-                            ? [...prev.permissions, permission]
-                            : prev.permissions.filter(p => p !== permission)
-                        }));
-                      }}
-                      className="rounded border-gray-300 text-blue-600 shadow-sm focus:border-blue-500 focus:ring-blue-500 dark:bg-gray-600 dark:border-gray-500"
-                    />
-                    <span>{permission.replace(/_/g, ' ')}</span>
-                  </label>
-                ))}
+              <div className="relative">
+                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                  <User className="h-5 w-5 text-gray-400" />
+                </div>
+                <input
+                  type="text"
+                  value={formData.displayName}
+                  onChange={(e) => setFormData({ ...formData, displayName: e.target.value })}
+                  className="pl-10 w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white transition-all duration-200"
+                />
               </div>
-              <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
-                Les permissions de base du rôle sélectionné sont automatiquement incluses.
-              </p>
             </div>
-          )}
 
-          <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-              Supérieur hiérarchique
-            </label>
-            <select
-              value={formData.managerId}
-              onChange={(e) => setFormData({ ...formData, managerId: e.target.value })}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white dark:border-gray-600"
-            >
-              <option value="">Sélectionner un supérieur</option>
-              {getPotentialManagers(formData.role).map((manager) => (
-                <option key={manager.uid} value={manager.uid}>
-                  {manager.displayName || manager.email} ({manager.role})
-                </option>
-              ))}
-            </select>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                Rôle
+              </label>
+              <div className="relative">
+                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                  <Shield className="h-5 w-5 text-gray-400" />
+                </div>
+                <select
+                  value={formData.role}
+                  onChange={(e) => {
+                    const newRole = e.target.value as UserRole;
+                    setFormData(prev => ({ 
+                      ...prev, 
+                      role: newRole,
+                      permissions: ROLE_PERMISSIONS[newRole] as Permission[]
+                    }));
+                  }}
+                  className="pl-10 w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white transition-all duration-200"
+                  required
+                >
+                  {Object.keys(ROLE_PERMISSIONS).map((role) => (
+                    <option key={role} value={role} className="capitalize">
+                      {role.replace('_', ' ')}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            {formData.role !== 'superadmin' && (
+              <div>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                  Permissions spécifiques
+                </label>
+                <div className="grid grid-cols-2 gap-2 text-sm bg-gray-50 dark:bg-gray-700/30 p-4 rounded-lg">
+                  {([
+                    'manage_users', 'manage_roles', 'manage_teams', 'manage_projects',
+                    'view_analytics', 'manage_settings', 'manage_billing', 'manage_gamification',
+                    'manage_resources', 'approve_timesheets', 'view_gamification',
+                    'manage_team_projects', 'assign_tasks', 'view_team_analytics',
+                    'manage_team_resources', 'view_projects', 'manage_tasks',
+                    'submit_timesheets', 'view_personal_analytics',
+                    'view_feedback', 'submit_feedback'
+                  ] as Permission[]).map(permission => (
+                    <label key={permission} className="flex items-center space-x-2 text-gray-700 dark:text-gray-300">
+                      <input
+                        type="checkbox"
+                        checked={formData.permissions.includes(permission)}
+                        onChange={(e) => {
+                          const isChecked = e.target.checked;
+                          setFormData(prev => ({
+                            ...prev,
+                            permissions: isChecked
+                              ? [...prev.permissions, permission]
+                              : prev.permissions.filter(p => p !== permission)
+                          }));
+                        }}
+                        className="rounded border-gray-300 text-blue-600 shadow-sm focus:border-blue-500 focus:ring-blue-500 dark:bg-gray-600 dark:border-gray-500"
+                      />
+                      <span className="capitalize">{permission.replace(/_/g, ' ')}</span>
+                    </label>
+                  ))}
+                </div>
+                <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">
+                  Les permissions de base du rôle sélectionné sont automatiquement incluses.
+                </p>
+              </div>
+            )}
+
+            <div>
+              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                Supérieur hiérarchique
+              </label>
+              <div className="relative">
+                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                  <User className="h-5 w-5 text-gray-400" />
+                </div>
+                <select
+                  value={formData.managerId}
+                  onChange={(e) => setFormData({ ...formData, managerId: e.target.value })}
+                  className="pl-10 w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white transition-all duration-200"
+                >
+                  <option value="">Sélectionner un supérieur</option>
+                  {getPotentialManagers(formData.role).map((manager) => (
+                    <option key={manager.uid} value={manager.uid}>
+                      {manager.displayName || manager.email} ({manager.role})
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                URL de l'avatar
+              </label>
+              <div className="relative">
+                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                  <Image className="h-5 w-5 text-gray-400" />
+                </div>
+                <input
+                  type="url"
+                  value={formData.avatar}
+                  onChange={(e) => setFormData({ ...formData, avatar: e.target.value })}
+                  className="pl-10 w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white transition-all duration-200"
+                  placeholder="https://example.com/avatar.jpg"
+                />
+              </div>
+            </div>
           </div>
 
-          <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-              URL de l'avatar
-            </label>
-            <input
-              type="url"
-              value={formData.avatar}
-              onChange={(e) => setFormData({ ...formData, avatar: e.target.value })}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white dark:border-gray-600"
-              placeholder="https://example.com/avatar.jpg"
-            />
-          </div>
-
-          <div className="flex justify-end gap-4 mt-6">
+          <div className="flex justify-end gap-4 pt-6 border-t border-gray-200 dark:border-gray-700">
             <button
               type="button"
               onClick={() => isEdit ? setShowEditModal(false) : setShowAddModal(false)}
-              className="px-4 py-2 text-gray-700 hover:text-gray-900 dark:text-gray-300 dark:hover:text-gray-100"
+              className="px-4 py-2 text-gray-700 hover:text-gray-900 dark:text-gray-300 dark:hover:text-gray-100 transition-colors duration-200"
               disabled={loading}
             >
               Annuler
             </button>
             <button
               type="submit"
-              className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 flex items-center gap-2 disabled:opacity-50"
+              className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-lg font-medium hover:from-blue-700 hover:to-indigo-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200"
               disabled={loading}
             >
               <Save className="w-4 h-4" />

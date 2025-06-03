@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Shield, Plus, Save, X, Trash2, RotateCcw, AlertTriangle } from 'lucide-react';
-import { doc, updateDoc, getDoc, setDoc, collection, query, where, getDocs, writeBatch } from 'firebase/firestore';
+import { doc, getDoc, setDoc, collection, query, where, getDocs, writeBatch } from 'firebase/firestore';
 import { db } from '../../lib/firebase';
 import { ROLE_PERMISSIONS } from '../../types/auth';
 import type { UserRole, Permission } from '../../types/auth';
@@ -32,28 +32,96 @@ const PERMISSION_DESCRIPTIONS: Record<Permission, string> = {
   view_gamification: 'Voir la gamification'
 };
 
+// Ordre fixe des rôles
+const ROLE_ORDER: UserRole[] = ['superadmin', 'admin', 'manager', 'team_lead', 'developer', 'viewer'];
+
+// Ordre fixe des permissions
+const PERMISSION_ORDER: Permission[] = [
+  'manage_users',
+  'manage_roles',
+  'manage_teams',
+  'manage_projects',
+  'view_analytics',
+  'manage_settings',
+  'manage_billing',
+  'manage_gamification',
+  'manage_resources',
+  'approve_timesheets',
+  'manage_team_projects',
+  'assign_tasks',
+  'view_team_analytics',
+  'manage_team_resources',
+  'view_projects',
+  'manage_tasks',
+  'submit_timesheets',
+  'view_personal_analytics',
+  'view_feedback',
+  'submit_feedback',
+  'view_gamification'
+];
+
 const RolePermissionsManager: React.FC = () => {
-  const [rolePermissions, setRolePermissions] = useState<Record<UserRole, Permission[]>>(() => {
-    // S'assurer que le superadmin a toutes les permissions dès l'initialisation
-    const initialPermissions = Object.entries(ROLE_PERMISSIONS).reduce((acc, [role, perms]) => ({
-      ...acc,
-      [role]: [...perms]
-    }), {} as Record<UserRole, Permission[]>);
-
-    // Ajouter toutes les permissions au superadmin
-    initialPermissions.superadmin = Object.keys(PERMISSION_DESCRIPTIONS) as Permission[];
-
-    return initialPermissions;
-  });
-
+  const [rolePermissions, setRolePermissions] = useState<Record<UserRole, Permission[]>>(ROLE_PERMISSIONS);
+  const [permissionDescriptions, setPermissionDescriptions] = useState<Record<Permission, string>>(PERMISSION_DESCRIPTIONS);
   const [loading, setLoading] = useState(false);
+  const [initialLoading, setInitialLoading] = useState(true);
   const [hasChanges, setHasChanges] = useState(false);
   const [isResetting, setIsResetting] = useState(false);
   const [showResetConfirmModal, setShowResetConfirmModal] = useState(false);
   const [showAddPermission, setShowAddPermission] = useState(false);
   const [permissionToDelete, setPermissionToDelete] = useState<Permission | null>(null);
   const [newPermission, setNewPermission] = useState({ key: '', description: '' });
-  const [permissionDescriptions, setPermissionDescriptions] = useState<Record<Permission, string>>(PERMISSION_DESCRIPTIONS);
+
+  useEffect(() => {
+    const loadInitialData = async () => {
+      setInitialLoading(true);
+      try {
+        let loadedPermDescs = { ...PERMISSION_DESCRIPTIONS };
+        const permDescRef = doc(db, 'settings', 'permissions');
+        const permDescSnap = await getDoc(permDescRef);
+        if (permDescSnap.exists() && permDescSnap.data().descriptions) {
+          loadedPermDescs = permDescSnap.data().descriptions;
+          setPermissionDescriptions(loadedPermDescs);
+        } else {
+          // Optionnel: Sauvegarder les descriptions par défaut si elles n'existent pas
+          // await setDoc(permDescRef, { descriptions: PERMISSION_DESCRIPTIONS }, { merge: true });
+        }
+
+        let loadedRolePerms = { ...ROLE_PERMISSIONS };
+        const rolePermRef = doc(db, 'settings', 'rolePermissions');
+        const rolePermSnap = await getDoc(rolePermRef);
+        if (rolePermSnap.exists()) {
+          loadedRolePerms = rolePermSnap.data() as Record<UserRole, Permission[]>;
+        } else {
+          // Optionnel: Sauvegarder les rolePermissions par défaut si elles n'existent pas
+          // await setDoc(rolePermRef, ROLE_PERMISSIONS, { merge: true });
+        }
+        
+        // Synchroniser les permissions du superadmin
+        const allDefinedPermissions = Object.keys(loadedPermDescs) as Permission[];
+        const finalRolePerms = { ...loadedRolePerms };
+        
+        // Assurer que chaque rôle défini dans ROLE_PERMISSIONS existe dans finalRolePerms
+        (Object.keys(ROLE_PERMISSIONS) as UserRole[]).forEach(staticRole => {
+          if (!finalRolePerms[staticRole]) {
+            finalRolePerms[staticRole] = ROLE_PERMISSIONS[staticRole];
+          }
+        });
+
+        finalRolePerms.superadmin = [...new Set([...(finalRolePerms.superadmin || []), ...allDefinedPermissions])];
+
+        setRolePermissions(finalRolePerms);
+
+      } catch (error) {
+        console.error("Erreur lors du chargement des données initiales:", error);
+        toast.error("Erreur lors du chargement des configurations de permissions.");
+        // Les états sont déjà initialisés avec les valeurs statiques par défaut
+      } finally {
+        setInitialLoading(false);
+      }
+    };
+    loadInitialData();
+  }, []);
 
   const handleSaveChanges = async () => {
     try {
@@ -219,20 +287,28 @@ const RolePermissionsManager: React.FC = () => {
     try {
       setLoading(true);
 
+      const newDescriptions = {
+        ...permissionDescriptions,
+        [permissionKey]: newPermission.description
+      };
+
       // Mettre à jour le document des descriptions de permissions
       const settingsRef = doc(db, 'settings', 'permissions');
-      await setDoc(settingsRef, {
-        descriptions: {
-          ...permissionDescriptions,
-          [permissionKey]: newPermission.description
-        }
-      }, { merge: true });
+      await setDoc(settingsRef, { descriptions: newDescriptions }, { merge: true });
 
-      // Mettre à jour l'état local
-      setPermissionDescriptions(prev => ({
-        ...prev,
-        [permissionKey]: newPermission.description
-      }));
+      // Mettre à jour l'état local des descriptions
+      setPermissionDescriptions(newDescriptions);
+
+      // Ajouter la nouvelle permission au rôle superadmin dans l'état local rolePermissions
+      setRolePermissions(currentRolePerms => {
+        const updatedSuperAdminPerms = [...new Set([...(currentRolePerms.superadmin || []), permissionKey])];
+        return {
+          ...currentRolePerms,
+          superadmin: updatedSuperAdminPerms
+        };
+      });
+      
+      setHasChanges(true); // Indiquer que rolePermissions a changé et doit être sauvegardé
 
       // Réinitialiser le formulaire
       setNewPermission({ key: '', description: '' });
@@ -252,28 +328,65 @@ const RolePermissionsManager: React.FC = () => {
   };
 
   const handleDeletePermission = async (permission: Permission) => {
-    // Vérifier si la permission est utilisée
+    // Vérifier si la permission est utilisée dans les permissions par défaut
     if (Object.values(ROLE_PERMISSIONS).some(perms => perms.includes(permission))) {
-      toast.error('Cette permission est utilisée par au moins un rôle');
+      toast.error('Cette permission est utilisée par défaut et ne peut pas être supprimée');
       return;
     }
 
     try {
       setLoading(true);
 
-      // Supprimer la permission des descriptions
+      // 1. Supprimer la permission des descriptions
       const { [permission]: _removedPermission, ...remainingDescriptions } = permissionDescriptions;
 
-      // Mettre à jour le document des descriptions de permissions
+      // 2. Mettre à jour le document des descriptions de permissions
       const settingsRef = doc(db, 'settings', 'permissions');
       await setDoc(settingsRef, {
         descriptions: remainingDescriptions
       });
 
-      // Mettre à jour l'état local
-      setPermissionDescriptions(remainingDescriptions as Record<Permission, string>);
+      // 3. Supprimer la permission de tous les rôles
+      const updatedRolePermissions = { ...rolePermissions };
+      Object.keys(updatedRolePermissions).forEach(role => {
+        if (role !== 'superadmin') {
+          updatedRolePermissions[role as UserRole] = updatedRolePermissions[role as UserRole].filter(
+            p => p !== permission
+          );
+        }
+      });
 
+      // 4. Mettre à jour le document des permissions des rôles
+      const rolePermissionsRef = doc(db, 'settings', 'rolePermissions');
+      await setDoc(rolePermissionsRef, updatedRolePermissions);
+
+      // 5. Mettre à jour les permissions de tous les utilisateurs affectés
+      const usersQuery = query(
+        collection(db, 'users'),
+        where('permissions', 'array-contains', permission)
+      );
+      const userSnapshots = await getDocs(usersQuery);
+      
+      if (!userSnapshots.empty) {
+        const batch = writeBatch(db);
+        
+        userSnapshots.forEach(userDoc => {
+          const userData = userDoc.data();
+          const updatedPermissions = userData.permissions.filter((p: string) => p !== permission);
+          batch.update(doc(db, 'users', userDoc.id), {
+            permissions: updatedPermissions,
+            updatedAt: new Date().toISOString()
+          });
+        });
+
+        await batch.commit();
+      }
+
+      // 6. Mettre à jour les états locaux
+      setPermissionDescriptions(remainingDescriptions as Record<Permission, string>);
+      setRolePermissions(updatedRolePermissions);
       setPermissionToDelete(null);
+      
       toast.success('✨ Permission supprimée avec succès');
     } catch (error) {
       console.error('Erreur lors de la suppression de la permission:', error);
@@ -377,16 +490,16 @@ const RolePermissionsManager: React.FC = () => {
 
         {/* Tableau des permissions */}
         <div className="overflow-x-auto animate-fadeIn">
-          <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
-            <thead>
+          <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700 table-fixed">
+            <thead className="sticky top-0 z-20 bg-gray-50 dark:bg-gray-700/50">
               <tr>
-                <th className="px-6 py-3 bg-gray-50 dark:bg-gray-700/50 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider transition-colors duration-200">
+                <th className="sticky left-0 z-10 px-6 py-3 bg-gray-50 dark:bg-gray-700/50 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider transition-colors duration-200 w-60 min-w-[240px]">
                   Permission
                 </th>
-                {Object.keys(rolePermissions).map((role) => (
+                {ROLE_ORDER.map((role) => (
                   <th
                     key={role}
-                    className="px-6 py-3 bg-gray-50 dark:bg-gray-700/50 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider transition-colors duration-200"
+                    className="px-6 py-3 bg-gray-50 dark:bg-gray-700/50 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider transition-colors duration-200 w-40 min-w-[160px]"
                   >
                     {role}
                   </th>
@@ -394,24 +507,24 @@ const RolePermissionsManager: React.FC = () => {
               </tr>
             </thead>
             <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
-              {Object.entries(permissionDescriptions).map(([permission], index) => (
+              {PERMISSION_ORDER.filter(permission => permissionDescriptions[permission]).map((permission, index) => (
                 <tr 
                   key={permission}
-                  className="transition-colors duration-200 hover:bg-gray-50 dark:hover:bg-gray-700/30"
+                  className="group transition-colors duration-200 hover:bg-gray-50 dark:hover:bg-gray-700/30"
                   style={{ animationDelay: `${index * 30}ms` }}
                 >
-                  <td className="px-6 py-4 whitespace-nowrap">
+                  <td className="sticky left-0 z-10 px-6 py-4 whitespace-nowrap bg-white dark:bg-gray-800 group-hover:bg-gray-50 dark:group-hover:bg-gray-700/30">
                     <div className="text-sm text-gray-900 dark:text-white font-medium">
                       {permission}
                     </div>
                   </td>
-                  {Object.entries(rolePermissions).map(([role, permissions]) => (
-                    <td key={role} className="px-6 py-4 whitespace-nowrap">
+                  {ROLE_ORDER.map((role) => (
+                    <td key={role} className="px-6 py-4 whitespace-nowrap text-center">
                       <input
                         type="checkbox"
-                        checked={role === 'superadmin' || permissions.includes(permission as Permission)}
-                        onChange={() => togglePermissionForRole(role as UserRole, permission as Permission)}
-                        className="rounded border-gray-300 text-purple-600 shadow-sm focus:border-purple-500 focus:ring-purple-500 transition-colors duration-200"
+                        checked={role === 'superadmin' || rolePermissions[role]?.includes(permission)}
+                        onChange={() => togglePermissionForRole(role, permission)}
+                        className="rounded border-gray-300 dark:border-gray-600 text-purple-600 shadow-sm focus:border-purple-500 focus:ring-purple-500 focus:ring-offset-0 dark:bg-gray-700 dark:focus:ring-offset-gray-800 transition-colors duration-200 h-5 w-5"
                         disabled={role === 'superadmin'}
                       />
                     </td>

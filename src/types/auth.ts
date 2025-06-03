@@ -43,53 +43,106 @@ export interface UserProfile {
 }
 
 export const ROLE_PERMISSIONS: Record<UserRole, Permission[]> = {
-  superadmin: [
-    'manage_users',
-    'manage_roles',
-    'manage_teams',
-    'manage_projects',
-    'view_analytics',
-    'manage_settings',
-    'manage_billing',
-    'manage_gamification'
-  ],
-  admin: [
-    'manage_users',
-    'manage_roles',
-    'manage_teams',
-    'manage_projects',
-    'view_analytics',
-    'manage_settings',
-    'manage_billing',
-    'manage_gamification'
-  ],
-  manager: [
-    'manage_teams',
-    'manage_projects',
-    'view_analytics',
-    'manage_resources',
-    'approve_timesheets',
-    'view_gamification'
-  ],
-  team_lead: [
-    'manage_team_projects',
-    'assign_tasks',
-    'view_team_analytics',
-    'manage_team_resources',
-    'view_gamification'
-  ],
-  developer: [
-    'view_projects',
-    'manage_tasks',
-    'submit_timesheets',
-    'view_personal_analytics',
-    'view_gamification'
-  ],
   viewer: [
     'view_projects',
     'view_analytics',
     'view_feedback',
     'submit_feedback',
     'view_gamification'
+  ],
+  developer: [
+    // Hérite de viewer
+    'view_projects',
+    'view_analytics',
+    'view_feedback',
+    'submit_feedback',
+    'view_gamification',
+    // Permissions spécifiques
+    'manage_tasks',
+    'submit_timesheets',
+    'view_personal_analytics'
+  ],
+  team_lead: [
+    // Hérite de developer
+    'view_projects',
+    'view_analytics',
+    'view_feedback',
+    'submit_feedback',
+    'view_gamification',
+    'manage_tasks',
+    'submit_timesheets',
+    'view_personal_analytics',
+    // Permissions spécifiques
+    'manage_team_projects',
+    'assign_tasks',
+    'view_team_analytics',
+    'manage_team_resources'
+  ],
+  manager: [
+    // Hérite de team_lead
+    'view_projects',
+    'view_analytics',
+    'view_feedback',
+    'submit_feedback',
+    'view_gamification',
+    'manage_tasks',
+    'submit_timesheets',
+    'view_personal_analytics',
+    'manage_team_projects',
+    'assign_tasks',
+    'view_team_analytics',
+    'manage_team_resources',
+    // Permissions spécifiques
+    'manage_teams',
+    'manage_projects',
+    'manage_resources',
+    'approve_timesheets'
+  ],
+  admin: [
+    // Hérite de manager
+    'view_projects',
+    'view_analytics',
+    'view_feedback',
+    'submit_feedback',
+    'view_gamification',
+    'manage_tasks',
+    'submit_timesheets',
+    'view_personal_analytics',
+    'manage_team_projects',
+    'assign_tasks',
+    'view_team_analytics',
+    'manage_team_resources',
+    'manage_teams',
+    'manage_projects',
+    'manage_resources',
+    'approve_timesheets',
+    // Permissions spécifiques
+    'manage_settings',
+    'manage_billing',
+    'manage_gamification'
+  ],
+  superadmin: [
+    // Hérite de admin
+    'view_projects',
+    'view_analytics',
+    'view_feedback',
+    'submit_feedback',
+    'view_gamification',
+    'manage_tasks',
+    'submit_timesheets',
+    'view_personal_analytics',
+    'manage_team_projects',
+    'assign_tasks',
+    'view_team_analytics',
+    'manage_team_resources',
+    'manage_teams',
+    'manage_projects',
+    'manage_resources',
+    'approve_timesheets',
+    'manage_users',
+    'manage_roles',
+    'manage_settings',
+    'manage_billing',
+    'manage_gamification'
   ]
 };

@@ -2,11 +2,13 @@ import {
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
   signOut as firebaseSignOut,
-  sendPasswordResetEmail
+  sendPasswordResetEmail,
+  User as FirebaseUser,
+  updateProfile
 } from 'firebase/auth';
 import { doc, setDoc, getDoc, collection, query, where, getDocs, updateDoc } from 'firebase/firestore'; // AJOUTÉ: updateDoc
 import { auth, db } from './firebase';
-import type { UserProfile, UserRole } from '../types/auth';
+import type { UserProfile, UserRole, Permission } from '../types/auth';
 import { ROLE_PERMISSIONS } from '../types/auth'; // AJOUTÉ: Importe ROLE_PERMISSIONS
 import type { TeamMember } from '../types/team';
 import { teamService } from '../services/teamService';
@@ -160,46 +162,76 @@ export const getUserProfile = async (uid: string): Promise<UserProfile> => {
 export const updateUserProfile = async (uid: string, updates: Partial<UserProfile>): Promise<UserProfile> => {
   console.log('Attempting to update user profile:', uid, updates);
   try {
+    // 1. Mettre à jour Firebase Auth si nécessaire
+    const user = auth.currentUser;
+    if (user && user.uid === uid) {
+      const authUpdates: { displayName?: string; photoURL?: string } = {};
+      if (updates.displayName) authUpdates.displayName = updates.displayName;
+      if (updates.avatar) authUpdates.photoURL = updates.avatar;
+      
+      if (Object.keys(authUpdates).length > 0) {
+        await updateProfile(user, authUpdates);
+      }
+    }
+
+    // 2. Mettre à jour Firestore
     const userRef = doc(db, 'users', uid);
     const userSnap = await getDoc(userRef);
     
     if (!userSnap.exists()) {
       throw new Error('Profil utilisateur introuvable');
     }
+    
     const currentUserProfile = userSnap.data() as UserProfile;
 
+    // Nettoyer les données avant la mise à jour
+    const cleanedUpdates = Object.entries(updates).reduce((acc, [key, value]) => {
+      // Ne pas inclure les valeurs undefined
+      if (value !== undefined) {
+        acc[key] = value;
+      }
+      return acc;
+    }, {} as Record<string, any>);
+
     const dataToUpdate: Partial<UserProfile> = {
-      ...updates,
+      ...cleanedUpdates,
       updatedAt: new Date().toISOString()
     };
 
-    // Si le rôle est mis à jour, mettez à jour les permissions en fonction du rôle
-    // Sauf si les permissions sont explicitement passées dans 'updates'
+    // Gérer la mise à jour des permissions en fonction du rôle
     if (updates.role && updates.role !== currentUserProfile.role && !updates.permissions) {
-      const newRolePermissions = ROLE_PERMISSIONS[updates.role as UserRole];
+      const newRolePermissions = ROLE_PERMISSIONS[updates.role];
       if (newRolePermissions) {
-        dataToUpdate.permissions = newRolePermissions as string[];
-      } else {
-        dataToUpdate.permissions = [];
+        dataToUpdate.permissions = newRolePermissions;
       }
     }
-    // Si les permissions sont explicitement passées, elles écrasent celles du rôle (comportement souhaité)
-    if (updates.permissions !== undefined) { // Utilisez !== undefined pour permettre de passer un tableau vide
-        dataToUpdate.permissions = updates.permissions;
-    }
 
-    await updateDoc(userRef, dataToUpdate);
+    // Ne mettre à jour que si nous avons des données à mettre à jour
+    if (Object.keys(dataToUpdate).length > 0) {
+      await updateDoc(userRef, dataToUpdate);
+    }
     
-    // Récupérer le profil mis à jour pour le retourner
+    // 3. Récupérer et retourner le profil mis à jour
     const updatedUserSnap = await getDoc(userRef);
     if (!updatedUserSnap.exists()) {
-        throw new Error('Failed to retrieve updated user profile.');
+      throw new Error('Impossible de récupérer le profil mis à jour');
     }
+
+    // 4. Émettre un événement de mise à jour du profil
+    const event = new CustomEvent('userProfileUpdated', {
+      detail: {
+        uid,
+        updates: dataToUpdate
+      }
+    });
+    window.dispatchEvent(event);
+
     return updatedUserSnap.data() as UserProfile;
 
-  } catch (error: any) {
+  } catch (error) {
     console.error('Error updating user profile:', error);
-    throw new Error('Erreur lors de la mise à jour du profil utilisateur');
+    const errorMessage = error instanceof Error ? error.message : 'Erreur lors de la mise à jour du profil utilisateur';
+    throw new Error(errorMessage);
   }
 };
 
