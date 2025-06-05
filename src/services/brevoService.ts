@@ -10,9 +10,20 @@ interface SendEmailParams {
 const BREVO_API_KEY = import.meta.env.VITE_BREVO_API_KEY;
 const TEMPLATE_ID = 1; // Votre ID de template
 
+// Fonction pour formater le nom
+const formatName = (email: string): string => {
+  const namePart = email.split('@')[0];
+  // Enlever les points et diviser en mots
+  const words = namePart.split('.');
+  // Mettre en majuscule la première lettre de chaque mot et les joindre avec des espaces
+  return words.map(word => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase()).join(' ');
+};
+
 export const sendInvitationEmail = async (params: SendEmailParams): Promise<Response> => {
   try {
     console.log('Sending invitation email with params:', params);
+
+    const formattedName = formatName(params.to);
 
     const requestBody = {
       sender: {
@@ -22,11 +33,11 @@ export const sendInvitationEmail = async (params: SendEmailParams): Promise<Resp
       templateId: TEMPLATE_ID,
       to: [{
         email: params.to,
-        name: params.to.split('@')[0] // Utilisez une valeur par défaut si pas de nom, ou demandez un champ "name" dans SendEmailParams
+        name: formattedName
       }],
       // TOUTES VOS VARIABLES DE TEMPLATE DOIVENT ÊTRE DANS L'OBJET 'params' (ou 'attributes')
       params: { // <--- C'EST LA CLÉ !
-        PRENOM: params.to.split('@')[0], // Assurez-vous que 'PRENOM' est bien le nom de la balise dans Brevo
+        PRENOM: formattedName,
         TEAM_NAME: params.teamName,
         INVITER_NAME: params.inviterName,
         ROLE: params.role,

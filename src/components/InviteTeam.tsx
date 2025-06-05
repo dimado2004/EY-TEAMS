@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Mail, UserPlus, Clock, X, RefreshCw, Send } from 'lucide-react';
+import { Mail, UserPlus, Clock, RefreshCw, Send } from 'lucide-react';
 import { doc, collection, addDoc, query, where, getDocs, updateDoc } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import { useAuth } from '../contexts/AuthContext';
@@ -7,7 +7,6 @@ import toast from 'react-hot-toast';
 import type { UserRole } from '../types/auth';
 import { sendInvitationEmail } from '../services/brevoService';
 import { teamGroupService } from '../services/teamGroupService';
-import { teamService } from '../services/teamService';
 import type { TeamGroup } from '../types/team';
 
 // Étendre le type User pour inclure les propriétés manquantes
@@ -31,6 +30,8 @@ interface TeamInvitation {
   expiresAt: Date;
   createdAt: Date;
   updatedAt: Date;
+  revokedAt?: Date;
+  revokedBy?: string;
 }
 
 const APP_URL = import.meta.env.VITE_APP_URL || window.location.origin;
@@ -39,9 +40,9 @@ const EXPIRATION_DAYS = 7;
 const InviteTeam: React.FC = () => {
   const { currentUser, userProfile } = useAuth();
   const [loading, setLoading] = useState(false);
+  const [isLoadingData, setIsLoadingData] = useState(true);
   const [pendingInvitations, setPendingInvitations] = useState<TeamInvitation[]>([]);
   const [userGroups, setUserGroups] = useState<TeamGroup[]>([]);
-  const [linkedMemberId, setLinkedMemberId] = useState<string | null>(null);
   const [formData, setFormData] = useState<{
     email: string;
     role: UserRole;
@@ -52,28 +53,21 @@ const InviteTeam: React.FC = () => {
     message: ''
   });
 
-  // Charger le linkedMemberId et les groupes
+  // Charger les groupes de l'utilisateur
   useEffect(() => {
     const loadUserData = async () => {
       if (!userProfile?.uid) return;
+      setIsLoadingData(true);
       try {
-        // 1. Trouver le linkedMemberId de l'utilisateur
-        const members = await teamService.getAllMembers();
-        const userMember = members.find(m => m.linkedUserId === userProfile.uid);
-        if (userMember) {
-          setLinkedMemberId(userMember.id);
-          
-          // 2. Charger tous les groupes
-          const allGroups = await teamGroupService.getAllGroups();
-          // 3. Filtrer les groupes où le linkedMemberId est dans members
-          const userGroups = allGroups.filter(group => 
-            group.members.includes(userMember.id)
-          );
-          setUserGroups(userGroups);
-          console.log('LinkedMemberId:', userMember.id, 'Groupes:', userGroups);
-        }
+        // Charger directement les groupes de l'utilisateur
+        const groups = await teamGroupService.getUserGroups(userProfile.uid);
+        setUserGroups(groups);
+        console.log('Groupes de l\'utilisateur:', groups);
       } catch (error) {
         console.error('Erreur lors du chargement des données:', error);
+        toast.error('Erreur lors du chargement des données');
+      } finally {
+        setIsLoadingData(false);
       }
     };
     loadUserData();
@@ -83,7 +77,7 @@ const InviteTeam: React.FC = () => {
   useEffect(() => {
     const loadPendingInvitations = async () => {
       if (userGroups.length === 0) return;
-      const groupId = userGroups[0].id; // Utiliser le premier groupe comme référence
+      const groupId = userGroups[0].id;
       const invitationsQuery = query(
         collection(db, 'teamInvitations'),
         where('groupId', '==', groupId),
@@ -91,10 +85,18 @@ const InviteTeam: React.FC = () => {
       );
 
       const snapshot = await getDocs(invitationsQuery);
-      const invitations = snapshot.docs.map(doc => ({
-        id: doc.id,
-        ...doc.data()
-      })) as TeamInvitation[];
+      const invitations = snapshot.docs.map(doc => {
+        const data = doc.data();
+        return {
+          id: doc.id,
+          ...data,
+          // Convertir les timestamps Firestore en dates JavaScript
+          expiresAt: data.expiresAt?.toDate(),
+          createdAt: data.createdAt?.toDate(),
+          updatedAt: data.updatedAt?.toDate(),
+          revokedAt: data.revokedAt?.toDate()
+        };
+      }) as TeamInvitation[];
 
       setPendingInvitations(invitations);
     };
@@ -102,8 +104,20 @@ const InviteTeam: React.FC = () => {
     loadPendingInvitations();
   }, [userGroups]);
 
-  // Si l'utilisateur n'est pas membre d'un groupe, afficher le message
-  if (!linkedMemberId || userGroups.length === 0) {
+  // Afficher un état de chargement
+  if (isLoadingData) {
+    return (
+      <div className="p-6 bg-white rounded-lg shadow-md">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
+          <p className="text-gray-600">Chargement des données...</p>
+        </div>
+      </div>
+    );
+  }
+
+  // Si l'utilisateur n'a pas de groupe, afficher le message
+  if (userGroups.length === 0) {
     return (
       <div className="p-6 bg-white rounded-lg shadow-md">
         <div className="text-center">
@@ -111,6 +125,7 @@ const InviteTeam: React.FC = () => {
           <h2 className="text-xl font-semibold text-gray-900 mb-2">Pas d'équipe</h2>
           <p className="text-gray-600 mb-4">
             Vous devez être membre d'une équipe pour envoyer des invitations.
+            Veuillez d'abord rejoindre ou créer une équipe.
           </p>
         </div>
       </div>
@@ -128,8 +143,10 @@ const InviteTeam: React.FC = () => {
     setLoading(true);
 
     try {
+      // Double vérification de l'appartenance à un groupe
       if (userGroups.length === 0) {
-        throw new Error('No group available to send invitation');
+        toast.error('Vous devez être membre d\'une équipe pour envoyer des invitations');
+        return;
       }
 
       const groupId = userGroups[0].id;
@@ -138,7 +155,7 @@ const InviteTeam: React.FC = () => {
 
       // Créer l'invitation dans Firestore
       const invitationData = {
-        groupId: groupId, // Utiliser groupId au lieu de teamId
+        groupId: groupId,
         invitedEmail: formData.email,
         invitedBy: currentUser?.uid,
         role: formData.role,
@@ -151,7 +168,7 @@ const InviteTeam: React.FC = () => {
       };
 
       // Sauvegarder l'invitation dans Firestore
-      await addDoc(collection(db, 'teamInvitations'), invitationData);
+      const docRef = await addDoc(collection(db, 'teamInvitations'), invitationData);
 
       // Envoyer l'email
       await sendInvitationEmail({
@@ -163,7 +180,23 @@ const InviteTeam: React.FC = () => {
         invitationLink
       });
 
-      toast.success('Invitation sent successfully!');
+      // Ajouter l'invitation à l'état local
+      const newInvitation: TeamInvitation = {
+        id: docRef.id,
+        teamId: groupId,
+        invitedEmail: formData.email,
+        invitedBy: currentUser?.uid || '',
+        role: formData.role,
+        status: 'pending',
+        message: formData.message,
+        invitationToken,
+        expiresAt: new Date(Date.now() + EXPIRATION_DAYS * 24 * 60 * 60 * 1000),
+        createdAt: new Date(),
+        updatedAt: new Date()
+      };
+      setPendingInvitations(prev => [...prev, newInvitation]);
+
+      toast.success('Invitation envoyée avec succès !');
       setFormData({
         email: '',
         role: 'viewer',
@@ -171,32 +204,7 @@ const InviteTeam: React.FC = () => {
       });
     } catch (error) {
       console.error('Detailed invitation error:', error);
-      toast.error('Failed to send invitation. Please try again.');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleRevoke = async (invitationId: string) => {
-    try {
-      setLoading(true);
-      
-      // Mettre à jour le statut dans Firestore
-      const invitationRef = doc(db, 'teamInvitations', invitationId);
-      await updateDoc(invitationRef, {
-        status: 'revoked',
-        updatedAt: new Date()
-      });
-
-      // Mettre à jour l'état local
-      setPendingInvitations(prev => 
-        prev.filter(invitation => invitation.id !== invitationId)
-      );
-
-      toast.success('Invitation révoquée avec succès');
-    } catch (error) {
-      console.error('Erreur lors de la révocation de l\'invitation:', error);
-      toast.error('Une erreur est survenue lors de la révocation de l\'invitation');
+      toast.error('Échec de l\'envoi de l\'invitation. Veuillez réessayer.');
     } finally {
       setLoading(false);
     }
@@ -369,14 +377,6 @@ const InviteTeam: React.FC = () => {
                     title="Renvoyer l'invitation"
                   >
                     <RefreshCw className="w-5 h-5" />
-                  </button>
-                  <button
-                    onClick={() => handleRevoke(invitation.id)}
-                    disabled={loading}
-                    className="p-2 text-red-600 hover:text-red-700 focus:outline-none disabled:opacity-50"
-                    title="Révoquer l'invitation"
-                  >
-                    <X className="w-5 h-5" />
                   </button>
                 </div>
               </div>
