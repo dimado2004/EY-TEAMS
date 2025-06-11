@@ -39,7 +39,7 @@ const Leaderboard: React.FC<LeaderboardProps> = ({ leaderboard, currentUserId })
               {index + 1}
             </div>
             <img
-              src={user.avatar || 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=150'}
+              src={user.avatar || 'https://eyone.net/wp-content/uploads/2023/10/logo.png'}
               alt={user.name}
               className="w-10 h-10 rounded-full"
             />
