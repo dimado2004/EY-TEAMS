@@ -1,4 +1,25 @@
-export type UserRole = 'admin' | 'manager' | 'team_lead' | 'developer' | 'viewer' | 'superadmin';
+import { User as FirebaseUser } from 'firebase/auth';
+
+export type UserRole = 'viewer' | 'developer' | 'team_lead' | 'manager' | 'admin';
+
+export interface User extends FirebaseUser {
+  teamId?: string;
+  teamName?: string;
+  displayName: string | null;
+  email: string | null;
+  uid: string;
+}
+
+export interface UserProfile {
+  uid: string;
+  email: string;
+  displayName?: string;
+  teamId?: string;
+  teamName?: string;
+  role?: UserRole;
+  createdAt: Date;
+  updatedAt: Date;
+}
 
 export type Permission = 
   | 'manage_users' | 'manage_roles' | 'manage_teams' | 'manage_projects'
@@ -8,39 +29,6 @@ export type Permission =
   | 'manage_team_resources' | 'view_projects' | 'manage_tasks'
   | 'submit_timesheets' | 'view_personal_analytics'
   | 'view_feedback' | 'submit_feedback';
-
-export interface UserProfile {
-  uid: string;
-  email: string;
-  displayName?: string;
-  role: UserRole;
-  teamId?: string;
-  managerId?: string; // ID du supérieur hiérarchique
-  linkedMemberId?: string; // ID du membre d'équipe lié
-  createdAt: string;
-  lastLogin: string;
-  isActive: boolean;
-  permissions: Permission[];
-  avatar?: string;
-  location?: string;
-  phone?: string;
-  bio?: string;
-  skills?: string[];
-  points?: number;
-  level?: number;
-  badges?: any[];
-  streak?: {
-    current: number;
-    longest: number;
-    lastActive: string;
-  };
-  socialLinks?: {
-    github?: string;
-    linkedin?: string;
-    twitter?: string;
-  };
-  updatedAt?: string;
-}
 
 export const ROLE_PERMISSIONS: Record<UserRole, Permission[]> = {
   viewer: [

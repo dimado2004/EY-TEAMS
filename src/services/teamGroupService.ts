@@ -272,6 +272,34 @@ export const teamGroupService = {
       console.error('Error removing member from group:', error);
       throw error;
     }
+  },
+
+  async getUserGroups(userId: string): Promise<TeamGroup[]> {
+    try {
+      // 1. D'abord, trouver le membre lié à l'utilisateur
+      const membersRef = collection(db, 'teamMembers');
+      const memberQuery = query(membersRef, where('linkedUserId', '==', userId));
+      const memberSnapshot = await getDocs(memberQuery);
+      
+      if (memberSnapshot.empty) {
+        return [];
+      }
+
+      const memberId = memberSnapshot.docs[0].id;
+
+      // 2. Trouver tous les groupes où ce membre est présent
+      const groupsRef = collection(db, COLLECTION_NAME);
+      const groupsQuery = query(groupsRef, where('members', 'array-contains', memberId));
+      const groupsSnapshot = await getDocs(groupsQuery);
+
+      return groupsSnapshot.docs.map(doc => ({
+        id: doc.id,
+        ...doc.data()
+      })) as TeamGroup[];
+    } catch (error) {
+      console.error('Error getting user groups:', error);
+      throw error;
+    }
   }
 };
 

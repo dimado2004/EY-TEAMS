@@ -1,9 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
-import { Link, useNavigate } from 'react-router-dom';
-import { Shield, AlertTriangle, Eye, EyeOff } from 'lucide-react';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
+import { AlertTriangle, Eye, EyeOff } from 'lucide-react';
 import { Toaster } from 'react-hot-toast';
 import { toastService } from '../../services/toastService';
+import { doc, updateDoc, query, collection, where, getDocs, getDoc } from 'firebase/firestore';
+import { db } from '../../lib/firebase';
 
 const SignUpForm: React.FC = () => {
   const [emailPrefix, setEmailPrefix] = useState('');
@@ -18,8 +20,19 @@ const SignUpForm: React.FC = () => {
   const [passwordsMatch, setPasswordsMatch] = useState(true);
   const { signUp } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
 
   const DOMAIN = '@eyone.net';
+
+  useEffect(() => {
+    // Récupérer l'email depuis les paramètres d'URL
+    const params = new URLSearchParams(location.search);
+    const email = params.get('email');
+    if (email) {
+      const prefix = email.split('@')[0];
+      setEmailPrefix(prefix);
+    }
+  }, [location]);
 
   useEffect(() => {
     setPasswordsMatch(password === confirmPassword);
@@ -36,6 +49,61 @@ const SignUpForm: React.FC = () => {
 
     const failedRules = rules.filter(rule => !rule.test.test(password));
     return failedRules;
+  };
+
+  const updateInvitationStatus = async (email: string): Promise<string | null> => {
+    try {
+      // Rechercher l'invitation
+      const invitationsQuery = query(
+        collection(db, 'teamInvitations'),
+        where('invitedEmail', '==', email),
+        where('status', '==', 'pending')
+      );
+
+      const snapshot = await getDocs(invitationsQuery);
+      if (!snapshot.empty) {
+        const invitationDoc = snapshot.docs[0];
+        const invitationData = invitationDoc.data();
+        
+        // Mettre à jour le statut de l'invitation
+        await updateDoc(doc(db, 'teamInvitations', invitationDoc.id), {
+          status: 'accepted',
+          updatedAt: new Date()
+        });
+
+        return invitationData.groupId;
+      }
+      return null;
+    } catch (error) {
+      console.error('Erreur lors de la mise à jour du statut de l\'invitation:', error);
+      return null;
+    }
+  };
+
+  const addUserToGroup = async (userId: string, groupId: string, role: string) => {
+    try {
+      // Récupérer les informations du groupe
+      const groupDoc = await getDoc(doc(db, 'teamGroups', groupId));
+      if (!groupDoc.exists()) {
+        throw new Error('Groupe non trouvé');
+      }
+
+      // Mettre à jour le profil utilisateur avec l'ID du groupe
+      await updateDoc(doc(db, 'users', userId), {
+        groupId: groupId,
+        groupName: groupDoc.data().name,
+        role: role
+      });
+
+      // Ajouter l'utilisateur à la liste des membres du groupe
+      await updateDoc(doc(db, 'teamGroups', groupId), {
+        members: [...(groupDoc.data().members || []), userId]
+      });
+
+    } catch (error) {
+      console.error('Erreur lors de l\'ajout de l\'utilisateur au groupe:', error);
+      throw error;
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -67,11 +135,20 @@ const SignUpForm: React.FC = () => {
     const loadingToastId = toastService.loading('🔄 Création de votre compte...');
 
     try {
-      await signUp(email, password, {
-        displayName: `${firstName} ${lastName}`,
-        role: 'viewer'
-      });
-      toastService.success('✨ Compte créé avec succès', loadingToastId);
+      // Créer le compte utilisateur
+      const userProfile = await signUp(email, password, `${firstName} ${lastName}`, 'viewer');
+
+      // Mettre à jour le statut de l'invitation et récupérer le groupId
+      const groupId = await updateInvitationStatus(email);
+
+      if (groupId && userProfile.role) {
+        // Ajouter l'utilisateur au groupe
+        await addUserToGroup(userProfile.uid, groupId, userProfile.role);
+        toastService.success('✨ Compte créé et ajouté au groupe avec succès', loadingToastId);
+      } else {
+        toastService.success('✨ Compte créé avec succès', loadingToastId);
+      }
+
       navigate('/');
     } catch (err) {
       console.error('Erreur lors de l\'inscription:', err);
