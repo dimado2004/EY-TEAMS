@@ -47,10 +47,10 @@ const LoginForm: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
+    <div className="min-h-screen relative">
       <Toaster />
       {/* Panneau de gauche - Animation galactique */}
-      <div className="hidden lg:flex lg:w-1/2 bg-gradient-to-br from-eyone-blue via-indigo-900 to-black relative overflow-hidden">
+      <div className="hidden lg:flex lg:w-1/2 absolute inset-0 bg-gradient-to-br from-eyone-blue via-indigo-900 to-black overflow-hidden">
         {/* Étoiles scintillantes */}
         <div className="absolute inset-0">
           {[...Array(50)].map((_, i) => (
@@ -119,7 +119,7 @@ const LoginForm: React.FC = () => {
       </div>
 
       {/* Panneau de droite - Formulaire */}
-      <div className="flex-1 flex items-center justify-center p-8">
+      <div className="w-full lg:w-1/2 lg:ml-auto min-h-screen flex items-center justify-center p-8">
         <div className="w-full max-w-md space-y-8">
           {/* En-tête */}
           <div>

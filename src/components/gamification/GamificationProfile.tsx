@@ -23,7 +23,7 @@ const GamificationProfile: React.FC<GamificationProfileProps> = ({
         <div className="relative">
           <div className="absolute inset-0 bg-white/20 rounded-full blur-xl animate-pulse" />
           <img
-            src={userProfile.avatar || 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=150'}
+            src={userProfile.avatar || 'https://eyone.net/wp-content/uploads/2023/10/logo.png'}
             alt={userProfile.displayName || userProfile.email}
             className="w-16 h-16 rounded-full border-2 border-white dark:border-gray-800 relative z-10"
           />

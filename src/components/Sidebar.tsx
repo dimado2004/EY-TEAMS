@@ -29,8 +29,7 @@ import Sprint from '../icons/Sprint';
 import { useAuth } from '../contexts/AuthContext';
 import NotificationCenter from './NotificationCenter';
 import ThemeSwitch from './ThemeSwitch';
-
-const DEFAULT_AVATAR = 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=150';
+const DEFAULT_AVATAR = 'https://eyone.net/wp-content/uploads/2023/10/logo.png';
 
 const Sidebar: React.FC<{ activeTab: string; onTabChange: (tab: string) => void }> = ({ 
   activeTab, 

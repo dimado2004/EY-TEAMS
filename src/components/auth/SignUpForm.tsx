@@ -160,10 +160,10 @@ const SignUpForm: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
+    <div className="min-h-screen relative">
       <Toaster />
       {/* Panneau de gauche - Animation galactique */}
-      <div className="hidden lg:flex lg:w-1/2 bg-gradient-to-br from-eyone-blue via-indigo-900 to-black relative overflow-hidden">
+      <div className="hidden lg:flex lg:w-1/2 absolute inset-0 bg-gradient-to-br from-eyone-blue via-indigo-900 to-black overflow-hidden">
         {/* Étoiles scintillantes */}
         <div className="absolute inset-0">
           {[...Array(50)].map((_, i) => (
@@ -192,6 +192,24 @@ const SignUpForm: React.FC = () => {
                style={{ bottom: '10%', left: '30%', animationDelay: '2s' }} />
         </div>
 
+        {/* Particules flottantes */}
+        <div className="absolute inset-0">
+          {[...Array(20)].map((_, i) => (
+            <div
+              key={i}
+              className="absolute bg-white/30 rounded-full animate-float"
+              style={{
+                width: Math.random() * 5 + 'px',
+                height: Math.random() * 5 + 'px',
+                top: Math.random() * 100 + '%',
+                left: Math.random() * 100 + '%',
+                animation: `float ${Math.random() * 10 + 5}s linear infinite`,
+                animationDelay: `-${Math.random() * 10}s`
+              }}
+            />
+          ))}
+        </div>
+
         {/* Contenu */}
         <div className="relative flex flex-col items-center justify-center w-full p-12 text-white z-10">
           <div className="relative">
@@ -214,7 +232,7 @@ const SignUpForm: React.FC = () => {
       </div>
 
       {/* Panneau de droite - Formulaire */}
-      <div className="flex-1 flex items-center justify-center p-8">
+      <div className="w-full lg:w-1/2 lg:ml-auto min-h-screen flex items-center justify-center p-8">
         <div className="w-full max-w-md space-y-8">
           {/* En-tête */}
           <div>
@@ -225,10 +243,10 @@ const SignUpForm: React.FC = () => {
                 className="w-24 h-24 object-contain"
               />
             </div>
-            <h2 className="mt-6 text-center text-3xl font-extrabold text-gray-900">
+            <h2 className="mt-6 text-center text-3xl font-extrabold text-gray-900 dark:text-white">
               Créer un compte
             </h2>
-            <p className="mt-2 text-center text-sm text-gray-600">
+            <p className="mt-2 text-center text-sm text-gray-600 dark:text-gray-300">
               Ou{' '}
               <Link to="/login" className="font-medium text-eyone-blue hover:text-eyone-blue/80">
                 connectez-vous à votre compte existant

@@ -16,7 +16,7 @@ import RolePermissionsManager from './RolePermissionsManager';
 import { Toaster } from 'react-hot-toast';
 import { toastService } from '../../services/toastService';
 
-const DEFAULT_AVATAR = 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=150';
+const DEFAULT_AVATAR = 'https://eyone.net/wp-content/uploads/2023/10/logo.png';
 
 type Tab = 'users' | 'permissions';
 

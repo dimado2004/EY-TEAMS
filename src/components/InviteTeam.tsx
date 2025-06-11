@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Mail, UserPlus, Clock, RefreshCw, Send } from 'lucide-react';
+import { Mail, UserPlus, Clock, RefreshCw, Send, X } from 'lucide-react';
 import { doc, collection, addDoc, query, where, getDocs, updateDoc } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import { useAuth } from '../contexts/AuthContext';
@@ -255,6 +255,28 @@ const InviteTeam: React.FC = () => {
     }
   };
 
+  const handleRevoke = async (invitationId: string) => {
+    try {
+      setLoading(true);
+      // Supprimer l'invitation de Firestore
+      const invitationRef = doc(db, 'teamInvitations', invitationId);
+      await updateDoc(invitationRef, {
+        status: 'revoked',
+        revokedAt: new Date(),
+        revokedBy: currentUser?.uid
+      });
+
+      // Retirer l'invitation de la liste locale
+      setPendingInvitations(prev => prev.filter(inv => inv.id !== invitationId));
+      toast.success('Invitation révoquée avec succès');
+    } catch (error) {
+      console.error('Erreur lors de la révocation de l\'invitation:', error);
+      toast.error('Une erreur est survenue lors de la révocation de l\'invitation');
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
     <div className="space-y-8 animate-fadeIn">
       {/* En-tête */}
@@ -377,6 +399,14 @@ const InviteTeam: React.FC = () => {
                     title="Renvoyer l'invitation"
                   >
                     <RefreshCw className="w-5 h-5" />
+                  </button>
+                  <button
+                    onClick={() => handleRevoke(invitation.id)}
+                    disabled={loading}
+                    className="p-2 text-red-600 hover:text-red-700 focus:outline-none disabled:opacity-50"
+                    title="Retirer de la liste"
+                  >
+                    <X className="w-5 h-5" />
                   </button>
                 </div>
               </div>
