@@ -14,6 +14,7 @@ import type { Timestamp as TimestampType } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import type { CalendarEvent } from '../types/calendar';
 import { notificationService } from './notificationService';
+import { wellnessService } from './wellnessService';
 
 const COLLECTION_NAME = 'events';
 
@@ -28,7 +29,7 @@ export const calendarService = {
       };
 
       const docRef = await addDoc(collection(db, COLLECTION_NAME), eventData);
-      const newEvent = { id: docRef.id, ...eventData };
+      const newEvent = { id: docRef.id, ...data };
 
       // Notifier les participants
       if (data.attendees?.length) {
@@ -42,6 +43,9 @@ export const calendarService = {
             metadata: { eventId: docRef.id }
           })
         ));
+
+        // Synchroniser avec les événements de bien-être
+        await wellnessService.syncCalendarEvent(newEvent);
       }
 
       return newEvent;
@@ -79,6 +83,10 @@ export const calendarService = {
             metadata: { eventId: id }
           })
         ));
+
+        // Synchroniser avec les événements de bien-être
+        const updatedEvent = { id, ...data } as CalendarEvent;
+        await wellnessService.syncCalendarEvent(updatedEvent);
       }
     } catch (error) {
       console.error('Error updating event:', error);
@@ -86,9 +94,14 @@ export const calendarService = {
     }
   },
 
-  async deleteEvent(id: string) {
+  async deleteEvent(id: string, event?: CalendarEvent) {
     try {
       await deleteDoc(doc(db, COLLECTION_NAME, id));
+
+      // Si l'événement est fourni, supprimer également l'événement de bien-être correspondant
+      if (event) {
+        await wellnessService.deleteWellnessEventFromCalendarEvent(event);
+      }
     } catch (error) {
       console.error('Error deleting event:', error);
       throw error;

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { Calendar as CalendarIcon, UserPlus, Users, Map, Clock, Globe, CheckCircle, X } from 'lucide-react';
+import { Calendar as CalendarIcon, UserPlus, Users, Map, X } from 'lucide-react';
 import type { WellnessEvent } from '../../types/wellness';
+import type { Timestamp } from 'firebase/firestore';
 import { wellnessService } from '../../services/wellnessService';
 import LoadingState from '../LoadingState';
 import ErrorState from '../ErrorState';
@@ -23,7 +24,15 @@ const WellnessEvents: React.FC<WellnessEventsProps> = ({ employeeId }) => {
     try {
       setLoading(true);
       const eventsData = await wellnessService.getAllEvents();
-      setEvents(eventsData);
+      
+      // Trier les événements par date
+      const sortedEvents = eventsData.sort((a, b) => {
+        const dateA = new Date(a.date.seconds * 1000);
+        const dateB = new Date(b.date.seconds * 1000);
+        return dateA.getTime() - dateB.getTime();
+      });
+      
+      setEvents(sortedEvents);
       setError(null);
     } catch (err) {
       console.error('Error loading wellness events:', err);
@@ -65,7 +74,7 @@ const WellnessEvents: React.FC<WellnessEventsProps> = ({ employeeId }) => {
     return event.participants.includes(employeeId);
   };
   
-  const formatEventDate = (timestamp: any) => {
+  const formatEventDate = (timestamp: Timestamp) => {
     const date = new Date(timestamp.seconds * 1000);
     return new Intl.DateTimeFormat('fr-FR', {
       day: '2-digit',
@@ -104,7 +113,7 @@ const WellnessEvents: React.FC<WellnessEventsProps> = ({ employeeId }) => {
       <div className="p-6">
         <h3 className="text-lg font-semibold text-gray-900 dark:text-white flex items-center gap-2 mb-6">
           <CalendarIcon className="w-5 h-5 text-purple-600 dark:text-purple-400" />
-          Événements bien-être à venir
+          Événements bien-être et activités à venir
         </h3>
         
         {events.length === 0 ? (
@@ -130,7 +139,6 @@ const WellnessEvents: React.FC<WellnessEventsProps> = ({ employeeId }) => {
                   </div>
                 )}
                 
-                {/* Contenu */}
                 <div className="p-4 flex-1 flex flex-col">
                   <div className="flex items-start justify-between mb-2">
                     <h4 className="font-medium text-gray-900 dark:text-white text-lg">{event.title}</h4>
@@ -151,7 +159,7 @@ const WellnessEvents: React.FC<WellnessEventsProps> = ({ employeeId }) => {
                     
                     <div className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400">
                       <Map className="w-4 h-4" />
-                      <span>{event.location}</span>
+                      <span>{event.location || 'Lieu à définir'}</span>
                     </div>
                     
                     <div className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400">
@@ -211,11 +219,11 @@ const WellnessEvents: React.FC<WellnessEventsProps> = ({ employeeId }) => {
         
         {/* Section d'information */}
         <div className="mt-8 bg-purple-50 dark:bg-purple-900/20 border border-purple-100 dark:border-purple-800 rounded-lg p-4">
-          <h4 className="font-medium text-gray-900 dark:text-white mb-2">À propos des événements bien-être</h4>
+          <h4 className="font-medium text-gray-900 dark:text-white mb-2">À propos des événements</h4>
           <p className="text-sm text-gray-700 dark:text-gray-300">
-            Les événements bien-être sont organisés régulièrement pour améliorer votre expérience au travail,
-            favoriser la cohésion d'équipe et prendre soin de votre santé physique et mentale. 
-            Participez à ces événements pour gagner des points d'expérience et développer votre bien-être.
+            Retrouvez ici tous les événements bien-être et les activités d'équipe à venir.
+            Vous pouvez vous inscrire aux événements qui vous intéressent et gérer vos inscriptions.
+            La participation aux événements vous permet de gagner des points d'expérience et de développer votre bien-être au travail.
           </p>
         </div>
       </div>

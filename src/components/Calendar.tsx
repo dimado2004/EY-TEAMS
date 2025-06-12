@@ -82,8 +82,11 @@ const Calendar: React.FC = () => {
   const handleDeleteEvent = async (event: CalendarEvent) => {
     try {
       setLoading(true);
-      await calendarService.deleteEvent(event.id);
+      await calendarService.deleteEvent(event.id, event);
       toast.success('Événement supprimé avec succès');
+      await loadEvents();
+      setShowDeleteModal(false);
+      setSelectedEvent(null);
     } catch (error) {
       console.error('Erreur lors de la suppression de l\'événement:', error);
       toast.error('Erreur lors de la suppression de l\'événement');

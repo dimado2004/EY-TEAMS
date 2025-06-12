@@ -15,6 +15,7 @@ import {
 } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import type { WellnessSurvey, WellnessResource, WellnessStats, WellnessEvent } from '../types/wellness';
+import type { CalendarEvent } from '../types/calendar';
 import { activityLogService } from './activityLogService';
 import { gamificationService } from './gamificationService';
 import { notificationService } from './notificationService';
@@ -398,6 +399,68 @@ export const wellnessService = {
         updatedAt: Timestamp.now()
       }
     ] as WellnessResource[];
+  },
+
+  async syncCalendarEvent(calendarEvent: CalendarEvent): Promise<void> {
+    try {
+      // Convertir l'événement du calendrier en événement de bien-être
+      const wellnessEvent: Omit<WellnessEvent, 'id'> = {
+        title: calendarEvent.title,
+        description: calendarEvent.description || '',
+        date: Timestamp.fromDate(calendarEvent.start),
+        location: calendarEvent.location || '',
+        category: 'activity', // Par défaut, on considère que c'est une activité
+        organizer: calendarEvent.teamId || '',
+        participants: calendarEvent.attendees || [],
+        createdAt: Timestamp.now(),
+        updatedAt: Timestamp.now()
+      };
+
+      // Vérifier si un événement de bien-être correspondant existe déjà
+      const q = query(
+        collection(db, EVENTS_COLLECTION),
+        where('title', '==', calendarEvent.title),
+        where('date', '==', Timestamp.fromDate(calendarEvent.start))
+      );
+
+      const existingEvents = await getDocs(q);
+
+      if (existingEvents.empty) {
+        // Créer un nouvel événement de bien-être
+        await addDoc(collection(db, EVENTS_COLLECTION), wellnessEvent);
+      } else {
+        // Mettre à jour l'événement existant
+        const existingEvent = existingEvents.docs[0];
+        await updateDoc(doc(db, EVENTS_COLLECTION, existingEvent.id), {
+          ...wellnessEvent,
+          updatedAt: Timestamp.now()
+        });
+      }
+    } catch (error) {
+      console.error('Error syncing calendar event to wellness:', error);
+      throw error;
+    }
+  },
+
+  async deleteWellnessEventFromCalendarEvent(calendarEvent: CalendarEvent): Promise<void> {
+    try {
+      // Trouver l'événement de bien-être correspondant
+      const q = query(
+        collection(db, EVENTS_COLLECTION),
+        where('title', '==', calendarEvent.title),
+        where('date', '==', Timestamp.fromDate(calendarEvent.start))
+      );
+
+      const existingEvents = await getDocs(q);
+
+      if (!existingEvents.empty) {
+        // Supprimer l'événement de bien-être
+        await deleteDoc(doc(db, EVENTS_COLLECTION, existingEvents.docs[0].id));
+      }
+    } catch (error) {
+      console.error('Error deleting wellness event:', error);
+      throw error;
+    }
   }
 };
 
