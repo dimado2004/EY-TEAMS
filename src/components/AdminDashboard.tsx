@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { Users, Settings, BarChart2, Bell, Shield, Database, UserPlus, Trash2 } from 'lucide-react';
 import type { AdminSettings, TeamMember } from '../types';
-import { Toaster } from 'react-hot-toast';
 import { toastService } from '../services/toastService';
 
 interface AdminDashboardProps {
@@ -39,7 +38,6 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
   return (
     <div className="space-y-6">
-      <Toaster />
       {/* En-tête */}
       <div className="bg-gradient-to-r from-gray-800 to-gray-900 rounded-lg p-6 text-white">
         <div className="flex items-center gap-3 mb-6">

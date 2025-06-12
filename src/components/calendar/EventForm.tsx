@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { X, Calendar, MapPin, Save } from 'lucide-react';
+import { Calendar, X, Users, MapPin, Clock } from 'lucide-react';
+import { useAuth } from '../../contexts/AuthContext';
 import type { CalendarEvent } from '../../types/calendar';
 import type { TeamGroup, TeamMember } from '../../types/team';
-import { Toaster } from 'react-hot-toast';
 import { toastService } from '../../services/toastService';
 import { teamService } from '../../services/teamService';
 import { teamGroupService } from '../../services/teamGroupService';
@@ -129,7 +129,6 @@ const EventForm: React.FC<EventFormProps> = ({ onClose, onSubmit, event }) => {
 
   return (
     <div className="fixed inset-0 bg-black/50 dark:bg-black/70 flex items-center justify-center p-4 z-50">
-      <Toaster />
       <div className="bg-white dark:bg-gray-800 rounded-lg w-full max-w-lg max-h-[90vh] overflow-y-auto">
         <div className="flex justify-between items-center p-6 border-b border-gray-200 dark:border-gray-700">
           <div className="flex items-center gap-3">
@@ -277,7 +276,7 @@ const EventForm: React.FC<EventFormProps> = ({ onClose, onSubmit, event }) => {
               className="flex items-center gap-2 px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 dark:hover:bg-purple-500 disabled:opacity-50 disabled:cursor-not-allowed"
               disabled={loading}
             >
-              <Save className="w-4 h-4" />
+              <Clock className="w-4 h-4" />
               {event ? 'Mettre à jour' : 'Créer l\'événement'}
             </button>
           </div>

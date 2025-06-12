@@ -13,6 +13,7 @@ const baseToastStyle: React.CSSProperties = {
   fontSize: '0.875rem',
   maxWidth: '400px',
   width: '100%',
+  zIndex: 9999, // Assure que les toasts sont toujours au premier plan
 };
 
 export const toastConfig: Record<'success' | 'error' | 'loading', CustomToastOptions> = {

@@ -3,7 +3,6 @@ import { X, Calendar, Clock, FileText, Save } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { Timestamp } from 'firebase/firestore';
 import LoadingState from '../LoadingState';
-import { Toaster } from 'react-hot-toast';
 import { toastService } from '../../services/toastService';
 
 interface AbsenceFormProps {
@@ -83,8 +82,7 @@ const AbsenceForm: React.FC<AbsenceFormProps> = ({ onClose, onSubmit }) => {
   }
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-      <Toaster />
+    <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
       <div className="bg-white rounded-lg w-full max-w-lg">
         <div className="flex justify-between items-center p-6 border-b border-gray-200">
           <div className="flex items-center gap-3">

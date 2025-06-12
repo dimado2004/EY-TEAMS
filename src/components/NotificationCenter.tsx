@@ -4,7 +4,6 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { notificationService } from '../services/notificationService';
 import type { Notification } from '../types/notification';
-import { Toaster } from 'react-hot-toast';
 
 const NotificationCenter: React.FC = () => {
   const { currentUser } = useAuth();
@@ -86,7 +85,6 @@ const NotificationCenter: React.FC = () => {
 
   return (
     <div className="relative" ref={popoverRef}>
-      <Toaster />
       <button
         onClick={() => setIsOpen(!isOpen)}
         className="relative p-2 text-gray-400 hover:text-gray-200 focus:outline-none"
