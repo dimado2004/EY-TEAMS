@@ -54,6 +54,24 @@ const MonthlyCalendar: React.FC<MonthlyCalendarProps> = ({
     });
   };
 
+  const getEventClasses = (event: CalendarEvent) => {
+    let baseClasses = 'w-full text-left px-2 py-1 rounded text-xs truncate flex items-center gap-1 ';
+    
+    // Couleur de base selon le type
+    const typeClasses = {
+      meeting: 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-300',
+      deadline: 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300',
+      event: 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300'
+    };
+
+    // Modificateur selon le statut
+    if (event.status === 'completed') {
+      baseClasses += ' opacity-75';
+    }
+
+    return `${baseClasses} ${typeClasses[event.type]}`;
+  };
+
   return (
     <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md overflow-hidden">
       {/* En-tête des jours de la semaine */}
@@ -96,15 +114,14 @@ const MonthlyCalendar: React.FC<MonthlyCalendarProps> = ({
                   <button
                     key={event.id}
                     onClick={() => onEventClick(event)}
-                    className={`w-full text-left px-2 py-1 rounded text-xs truncate ${
-                      event.type === 'meeting'
-                        ? 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-300'
-                        : event.type === 'deadline'
-                        ? 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300'
-                        : 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300'
-                    }`}
+                    className={getEventClasses(event)}
                   >
-                    {event.title}
+                    {event.status === 'completed' && (
+                      <span className="w-2 h-2 rounded-full bg-green-500 dark:bg-green-400 flex-shrink-0" />
+                    )}
+                    <span className={event.status === 'completed' ? 'line-through' : ''}>
+                      {event.title}
+                    </span>
                   </button>
                 ))}
               </div>

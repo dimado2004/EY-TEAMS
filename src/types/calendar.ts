@@ -9,4 +9,5 @@ export interface CalendarEvent {
   attendees?: string[];
   location?: string;
   color?: string;
+  status?: 'pending' | 'completed';
 }

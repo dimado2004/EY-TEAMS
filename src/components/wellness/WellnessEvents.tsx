@@ -3,6 +3,7 @@ import { Calendar as CalendarIcon, UserPlus, Users, Map, X } from 'lucide-react'
 import type { WellnessEvent } from '../../types/wellness';
 import type { Timestamp } from 'firebase/firestore';
 import { wellnessService } from '../../services/wellnessService';
+import { toastService } from '../../services/toastService';
 import LoadingState from '../LoadingState';
 import ErrorState from '../ErrorState';
 
@@ -15,6 +16,8 @@ const WellnessEvents: React.FC<WellnessEventsProps> = ({ employeeId }) => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
   const [registering, setRegistering] = useState<string | null>(null);
+  const [showConfirmModal, setShowConfirmModal] = useState(false);
+  const [selectedEventId, setSelectedEventId] = useState<string | null>(null);
   
   useEffect(() => {
     loadEvents();
@@ -47,26 +50,35 @@ const WellnessEvents: React.FC<WellnessEventsProps> = ({ employeeId }) => {
       setRegistering(eventId);
       await wellnessService.registerForEvent(eventId, employeeId);
       await loadEvents();
+      toastService.success('Inscription réussie !');
     } catch (err) {
       console.error('Error registering for event:', err);
-      alert((err as Error).message);
+      toastService.error((err as Error).message);
     } finally {
       setRegistering(null);
     }
   };
   
-  const handleUnregisterFromEvent = async (eventId: string) => {
-    if (!confirm('Êtes-vous sûr de vouloir annuler votre inscription à cet événement ?')) return;
+  const confirmUnregister = (eventId: string) => {
+    setSelectedEventId(eventId);
+    setShowConfirmModal(true);
+  };
+  
+  const handleUnregisterFromEvent = async () => {
+    if (!selectedEventId) return;
     
     try {
-      setRegistering(eventId);
-      await wellnessService.unregisterFromEvent(eventId, employeeId);
+      setRegistering(selectedEventId);
+      await wellnessService.unregisterFromEvent(selectedEventId, employeeId);
       await loadEvents();
+      toastService.success('Désinscription effectuée');
     } catch (err) {
       console.error('Error unregistering from event:', err);
-      alert((err as Error).message);
+      toastService.error((err as Error).message);
     } finally {
       setRegistering(null);
+      setShowConfirmModal(false);
+      setSelectedEventId(null);
     }
   };
   
@@ -173,7 +185,7 @@ const WellnessEvents: React.FC<WellnessEventsProps> = ({ employeeId }) => {
                   
                   {isUserRegistered(event) ? (
                     <button
-                      onClick={() => handleUnregisterFromEvent(event.id)}
+                      onClick={() => confirmUnregister(event.id)}
                       disabled={registering === event.id}
                       className="mt-auto w-full flex items-center justify-center gap-2 px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg disabled:opacity-50"
                     >
@@ -226,6 +238,36 @@ const WellnessEvents: React.FC<WellnessEventsProps> = ({ employeeId }) => {
             La participation aux événements vous permet de gagner des points d'expérience et de développer votre bien-être au travail.
           </p>
         </div>
+
+        {/* Modale de confirmation */}
+        {showConfirmModal && (
+          <div className="fixed inset-0 bg-black/50 dark:bg-black/70 flex items-center justify-center p-4 z-50">
+            <div className="bg-white dark:bg-gray-800 rounded-lg w-full max-w-md">
+              <div className="p-6">
+                <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">
+                  Confirmer la désinscription
+                </h3>
+                <p className="text-gray-600 dark:text-gray-400 mb-6">
+                  Êtes-vous sûr de vouloir annuler votre inscription à cet événement ?
+                </p>
+                <div className="flex justify-end gap-4">
+                  <button
+                    onClick={() => setShowConfirmModal(false)}
+                    className="px-4 py-2 text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white"
+                  >
+                    Annuler
+                  </button>
+                  <button
+                    onClick={handleUnregisterFromEvent}
+                    className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg"
+                  >
+                    Confirmer
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

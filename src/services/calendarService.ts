@@ -158,6 +158,18 @@ export const calendarService = {
       console.error('Error getting user events:', error);
       throw error;
     }
+  },
+
+  async updateEventStatus(id: string, status: 'pending' | 'completed') {
+    try {
+      await updateDoc(doc(db, COLLECTION_NAME, id), {
+        status,
+        updatedAt: Timestamp.now()
+      });
+    } catch (error) {
+      console.error('Error updating event status:', error);
+      throw error;
+    }
   }
 };
 
