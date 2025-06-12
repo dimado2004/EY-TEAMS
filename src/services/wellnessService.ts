@@ -10,7 +10,8 @@ import {
   getDoc,
   where,
   Timestamp,
-  limit
+  limit,
+  serverTimestamp
 } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import type { WellnessSurvey, WellnessResource, WellnessStats, WellnessEvent } from '../types/wellness';
@@ -187,22 +188,12 @@ export const wellnessService = {
   },
 
   // Ressources
-  async getAllResources() {
-    try {
-      const q = query(
-        collection(db, RESOURCES_COLLECTION),
-        orderBy('updatedAt', 'desc')
-      );
-      
-      const snapshot = await getDocs(q);
-      return snapshot.docs.map(doc => ({
-        id: doc.id,
-        ...doc.data()
-      })) as WellnessResource[];
-    } catch (error) {
-      console.error('Error getting wellness resources:', error);
-      throw error;
-    }
+  async getAllResources(): Promise<WellnessResource[]> {
+    const querySnapshot = await getDocs(collection(db, RESOURCES_COLLECTION));
+    return querySnapshot.docs.map(doc => ({
+      id: doc.id,
+      ...doc.data()
+    })) as WellnessResource[];
   },
 
   async getResourcesByCategory(category: string) {
@@ -222,6 +213,38 @@ export const wellnessService = {
       console.error('Error getting category resources:', error);
       throw error;
     }
+  },
+
+  async addResource(resourceData: Omit<WellnessResource, 'id' | 'createdAt' | 'updatedAt'>): Promise<WellnessResource> {
+    const docRef = await addDoc(collection(db, RESOURCES_COLLECTION), {
+      ...resourceData,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp()
+    });
+
+    const newDoc = await getDoc(docRef);
+    return {
+      id: docRef.id,
+      ...newDoc.data()
+    } as WellnessResource;
+  },
+
+  async updateResource(id: string, updates: Partial<WellnessResource>): Promise<WellnessResource> {
+    const docRef = doc(db, RESOURCES_COLLECTION, id);
+    await updateDoc(docRef, {
+      ...updates,
+      updatedAt: serverTimestamp()
+    });
+
+    const updatedDoc = await getDoc(docRef);
+    return {
+      id,
+      ...updatedDoc.data()
+    } as WellnessResource;
+  },
+
+  async deleteResource(id: string): Promise<void> {
+    await deleteDoc(doc(db, RESOURCES_COLLECTION, id));
   },
 
   // Événements

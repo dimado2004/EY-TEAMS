@@ -115,7 +115,23 @@ service cloud.firestore {
       allow delete: if isSuperAdmin();
     }
 
-    // [Existing rules continue below...]
+    // Règles pour la collection wellness_resources
+    match /wellness_resources/{resourceId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() && (
+        hasPermission('manage_resources') ||
+        isAdmin()
+      );
+      allow update: if isAuthenticated() && (
+        hasPermission('manage_resources') ||
+        isAdmin()
+      );
+      allow delete: if isAuthenticated() && (
+        hasPermission('manage_resources') ||
+        isAdmin()
+      );
+    }
+
     // Règles pour la collection feedback
     match /feedback/{feedbackId} {
       allow read: if isAuthenticated() && (
