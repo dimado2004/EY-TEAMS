@@ -10,6 +10,7 @@ import {
   Timestamp,
   orderBy
 } from 'firebase/firestore';
+import type { Timestamp as TimestampType } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import type { CalendarEvent } from '../types/calendar';
 import { notificationService } from './notificationService';
@@ -103,17 +104,20 @@ export const calendarService = {
         orderBy('start', 'asc')
       );
 
-      if (teamId) {
+      if (teamId && teamId !== '') {
         q = query(q, where('teamId', '==', teamId));
       }
 
       const snapshot = await getDocs(q);
-      return snapshot.docs.map(doc => ({
-        id: doc.id,
-        ...doc.data(),
-        start: doc.data().start.toDate(),
-        end: doc.data().end.toDate()
-      })) as CalendarEvent[];
+      return snapshot.docs.map(doc => {
+        const data = doc.data();
+        return {
+          id: doc.id,
+          ...data,
+          start: (data.start as TimestampType).toDate(),
+          end: (data.end as TimestampType).toDate()
+        } as CalendarEvent;
+      });
     } catch (error) {
       console.error('Error getting events:', error);
       throw error;
