@@ -42,7 +42,32 @@ const ActivityLogs: React.FC = () => {
     try {
       setLoading(true);
       const logsData = await activityLogService.getLogs(100);
-      setLogs(logsData);
+      
+      // Nettoyer et valider les données des logs
+      const cleanedLogs = logsData
+        .filter(log => {
+          // Filtrer les logs invalides
+          return log && 
+                 log.id && 
+                 log.timestamp && 
+                 log.userName && 
+                 log.details;
+        })
+        .map(log => ({
+          ...log,
+          // S'assurer que les métadonnées sont bien formatées
+          metadata: log.metadata ? Object.fromEntries(
+            Object.entries(log.metadata).filter(([key, value]) => 
+              value !== undefined && value !== null
+            )
+          ) : {},
+          // Nettoyer les noms d'utilisateur
+          userName: log.userName || 'Utilisateur inconnu',
+          // S'assurer que l'avatar existe
+          userAvatar: log.userAvatar || 'https://cdn1.vc4a.com/media/2017/06/eyone-logo.png'
+        }));
+      
+      setLogs(cleanedLogs);
       setError(null);
     } catch (err) {
       console.error('Error loading activity logs:', err);
@@ -260,62 +285,116 @@ const ActivityLogs: React.FC = () => {
             <div className="w-16 h-16 rounded-2xl bg-gray-100 dark:bg-gray-700 flex items-center justify-center mx-auto mb-4 transform -rotate-12">
               <Activity className="w-8 h-8 text-gray-400 dark:text-gray-500" />
             </div>
-            <p className="text-gray-500 dark:text-gray-400 text-lg">Aucune activité ne correspond à vos critères</p>
+            <p className="text-gray-500 dark:text-gray-400 text-lg font-semibold">Aucune activité récente</p>
+            <p className="text-gray-400 dark:text-gray-500 text-sm">Aucune action n'a été enregistrée pour le moment.</p>
           </div>
         ) : (
-          logs.map((log) => (
-            <div
-              key={log.id}
-              className="p-4 hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-all duration-200"
-            >
-              <div className="flex gap-4">
-                <div className="flex-shrink-0">
-                  <div className="w-12 h-12 rounded-xl bg-gray-200 dark:bg-gray-700 overflow-hidden shadow-sm">
-                    <img
-                      src={log.userAvatar}
-                      alt={log.userName}
-                      className="w-full h-full object-cover"
-                    />
-                  </div>
-                </div>
-                <div className="flex-1 min-w-0">
-                  <div className="flex justify-between items-start gap-2">
-                    <div>
-                      <p className="text-base font-semibold text-gray-900 dark:text-white">
-                        {log.userName}
-                      </p>
-                      <p className="text-sm text-gray-600 dark:text-gray-300 mt-0.5">
-                        {log.details}
-                      </p>
+          logs.map((log) => {
+            const isToday = log.timestamp.toDate().toDateString() === new Date().toDateString();
+            return (
+              <div
+                key={log.id}
+                className="p-5 hover:bg-purple-50 dark:hover:bg-purple-900/10 transition-all duration-200 group"
+              >
+                <div className="flex gap-4 items-center">
+                  <div className="flex-shrink-0">
+                    <div className="w-14 h-14 rounded-2xl bg-gray-200 dark:bg-gray-700 overflow-hidden shadow-sm border-2 border-purple-100 dark:border-purple-900 group-hover:border-purple-400 transition-all">
+                      <img
+                        src={log.userAvatar}
+                        alt={log.userName}
+                        className="w-full h-full object-cover"
+                      />
                     </div>
-                    <span className={`px-3 py-1 rounded-full text-xs font-medium shadow-sm ${
-                      log.type === 'task' ? 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300' :
-                      log.type === 'project' ? 'bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-300' :
-                      log.type === 'feedback' ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300' :
-                      log.type === 'achievement' ? 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-300' :
-                      log.type === 'user' ? 'bg-indigo-100 text-indigo-800 dark:bg-indigo-900/30 dark:text-indigo-300' :
-                      'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300'
-                    }`}>
-                      {log.type}
-                    </span>
                   </div>
-                  <div className="flex items-center gap-4 mt-2">
-                    <span className="text-xs text-gray-500 dark:text-gray-400">
-                      {log.timestamp.toDate().toLocaleString()}
-                    </span>
-                    {log.metadata && Object.entries(log.metadata).map(([key, value]) => (
-                      <span
-                        key={key}
-                        className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-full text-xs font-medium shadow-sm"
-                      >
-                        {key}: {value.toString()}
-                      </span>
-                    ))}
+                  <div className="flex-1 min-w-0">
+                    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <span className="font-semibold text-gray-900 dark:text-white text-base">
+                            {log.userName}
+                          </span>
+                          <span className="text-xs text-purple-600 dark:text-purple-300 bg-purple-100 dark:bg-purple-900/30 rounded px-2 py-0.5 font-medium">
+                            {log.type.charAt(0).toUpperCase() + log.type.slice(1)}
+                          </span>
+                          {isToday && (
+                            <span className="ml-2 px-2 py-0.5 rounded-full bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-300 text-xs font-semibold animate-pulse">
+                              Nouveau
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-sm text-gray-600 dark:text-gray-300 mt-1 leading-relaxed">
+                          {log.details}
+                        </p>
+                      </div>
+                      <div className="flex flex-col items-end gap-1 min-w-[120px]">
+                        <span className="text-xs text-gray-400 dark:text-gray-500">
+                          {log.timestamp.toDate().toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })}
+                        </span>
+                        <button
+                          className="text-xs text-blue-600 dark:text-blue-400 hover:underline font-medium"
+                          onClick={() => navigate(`/profile/${log.userId}`)}
+                          title="Voir le profil de l'utilisateur"
+                        >
+                          Voir le profil
+                        </button>
+                      </div>
+                    </div>
+                    <div className="flex flex-wrap gap-2 mt-2">
+                      {log.metadata && Object.entries(log.metadata).map(([key, value]) => {
+                        // Fonction pour formater les valeurs
+                        const formatValue = (val: any): string => {
+                          if (val === null || val === undefined) return 'N/A';
+                          if (typeof val === 'object') {
+                            if (val instanceof Date) {
+                              return val.toLocaleDateString('fr-FR');
+                            }
+                            if (val.seconds) {
+                              // Timestamp Firestore
+                              return new Date(val.seconds * 1000).toLocaleDateString('fr-FR');
+                            }
+                            if (Array.isArray(val)) {
+                              return val.length > 0 ? `${val.length} élément(s)` : 'Vide';
+                            }
+                            // Objet complexe
+                            const keys = Object.keys(val);
+                            return keys.length > 0 ? `${keys.length} propriété(s)` : 'Objet vide';
+                          }
+                          return String(val);
+                        };
+
+                        // Fonction pour déterminer si on affiche cette métadonnée
+                        const shouldDisplay = (k: string, v: any): boolean => {
+                          // Ne pas afficher les objets complexes vides ou les valeurs undefined
+                          if (v === undefined || v === null) return false;
+                          if (typeof v === 'object' && Object.keys(v).length === 0) return false;
+                          // Ne pas afficher certaines clés trop techniques
+                          const hiddenKeys = ['schedule', 'changes', 'updatedAt', 'createdAt'];
+                          return !hiddenKeys.includes(k);
+                        };
+
+                        if (!shouldDisplay(key, value)) return null;
+
+                        return (
+                          <span
+                            key={key}
+                            className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-full text-xs font-medium shadow-sm"
+                            title={`${key}: ${formatValue(value)}`}
+                          >
+                            <span className="font-semibold text-purple-600 dark:text-purple-300">
+                              {key.replace(/([A-Z])/g, ' $1').replace(/^./, str => str.toUpperCase())}:
+                            </span>
+                            <span className="truncate max-w-[120px]">
+                              {formatValue(value)}
+                            </span>
+                          </span>
+                        );
+                      })}
+                    </div>
                   </div>
                 </div>
               </div>
-            </div>
-          ))
+            );
+          })
         )}
       </div>
     </div>

@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Calendar, X, Users, MapPin, Clock } from 'lucide-react';
-import { useAuth } from '../../contexts/AuthContext';
+import { Calendar, X, MapPin, Clock } from 'lucide-react';
 import type { CalendarEvent } from '../../types/calendar';
 import type { TeamGroup, TeamMember } from '../../types/team';
 import { toastService } from '../../services/toastService';
@@ -77,11 +76,13 @@ const EventForm: React.FC<EventFormProps> = ({ onClose, onSubmit, event }) => {
       }
 
       try {
-        const members = await teamService.getMembersByTeam(formData.teamId);
+        const members = await teamService.getMembersByGroup(formData.teamId);
         setTeamMembers(members);
       } catch (error) {
         console.error('Erreur lors du chargement des membres de l\'équipe:', error);
         toastService.error('Erreur lors du chargement des membres de l\'équipe');
+        // En cas d'erreur, on utilise la liste complète des membres
+        setTeamMembers(allMembers);
       }
     };
 

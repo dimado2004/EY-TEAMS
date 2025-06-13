@@ -401,138 +401,184 @@ const RolePermissionsManager: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6 animate-fadeIn">
+    <div className="space-y-6">
       <Toaster />
       
       {/* En-tête */}
-      <div className="bg-gradient-to-r from-purple-600 to-indigo-600 rounded-lg p-6 text-white animate-slideDown">
-        <div className="flex items-center gap-3 mb-6">
-          <Shield className="w-8 h-8 animate-pulse" />
-          <div>
-            <h2 className="text-2xl font-bold">Permissions et Rôles</h2>
-            <p className="text-purple-100">Gérez les permissions associées à chaque rôle</p>
+      <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700">
+        <div className="p-6">
+          <div className="flex items-center gap-4 mb-4">
+            <div className="w-12 h-12 rounded-lg bg-purple-100 dark:bg-purple-900/30 flex items-center justify-center">
+              <Shield className="w-6 h-6 text-purple-600 dark:text-purple-400" />
+            </div>
+            <div>
+              <h2 className="text-2xl font-bold text-gray-900 dark:text-white">Permissions et Rôles</h2>
+              <p className="text-gray-600 dark:text-gray-400">Gérez les permissions associées à chaque rôle</p>
+            </div>
           </div>
         </div>
       </div>
 
       {/* Liste des permissions */}
-      <div className="bg-white rounded-lg shadow-md dark:bg-gray-800 p-6 transition-all duration-300 ease-in-out hover:shadow-lg transform hover:-translate-y-1">
-        <div className="flex justify-between items-center mb-6">
-          <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
-            Permissions disponibles
-          </h3>
-          <button
-            onClick={() => setShowAddPermission(true)}
-            className="flex items-center gap-2 bg-purple-600 text-white px-4 py-2 rounded-lg hover:bg-purple-700 transition-colors duration-200"
-          >
-            <Plus className="w-4 h-4" />
-            Ajouter une permission
-          </button>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 animate-fadeInUp">
-          {Object.entries(permissionDescriptions).map(([permission, description], index) => (
-            <div
-              key={permission}
-              className="p-4 bg-gray-50 rounded-lg dark:bg-gray-700/30 transform transition-all duration-300 hover:scale-102 hover:shadow-md"
-              style={{ animationDelay: `${index * 50}ms` }}
-            >
-              <div className="flex justify-between items-start">
-                <div>
-                  <h4 className="font-medium text-gray-900 dark:text-white">
-                    {permission}
-                  </h4>
-                  <p className="text-sm text-gray-500 dark:text-gray-400">
-                    {description}
-                  </p>
-                </div>
-                {!Object.values(ROLE_PERMISSIONS).some(perms => perms.includes(permission as Permission)) && (
-                  <button
-                    onClick={() => setPermissionToDelete(permission as Permission)}
-                    className="text-red-500 hover:text-red-700 transition-colors duration-200"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-                )}
+      <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700">
+        <div className="p-6">
+          <div className="flex justify-between items-center mb-6">
+            <div className="flex items-center gap-4">
+              <div className="w-10 h-10 rounded-lg bg-purple-100 dark:bg-purple-900/30 flex items-center justify-center">
+                <Shield className="w-5 h-5 text-purple-600 dark:text-purple-400" />
+              </div>
+              <div>
+                <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Permissions disponibles</h3>
+                <p className="text-gray-600 dark:text-gray-400 text-sm">Gérez les permissions de votre application</p>
               </div>
             </div>
-          ))}
+            <button
+              onClick={() => setShowAddPermission(true)}
+              className="flex items-center gap-2 bg-purple-600 text-white px-4 py-2 rounded-lg hover:bg-purple-700 transition-colors"
+            >
+              <Plus className="w-4 h-4" />
+              Ajouter une permission
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {Object.entries(permissionDescriptions).map(([permission, description]) => (
+              <div
+                key={permission}
+                className="p-4 bg-gray-50 dark:bg-gray-700/50 rounded-lg border border-gray-200 dark:border-gray-600 hover:shadow-md transition-shadow"
+              >
+                <div className="flex justify-between items-start">
+                  <div className="space-y-2">
+                    <div className="flex items-center gap-2">
+                      <div className="w-6 h-6 rounded bg-purple-100 dark:bg-purple-900/30 flex items-center justify-center">
+                        <Shield className="w-3 h-3 text-purple-600 dark:text-purple-400" />
+                      </div>
+                      <h4 className="font-medium text-gray-900 dark:text-white text-sm">
+                        {permission}
+                      </h4>
+                    </div>
+                    <p className="text-sm text-gray-600 dark:text-gray-400">
+                      {description}
+                    </p>
+                  </div>
+                  {!Object.values(ROLE_PERMISSIONS).some(perms => perms.includes(permission as Permission)) && (
+                    <button
+                      onClick={() => setPermissionToDelete(permission as Permission)}
+                      className="p-1 text-gray-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/30 rounded transition-colors"
+                      title="Supprimer cette permission"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
         </div>
       </div>
 
       {/* Matrice des rôles et permissions */}
-      <div className="bg-white rounded-lg shadow-md dark:bg-gray-800 p-6 transition-all duration-300 ease-in-out hover:shadow-lg transform hover:-translate-y-1">
-        <div className="flex justify-between items-center mb-6">
-          <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
-            Matrice des rôles et permissions
-          </h3>
-          <div className="flex items-center gap-4">
-            <button
-              onClick={() => setShowResetConfirmModal(true)}
-              disabled={loading || isResetting}
-              className="flex items-center gap-2 bg-gray-600 text-white px-4 py-2 rounded-lg hover:bg-gray-700 disabled:opacity-50 transition-colors duration-200"
-            >
-              <RotateCcw className="w-4 h-4" />
-              {isResetting ? 'Réinitialisation...' : 'Réinitialiser les permissions'}
-            </button>
-            {hasChanges && (
+      <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700">
+        <div className="p-6">
+          <div className="flex justify-between items-center mb-6">
+            <div className="flex items-center gap-4">
+              <div className="w-10 h-10 rounded-lg bg-blue-100 dark:bg-blue-900/30 flex items-center justify-center">
+                <Shield className="w-5 h-5 text-blue-600 dark:text-blue-400" />
+              </div>
+              <div>
+                <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Matrice des rôles et permissions</h3>
+                <p className="text-gray-600 dark:text-gray-400 text-sm">Configurez les permissions pour chaque rôle</p>
+              </div>
+            </div>
+            <div className="flex items-center gap-3">
               <button
-                onClick={handleSaveChanges}
+                onClick={() => setShowResetConfirmModal(true)}
                 disabled={loading || isResetting}
-                className="flex items-center gap-2 bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 disabled:opacity-50 transition-colors duration-200"
+                className="flex items-center gap-2 bg-gray-600 text-white px-4 py-2 rounded-lg hover:bg-gray-700 disabled:opacity-50 transition-colors"
               >
-                <Save className="w-4 h-4" />
-                {loading ? 'Enregistrement...' : 'Enregistrer les modifications'}
+                <RotateCcw className="w-4 h-4" />
+                {isResetting ? 'Réinitialisation...' : 'Réinitialiser'}
               </button>
-            )}
-          </div>
-        </div>
-
-        {/* Tableau des permissions */}
-        <div className="overflow-x-auto animate-fadeIn">
-          <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700 table-fixed">
-            <thead className="sticky top-0 z-20 bg-gray-50 dark:bg-gray-700/50">
-              <tr>
-                <th className="sticky left-0 z-10 px-6 py-3 bg-gray-50 dark:bg-gray-700/50 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider transition-colors duration-200 w-60 min-w-[240px]">
-                  Permission
-                </th>
-                {ROLE_ORDER.map((role) => (
-                  <th
-                    key={role}
-                    className="px-6 py-3 bg-gray-50 dark:bg-gray-700/50 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider transition-colors duration-200 w-40 min-w-[160px]"
-                  >
-                    {role}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
-              {PERMISSION_ORDER.filter(permission => permissionDescriptions[permission]).map((permission, index) => (
-                <tr 
-                  key={permission}
-                  className="group transition-colors duration-200 hover:bg-gray-50 dark:hover:bg-gray-700/30"
-                  style={{ animationDelay: `${index * 30}ms` }}
+              {hasChanges && (
+                <button
+                  onClick={handleSaveChanges}
+                  disabled={loading || isResetting}
+                  className="flex items-center gap-2 bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 disabled:opacity-50 transition-colors"
                 >
-                  <td className="sticky left-0 z-10 px-6 py-4 whitespace-nowrap bg-white dark:bg-gray-800 group-hover:bg-gray-50 dark:group-hover:bg-gray-700/30">
-                    <div className="text-sm text-gray-900 dark:text-white font-medium">
-                      {permission}
-                    </div>
-                  </td>
+                  <Save className="w-4 h-4" />
+                  {loading ? 'Enregistrement...' : 'Enregistrer'}
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* Tableau des permissions */}
+          <div className="overflow-x-auto">
+            <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
+              <thead className="bg-gray-50 dark:bg-gray-700/50">
+                <tr>
+                  <th className="sticky left-0 z-10 px-4 py-3 bg-gray-50 dark:bg-gray-700/50 text-left text-sm font-semibold text-gray-900 dark:text-white uppercase tracking-wider w-60 min-w-[240px] border-r border-gray-200 dark:border-gray-600">
+                    Permission
+                  </th>
                   {ROLE_ORDER.map((role) => (
-                    <td key={role} className="px-6 py-4 whitespace-nowrap text-center">
-                      <input
-                        type="checkbox"
-                        checked={role === 'superadmin' || rolePermissions[role]?.includes(permission)}
-                        onChange={() => togglePermissionForRole(role, permission)}
-                        className="rounded border-gray-300 dark:border-gray-600 text-purple-600 shadow-sm focus:border-purple-500 focus:ring-purple-500 focus:ring-offset-0 dark:bg-gray-700 dark:focus:ring-offset-gray-800 transition-colors duration-200 h-5 w-5"
-                        disabled={role === 'superadmin'}
-                      />
-                    </td>
+                    <th
+                      key={role}
+                      className="px-4 py-3 bg-gray-50 dark:bg-gray-700/50 text-center text-sm font-semibold text-gray-900 dark:text-white uppercase tracking-wider w-40 min-w-[160px]"
+                    >
+                      <div className="flex items-center justify-center gap-2">
+                        <div className={`w-2 h-2 rounded-full ${
+                          role === 'superadmin' ? 'bg-purple-500' :
+                          role === 'admin' ? 'bg-red-500' :
+                          role === 'manager' ? 'bg-blue-500' :
+                          role === 'team_lead' ? 'bg-green-500' :
+                          role === 'developer' ? 'bg-yellow-500' :
+                          'bg-gray-500'
+                        }`}></div>
+                        {role.replace('_', ' ')}
+                      </div>
+                    </th>
                   ))}
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
+                {PERMISSION_ORDER.filter(permission => permissionDescriptions[permission]).map((permission) => (
+                  <tr 
+                    key={permission}
+                    className="hover:bg-gray-50 dark:hover:bg-gray-700/30 transition-colors"
+                  >
+                    <td className="sticky left-0 z-10 px-4 py-3 whitespace-nowrap bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700/30 border-r border-gray-200 dark:border-gray-600">
+                      <div className="flex items-center gap-3">
+                        <div className="w-6 h-6 rounded bg-purple-100 dark:bg-purple-900/30 flex items-center justify-center">
+                          <Shield className="w-3 h-3 text-purple-600 dark:text-purple-400" />
+                        </div>
+                        <div>
+                          <div className="text-sm font-medium text-gray-900 dark:text-white">
+                            {permission}
+                          </div>
+                          <div className="text-xs text-gray-500 dark:text-gray-400">
+                            {permissionDescriptions[permission]}
+                          </div>
+                        </div>
+                      </div>
+                    </td>
+                    {ROLE_ORDER.map((role) => (
+                      <td key={role} className="px-4 py-3 whitespace-nowrap text-center">
+                        <div className="flex items-center justify-center">
+                          <input
+                            type="checkbox"
+                            checked={role === 'superadmin' || rolePermissions[role]?.includes(permission)}
+                            onChange={() => togglePermissionForRole(role, permission)}
+                            className="rounded border-gray-300 dark:border-gray-600 text-purple-600 focus:ring-purple-500 focus:ring-offset-0 dark:bg-gray-700 dark:focus:ring-offset-gray-800 transition-colors h-5 w-5"
+                            disabled={role === 'superadmin'}
+                          />
+                        </div>
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       </div>
 
@@ -542,8 +588,8 @@ const RolePermissionsManager: React.FC = () => {
           <div className="bg-white dark:bg-gray-800 rounded-lg w-full max-w-md">
             <div className="p-6 border-b border-gray-200 dark:border-gray-700">
               <div className="flex items-center gap-3">
-                <div className="flex-shrink-0 w-12 h-12 rounded-full bg-red-100 dark:bg-red-900/30 flex items-center justify-center">
-                  <AlertTriangle className="w-6 h-6 text-red-600 dark:text-red-400" />
+                <div className="w-10 h-10 rounded-full bg-red-100 dark:bg-red-900/30 flex items-center justify-center">
+                  <AlertTriangle className="w-5 h-5 text-red-600 dark:text-red-400" />
                 </div>
                 <div>
                   <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
@@ -604,8 +650,8 @@ const RolePermissionsManager: React.FC = () => {
             <div className="p-6">
               <div className="flex justify-between items-center mb-6">
                 <div className="flex items-center gap-3">
-                  <div className="flex-shrink-0 w-12 h-12 rounded-full bg-purple-100 dark:bg-purple-900/30 flex items-center justify-center">
-                    <Plus className="w-6 h-6 text-purple-600 dark:text-purple-400" />
+                  <div className="w-10 h-10 rounded-full bg-purple-100 dark:bg-purple-900/30 flex items-center justify-center">
+                    <Plus className="w-5 h-5 text-purple-600 dark:text-purple-400" />
                   </div>
                   <div>
                     <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
@@ -629,19 +675,14 @@ const RolePermissionsManager: React.FC = () => {
                   <label htmlFor="permissionKey" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                     Clé de la permission
                   </label>
-                  <div className="relative">
-                    <input
-                      type="text"
-                      id="permissionKey"
-                      value={newPermission.key}
-                      onChange={(e) => setNewPermission(prev => ({ ...prev, key: e.target.value }))}
-                      className="block w-full px-4 py-3 rounded-lg border border-gray-300 dark:border-gray-600 focus:ring-2 focus:ring-purple-500 focus:border-transparent bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500"
-                      placeholder="ex: manage_something"
-                    />
-                    <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
-                      <Shield className="h-5 w-5 text-gray-400" />
-                    </div>
-                  </div>
+                  <input
+                    type="text"
+                    id="permissionKey"
+                    value={newPermission.key}
+                    onChange={(e) => setNewPermission(prev => ({ ...prev, key: e.target.value }))}
+                    className="block w-full px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-600 focus:ring-2 focus:ring-purple-500 focus:border-transparent bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500"
+                    placeholder="ex: manage_something"
+                  />
                   <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
                     La clé doit être unique et en minuscules avec des underscores
                   </p>
@@ -651,16 +692,14 @@ const RolePermissionsManager: React.FC = () => {
                   <label htmlFor="permissionDescription" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                     Description
                   </label>
-                  <div className="relative">
-                    <textarea
-                      id="permissionDescription"
-                      value={newPermission.description}
-                      onChange={(e) => setNewPermission(prev => ({ ...prev, description: e.target.value }))}
-                      rows={3}
-                      className="block w-full px-4 py-3 rounded-lg border border-gray-300 dark:border-gray-600 focus:ring-2 focus:ring-purple-500 focus:border-transparent bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 resize-none"
-                      placeholder="Décrivez ce que cette permission permet de faire..."
-                    />
-                  </div>
+                  <textarea
+                    id="permissionDescription"
+                    value={newPermission.description}
+                    onChange={(e) => setNewPermission(prev => ({ ...prev, description: e.target.value }))}
+                    rows={3}
+                    className="block w-full px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-600 focus:ring-2 focus:ring-purple-500 focus:border-transparent bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 resize-none"
+                    placeholder="Décrivez ce que cette permission permet de faire..."
+                  />
                   <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
                     Une description claire et concise de ce que cette permission permet
                   </p>
@@ -694,8 +733,8 @@ const RolePermissionsManager: React.FC = () => {
           <div className="bg-white dark:bg-gray-800 rounded-lg w-full max-w-md">
             <div className="p-6">
               <div className="flex items-center gap-3 mb-4">
-                <div className="flex-shrink-0 w-12 h-12 rounded-full bg-red-100 dark:bg-red-900/30 flex items-center justify-center">
-                  <AlertTriangle className="w-6 h-6 text-red-600 dark:text-red-400" />
+                <div className="w-10 h-10 rounded-full bg-red-100 dark:bg-red-900/30 flex items-center justify-center">
+                  <AlertTriangle className="w-5 h-5 text-red-600 dark:text-red-400" />
                 </div>
                 <div>
                   <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
