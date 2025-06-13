@@ -63,14 +63,18 @@ const WorkloadMemberCard: React.FC<WorkloadMemberCardProps> = ({
           />
         </div>
 
-        <div className="grid grid-cols-2 gap-2 mt-4">
+        <div className="grid grid-cols-3 gap-2 mt-4">
           <div className="text-center p-2 bg-gray-50 dark:bg-gray-700/50 rounded">
             <div className="text-sm font-medium text-gray-900 dark:text-white">{metrics.totalTasks}</div>
-            <div className="text-xs text-gray-600 dark:text-gray-400">Tâches</div>
+            <div className="text-xs text-gray-600 dark:text-gray-400">Total</div>
           </div>
           <div className="text-center p-2 bg-gray-50 dark:bg-gray-700/50 rounded">
-            <div className="text-sm font-medium text-gray-900 dark:text-white">{metrics.upcomingDeadlines}</div>
-            <div className="text-xs text-gray-600 dark:text-gray-400">Deadlines</div>
+            <div className="text-sm font-medium text-gray-900 dark:text-white">{metrics.currentTasks.length}</div>
+            <div className="text-xs text-gray-600 dark:text-gray-400">En cours</div>
+          </div>
+          <div className="text-center p-2 bg-gray-50 dark:bg-gray-700/50 rounded">
+            <div className="text-sm font-medium text-gray-900 dark:text-white">{metrics.completedTasks}</div>
+            <div className="text-xs text-gray-600 dark:text-gray-400">Terminées</div>
           </div>
         </div>
 

@@ -12,6 +12,8 @@ export interface WorkloadMetrics {
   productivity: number;
   totalEstimatedHours: number;
   completedHours: number;
+  effectiveCapacity: number;
+  baseCapacity: number;
   skillsUsage: Array<{
     skill: string;
     usage: number;

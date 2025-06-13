@@ -1,7 +1,6 @@
 import React from 'react';
 import { X, Clock, Brain, Package, Award, Star, AlertTriangle, ChevronRight } from 'lucide-react';
 import type { TeamMember } from '../../types/team';
-import type { Task } from '../../types/task';
 import type { WorkloadMetrics } from '../../types/workload';
 
 interface WorkloadMemberDetailsProps {
@@ -70,12 +69,10 @@ const WorkloadMemberDetails: React.FC<WorkloadMemberDetailsProps> = ({
             </div>
 
             <div className="bg-gray-50 dark:bg-gray-700/50 rounded-lg p-4">
-              <div className="text-sm text-gray-600 dark:text-gray-400">Efficacité</div>
-              <div className="text-2xl font-bold text-gray-900 dark:text-white mt-1">
-                {metrics.efficiency.toFixed(1)}%
-              </div>
-              <div className="text-sm text-green-600 dark:text-green-400">
-                +{(metrics.efficiency - 75).toFixed(1)}% vs moyenne
+              <div className="text-sm text-gray-600 dark:text-gray-400">Capacité effective</div>
+              <div className="text-2xl font-bold text-gray-900 dark:text-white mt-1">{metrics.effectiveCapacity.toFixed(1)}h</div>
+              <div className="text-sm text-gray-500 dark:text-gray-400">
+                Base: {metrics.baseCapacity}h/semaine
               </div>
             </div>
 
@@ -96,42 +93,50 @@ const WorkloadMemberDetails: React.FC<WorkloadMemberDetailsProps> = ({
                 <h3 className="font-medium text-gray-900 dark:text-white">Tâches en cours</h3>
               </div>
               <div className="space-y-2 max-h-[400px] overflow-y-auto">
-                {metrics.currentTasks.map(task => (
-                  <div key={task.id} className="bg-white dark:bg-gray-800 p-3 rounded shadow-sm">
-                    <div className="flex justify-between items-start">
-                      <div>
-                        <h4 className="font-medium text-gray-900 dark:text-white">{task.title}</h4>
-                        <p className="text-sm text-gray-600 dark:text-gray-400 line-clamp-2">{task.description}</p>
-                        <div className="flex items-center gap-4 mt-2 text-xs text-gray-500 dark:text-gray-400">
-                          <span>{task.estimatedHours}h estimées</span>
-                          <span>{task.progress}% complété</span>
+                {metrics.currentTasks.length > 0 ? (
+                  metrics.currentTasks.map(task => (
+                    <div key={task.id} className="bg-white dark:bg-gray-800 p-3 rounded shadow-sm">
+                      <div className="flex justify-between items-start">
+                        <div>
+                          <h4 className="font-medium text-gray-900 dark:text-white">{task.title}</h4>
+                          <p className="text-sm text-gray-600 dark:text-gray-400 line-clamp-2">{task.description}</p>
+                          <div className="flex items-center gap-4 mt-2 text-xs text-gray-500 dark:text-gray-400">
+                            <span>{task.estimatedHours}h estimées</span>
+                            <span>{task.progress}% complété</span>
+                          </div>
+                        </div>
+                        <div className="flex flex-col items-end gap-2">
+                          <span className={`px-2 py-1 rounded-full text-xs ${
+                            task.priority === 'high' ? 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300' :
+                            task.priority === 'medium' ? 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-300' :
+                            'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300'
+                          }`}>
+                            {task.priority}
+                          </span>
+                          <span className="text-xs text-gray-500 dark:text-gray-400">
+                            {new Date(task.dueDate.toDate()).toLocaleDateString()}
+                          </span>
                         </div>
                       </div>
-                      <div className="flex flex-col items-end gap-2">
-                        <span className={`px-2 py-1 rounded-full text-xs ${
-                          task.priority === 'high' ? 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300' :
-                          task.priority === 'medium' ? 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-300' :
-                          'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300'
-                        }`}>
-                          {task.priority}
-                        </span>
-                        <span className="text-xs text-gray-500 dark:text-gray-400">
-                          {new Date(task.dueDate.toDate()).toLocaleDateString()}
-                        </span>
-                      </div>
+                      {task.progress > 0 && (
+                        <div className="mt-2">
+                          <div className="w-full bg-gray-200 dark:bg-gray-600 rounded-full h-1.5">
+                            <div
+                              className="h-1.5 rounded-full bg-blue-600 dark:bg-blue-500"
+                              style={{ width: `${task.progress}%` }}
+                            />
+                          </div>
+                        </div>
+                      )}
                     </div>
-                    {task.progress > 0 && (
-                      <div className="mt-2">
-                        <div className="w-full bg-gray-200 dark:bg-gray-600 rounded-full h-1.5">
-                          <div
-                            className="h-1.5 rounded-full bg-blue-600 dark:bg-blue-500"
-                            style={{ width: `${task.progress}%` }}
-                          />
-                        </div>
-                      </div>
-                    )}
+                  ))
+                ) : (
+                  <div className="text-center py-8 text-gray-500 dark:text-gray-400">
+                    <Clock className="w-8 h-8 mx-auto mb-2 opacity-50" />
+                    <p className="text-sm">Aucune tâche en cours</p>
+                    <p className="text-xs mt-1">Toutes les tâches sont terminées ou en attente</p>
                   </div>
-                ))}
+                )}
               </div>
             </div>
 
@@ -142,6 +147,20 @@ const WorkloadMemberDetails: React.FC<WorkloadMemberDetailsProps> = ({
                 <h3 className="font-medium text-gray-900 dark:text-white">Capacité et performance</h3>
               </div>
               <div className="space-y-4">
+                {/* Efficacité */}
+                <div>
+                  <div className="flex justify-between text-sm mb-1">
+                    <span className="text-gray-600 dark:text-gray-400">Efficacité</span>
+                    <span className="font-medium text-gray-900 dark:text-white">{metrics.efficiency.toFixed(1)}%</span>
+                  </div>
+                  <div className="w-full bg-gray-200 dark:bg-gray-600 rounded-full h-2">
+                    <div 
+                      className="h-2 bg-purple-500 rounded-full" 
+                      style={{ width: `${metrics.efficiency}%` }}
+                    />
+                  </div>
+                </div>
+
                 {/* Taux de complétion */}
                 <div>
                   <div className="flex justify-between text-sm mb-1">
