@@ -5,7 +5,6 @@ import { notificationService } from '../services/notificationService';
 import type { Notification } from '../types/notification';
 import LoadingState from './LoadingState';
 import ErrorState from './ErrorState';
-import { Toaster } from 'react-hot-toast';
 
 const NotificationsPage: React.FC = () => {
   const { currentUser } = useAuth();
@@ -141,7 +140,6 @@ const NotificationsPage: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <Toaster />
       {/* En-tête */}
       <div className="bg-gradient-to-r from-blue-600 to-indigo-600 rounded-lg p-6 text-white">
         <div className="flex items-center gap-3 mb-6">

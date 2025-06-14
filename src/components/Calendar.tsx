@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Calendar as CalendarIcon, ChevronLeft, ChevronRight, Plus, Filter, Search, X, Trash2, AlertTriangle } from 'lucide-react';
+import { Calendar as CalendarIcon, ChevronLeft, ChevronRight, Plus, Filter, Search, X, Trash2, AlertTriangle, Check, Edit } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import MonthlyCalendar from './calendar/MonthlyCalendar';
 import EventForm from './calendar/EventForm';
@@ -15,6 +15,7 @@ const Calendar: React.FC = () => {
   const [currentDate, setCurrentDate] = useState(new Date());
   const [showEventForm, setShowEventForm] = useState(false);
   const [selectedEvent, setSelectedEvent] = useState<CalendarEvent | null>(null);
+  const [isEditing, setIsEditing] = useState(false);
   const [showFilters, setShowFilters] = useState(false);
   const [events, setEvents] = useState<CalendarEvent[]>([]);
   const [loading, setLoading] = useState(true);
@@ -82,11 +83,29 @@ const Calendar: React.FC = () => {
   const handleDeleteEvent = async (event: CalendarEvent) => {
     try {
       setLoading(true);
-      await calendarService.deleteEvent(event.id);
+      await calendarService.deleteEvent(event.id, event);
       toast.success('Événement supprimé avec succès');
+      await loadEvents();
+      setShowDeleteModal(false);
+      setSelectedEvent(null);
     } catch (error) {
       console.error('Erreur lors de la suppression de l\'événement:', error);
       toast.error('Erreur lors de la suppression de l\'événement');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleStatusChange = async (event: CalendarEvent, status: 'pending' | 'completed') => {
+    try {
+      setLoading(true);
+      await calendarService.updateEventStatus(event.id, status);
+      toast.success(`Événement marqué comme ${status === 'completed' ? 'terminé' : 'en attente'}`);
+      await loadEvents();
+      setSelectedEvent(null);
+    } catch (error) {
+      console.error('Erreur lors de la mise à jour du statut:', error);
+      toast.error('Erreur lors de la mise à jour du statut');
     } finally {
       setLoading(false);
     }
@@ -180,6 +199,98 @@ const Calendar: React.FC = () => {
   const onDeleteEvent = (event: CalendarEvent) => {
     setSelectedEvent(event);
     setShowDeleteModal(true);
+  };
+
+  // Vue détaillée de l'événement
+  const EventDetailsModal = () => {
+    if (!selectedEvent) return null;
+
+    return (
+      <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+        <div className="bg-white dark:bg-gray-800 rounded-lg w-full max-w-lg">
+          <div className="flex justify-between items-center p-6 border-b border-gray-200 dark:border-gray-700">
+            <h2 className="text-xl font-semibold text-gray-900 dark:text-white">
+              Détails de l'événement
+            </h2>
+            <button
+              onClick={() => {
+                setSelectedEvent(null);
+                setIsEditing(false);
+              }}
+              className="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
+
+          <div className="p-6 space-y-4">
+            <div>
+              <h3 className="text-lg font-medium text-gray-900 dark:text-white">
+                {selectedEvent.title}
+              </h3>
+              <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
+                {selectedEvent.description || 'Aucune description'}
+              </p>
+            </div>
+
+            <div className="flex flex-col gap-2">
+              <div className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-300">
+                <CalendarIcon className="w-4 h-4" />
+                <span>
+                  {new Date(selectedEvent.start).toLocaleDateString()} - {new Date(selectedEvent.end).toLocaleDateString()}
+                </span>
+              </div>
+              {selectedEvent.location && (
+                <div className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-300">
+                  <Search className="w-4 h-4" />
+                  <span>{selectedEvent.location}</span>
+                </div>
+              )}
+            </div>
+
+            <div className="flex items-center gap-2">
+              <span className={`px-2 py-1 rounded-full text-xs ${
+                selectedEvent.status === 'completed'
+                  ? 'bg-green-100 text-green-800 dark:bg-green-900/20 dark:text-green-300'
+                  : 'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300'
+              }`}>
+                {selectedEvent.status === 'completed' ? 'Terminé' : 'En cours'}
+              </span>
+            </div>
+
+            <div className="flex gap-2 mt-6">
+              {!isEditing && (
+                <>
+                  <button
+                    onClick={() => setIsEditing(true)}
+                    className="flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors shadow-sm"
+                  >
+                    <Edit className="w-4 h-4" />
+                    Modifier
+                  </button>
+                  <button
+                    onClick={() => handleDeleteEvent(selectedEvent)}
+                    className="flex items-center gap-2 px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-colors shadow-sm"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                    Supprimer
+                  </button>
+                  {selectedEvent.status !== 'completed' && (
+                    <button
+                      onClick={() => handleStatusChange(selectedEvent, 'completed')}
+                      className="flex items-center gap-2 px-4 py-2 bg-emerald-500 text-white rounded-lg hover:bg-emerald-600 transition-colors shadow-sm"
+                    >
+                      <Check className="w-4 h-4" />
+                      Marquer comme terminé
+                    </button>
+                  )}
+                </>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+    );
   };
 
   if (loading && !events.length) {
@@ -335,24 +446,30 @@ const Calendar: React.FC = () => {
       <MonthlyCalendar
         currentDate={currentDate}
         events={filteredEvents}
-        onEventClick={setSelectedEvent}
+        onEventClick={(event) => {
+          setSelectedEvent(event);
+          setIsEditing(false);
+        }}
       />
 
-      {/* Modales */}
-      {(showEventForm || selectedEvent) && (
+      {/* Modals */}
+      {showEventForm && (
         <EventForm
+          onClose={() => setShowEventForm(false)}
+          onSubmit={handleCreateEvent}
+        />
+      )}
+
+      {selectedEvent && !isEditing && <EventDetailsModal />}
+
+      {selectedEvent && isEditing && (
+        <EventForm
+          event={selectedEvent}
           onClose={() => {
-            setShowEventForm(false);
+            setIsEditing(false);
             setSelectedEvent(null);
           }}
-          onSubmit={async (eventData) => {
-            if (selectedEvent) {
-              await handleUpdateEvent(selectedEvent.id, eventData);
-            } else {
-              await handleCreateEvent(eventData);
-            }
-          }}
-          event={selectedEvent}
+          onSubmit={(data) => handleUpdateEvent(selectedEvent.id, data)}
         />
       )}
 

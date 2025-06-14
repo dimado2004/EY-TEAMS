@@ -9,7 +9,9 @@ import {
   getDocs,
   Timestamp,
   where,
-  getDoc
+  getDoc,
+  arrayUnion,
+  arrayRemove
 } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import type { TeamMember } from '../types/team';
@@ -23,6 +25,7 @@ export const teamService = {
       const memberData = {
         ...data,
         avatar: data.avatar || DEFAULT_AVATAR,
+        groupIds: data.groupIds || [],
         createdAt: Timestamp.now(),
         updatedAt: Timestamp.now()
       };
@@ -146,8 +149,7 @@ export const teamService = {
     try {
       const q = query(
         collection(db, COLLECTION_NAME),
-        where('groupIds', 'array-contains', groupId),
-        orderBy('createdAt', 'desc')
+        where('groupIds', 'array-contains', groupId)
       );
       
       const snapshot = await getDocs(q);
@@ -157,7 +159,43 @@ export const teamService = {
         avatar: doc.data().avatar || DEFAULT_AVATAR
       })) as TeamMember[];
     } catch (error) {
-      console.error('Error getting team members by group:', error);
+      console.error('Error getting members by group:', error);
+      throw error;
+    }
+  },
+
+  async addMemberToGroup(memberId: string, groupId: string) {
+    try {
+      await updateDoc(doc(db, COLLECTION_NAME, memberId), {
+        groupIds: arrayUnion(groupId),
+        updatedAt: Timestamp.now()
+      });
+    } catch (error) {
+      console.error('Error adding member to group:', error);
+      throw error;
+    }
+  },
+
+  async removeMemberFromGroup(memberId: string, groupId: string) {
+    try {
+      await updateDoc(doc(db, COLLECTION_NAME, memberId), {
+        groupIds: arrayRemove(groupId),
+        updatedAt: Timestamp.now()
+      });
+    } catch (error) {
+      console.error('Error removing member from group:', error);
+      throw error;
+    }
+  },
+
+  async updateMemberGroups(memberId: string, groupIds: string[]) {
+    try {
+      await updateDoc(doc(db, COLLECTION_NAME, memberId), {
+        groupIds,
+        updatedAt: Timestamp.now()
+      });
+    } catch (error) {
+      console.error('Error updating member groups:', error);
       throw error;
     }
   }

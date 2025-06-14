@@ -1,5 +1,7 @@
 import { Timestamp } from 'firebase/firestore';
 
+export type UserRole = 'user' | 'admin' | 'superadmin';
+
 export interface WellnessSurvey {
   id: string;
   employeeId: string;

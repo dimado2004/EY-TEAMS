@@ -1,7 +1,9 @@
 import React, { useState, useEffect } from 'react';
-import { Calendar as CalendarIcon, UserPlus, Users, Map, Clock, Globe, CheckCircle, X } from 'lucide-react';
+import { Calendar as CalendarIcon, UserPlus, Users, Map, X } from 'lucide-react';
 import type { WellnessEvent } from '../../types/wellness';
+import type { Timestamp } from 'firebase/firestore';
 import { wellnessService } from '../../services/wellnessService';
+import { toastService } from '../../services/toastService';
 import LoadingState from '../LoadingState';
 import ErrorState from '../ErrorState';
 
@@ -14,6 +16,8 @@ const WellnessEvents: React.FC<WellnessEventsProps> = ({ employeeId }) => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
   const [registering, setRegistering] = useState<string | null>(null);
+  const [showConfirmModal, setShowConfirmModal] = useState(false);
+  const [selectedEventId, setSelectedEventId] = useState<string | null>(null);
   
   useEffect(() => {
     loadEvents();
@@ -23,7 +27,15 @@ const WellnessEvents: React.FC<WellnessEventsProps> = ({ employeeId }) => {
     try {
       setLoading(true);
       const eventsData = await wellnessService.getAllEvents();
-      setEvents(eventsData);
+      
+      // Trier les événements par date
+      const sortedEvents = eventsData.sort((a, b) => {
+        const dateA = new Date(a.date.seconds * 1000);
+        const dateB = new Date(b.date.seconds * 1000);
+        return dateA.getTime() - dateB.getTime();
+      });
+      
+      setEvents(sortedEvents);
       setError(null);
     } catch (err) {
       console.error('Error loading wellness events:', err);
@@ -38,26 +50,35 @@ const WellnessEvents: React.FC<WellnessEventsProps> = ({ employeeId }) => {
       setRegistering(eventId);
       await wellnessService.registerForEvent(eventId, employeeId);
       await loadEvents();
+      toastService.success('Inscription réussie !');
     } catch (err) {
       console.error('Error registering for event:', err);
-      alert((err as Error).message);
+      toastService.error((err as Error).message);
     } finally {
       setRegistering(null);
     }
   };
   
-  const handleUnregisterFromEvent = async (eventId: string) => {
-    if (!confirm('Êtes-vous sûr de vouloir annuler votre inscription à cet événement ?')) return;
+  const confirmUnregister = (eventId: string) => {
+    setSelectedEventId(eventId);
+    setShowConfirmModal(true);
+  };
+  
+  const handleUnregisterFromEvent = async () => {
+    if (!selectedEventId) return;
     
     try {
-      setRegistering(eventId);
-      await wellnessService.unregisterFromEvent(eventId, employeeId);
+      setRegistering(selectedEventId);
+      await wellnessService.unregisterFromEvent(selectedEventId, employeeId);
       await loadEvents();
+      toastService.success('Désinscription effectuée');
     } catch (err) {
       console.error('Error unregistering from event:', err);
-      alert((err as Error).message);
+      toastService.error((err as Error).message);
     } finally {
       setRegistering(null);
+      setShowConfirmModal(false);
+      setSelectedEventId(null);
     }
   };
   
@@ -65,7 +86,7 @@ const WellnessEvents: React.FC<WellnessEventsProps> = ({ employeeId }) => {
     return event.participants.includes(employeeId);
   };
   
-  const formatEventDate = (timestamp: any) => {
+  const formatEventDate = (timestamp: Timestamp) => {
     const date = new Date(timestamp.seconds * 1000);
     return new Intl.DateTimeFormat('fr-FR', {
       day: '2-digit',
@@ -104,7 +125,7 @@ const WellnessEvents: React.FC<WellnessEventsProps> = ({ employeeId }) => {
       <div className="p-6">
         <h3 className="text-lg font-semibold text-gray-900 dark:text-white flex items-center gap-2 mb-6">
           <CalendarIcon className="w-5 h-5 text-purple-600 dark:text-purple-400" />
-          Événements bien-être à venir
+          Événements bien-être et activités à venir
         </h3>
         
         {events.length === 0 ? (
@@ -130,7 +151,6 @@ const WellnessEvents: React.FC<WellnessEventsProps> = ({ employeeId }) => {
                   </div>
                 )}
                 
-                {/* Contenu */}
                 <div className="p-4 flex-1 flex flex-col">
                   <div className="flex items-start justify-between mb-2">
                     <h4 className="font-medium text-gray-900 dark:text-white text-lg">{event.title}</h4>
@@ -151,7 +171,7 @@ const WellnessEvents: React.FC<WellnessEventsProps> = ({ employeeId }) => {
                     
                     <div className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400">
                       <Map className="w-4 h-4" />
-                      <span>{event.location}</span>
+                      <span>{event.location || 'Lieu à définir'}</span>
                     </div>
                     
                     <div className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400">
@@ -165,7 +185,7 @@ const WellnessEvents: React.FC<WellnessEventsProps> = ({ employeeId }) => {
                   
                   {isUserRegistered(event) ? (
                     <button
-                      onClick={() => handleUnregisterFromEvent(event.id)}
+                      onClick={() => confirmUnregister(event.id)}
                       disabled={registering === event.id}
                       className="mt-auto w-full flex items-center justify-center gap-2 px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg disabled:opacity-50"
                     >
@@ -211,13 +231,43 @@ const WellnessEvents: React.FC<WellnessEventsProps> = ({ employeeId }) => {
         
         {/* Section d'information */}
         <div className="mt-8 bg-purple-50 dark:bg-purple-900/20 border border-purple-100 dark:border-purple-800 rounded-lg p-4">
-          <h4 className="font-medium text-gray-900 dark:text-white mb-2">À propos des événements bien-être</h4>
+          <h4 className="font-medium text-gray-900 dark:text-white mb-2">À propos des événements</h4>
           <p className="text-sm text-gray-700 dark:text-gray-300">
-            Les événements bien-être sont organisés régulièrement pour améliorer votre expérience au travail,
-            favoriser la cohésion d'équipe et prendre soin de votre santé physique et mentale. 
-            Participez à ces événements pour gagner des points d'expérience et développer votre bien-être.
+            Retrouvez ici tous les événements bien-être et les activités d'équipe à venir.
+            Vous pouvez vous inscrire aux événements qui vous intéressent et gérer vos inscriptions.
+            La participation aux événements vous permet de gagner des points d'expérience et de développer votre bien-être au travail.
           </p>
         </div>
+
+        {/* Modale de confirmation */}
+        {showConfirmModal && (
+          <div className="fixed inset-0 bg-black/50 dark:bg-black/70 flex items-center justify-center p-4 z-50">
+            <div className="bg-white dark:bg-gray-800 rounded-lg w-full max-w-md">
+              <div className="p-6">
+                <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">
+                  Confirmer la désinscription
+                </h3>
+                <p className="text-gray-600 dark:text-gray-400 mb-6">
+                  Êtes-vous sûr de vouloir annuler votre inscription à cet événement ?
+                </p>
+                <div className="flex justify-end gap-4">
+                  <button
+                    onClick={() => setShowConfirmModal(false)}
+                    className="px-4 py-2 text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white"
+                  >
+                    Annuler
+                  </button>
+                  <button
+                    onClick={handleUnregisterFromEvent}
+                    className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg"
+                  >
+                    Confirmer
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

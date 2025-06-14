@@ -5,8 +5,9 @@ export interface CalendarEvent {
   start: Date;
   end: Date;
   type: 'meeting' | 'deadline' | 'event';
-  teamId: string;
+  teamId?: string;
   attendees?: string[];
   location?: string;
   color?: string;
+  status?: 'pending' | 'completed';
 }

@@ -1,8 +1,11 @@
-import React, { useState } from 'react';
-import { X, Calendar, Clock, Users, MapPin, Save } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { Calendar, X, MapPin, Clock } from 'lucide-react';
 import type { CalendarEvent } from '../../types/calendar';
-import { Toaster } from 'react-hot-toast';
+import type { TeamGroup, TeamMember } from '../../types/team';
 import { toastService } from '../../services/toastService';
+import { teamService } from '../../services/teamService';
+import { teamGroupService } from '../../services/teamGroupService';
+import MemberSelector from './MemberSelector';
 
 interface EventFormProps {
   onClose: () => void;
@@ -10,19 +13,81 @@ interface EventFormProps {
   event?: CalendarEvent | null;
 }
 
+interface EventFormData {
+  title: string;
+  description: string;
+  start: Date;
+  end: Date;
+  type: CalendarEvent['type'];
+  teamId?: string;
+  location: string;
+  attendees: string[];
+}
+
 const EventForm: React.FC<EventFormProps> = ({ onClose, onSubmit, event }) => {
-  const [formData, setFormData] = useState({
+  const [formData, setFormData] = useState<EventFormData>({
     title: event?.title || '',
     description: event?.description || '',
-    startDate: event?.startDate || new Date().toISOString().split('T')[0],
-    startTime: event?.startTime || '09:00',
-    endDate: event?.endDate || new Date().toISOString().split('T')[0],
-    endTime: event?.endTime || '17:00',
+    start: event?.start || new Date(),
+    end: event?.end || new Date(),
+    type: event?.type || 'meeting',
+    teamId: event?.teamId || '',
     location: event?.location || '',
     attendees: event?.attendees || []
   });
 
   const [loading, setLoading] = useState(false);
+  const [teams, setTeams] = useState<TeamGroup[]>([]);
+  const [teamMembers, setTeamMembers] = useState<TeamMember[]>([]);
+  const [allMembers, setAllMembers] = useState<TeamMember[]>([]);
+
+  // Charger les équipes au montage du composant
+  useEffect(() => {
+    const loadTeams = async () => {
+      try {
+        const loadedTeams = await teamGroupService.getAllGroups();
+        setTeams(loadedTeams);
+      } catch (error) {
+        console.error('Erreur lors du chargement des équipes:', error);
+        toastService.error('Erreur lors du chargement des équipes');
+      }
+    };
+
+    const loadAllMembers = async () => {
+      try {
+        const members = await teamService.getAllMembers();
+        setAllMembers(members);
+      } catch (error) {
+        console.error('Erreur lors du chargement des membres:', error);
+        toastService.error('Erreur lors du chargement des membres');
+      }
+    };
+
+    loadTeams();
+    loadAllMembers();
+  }, []);
+
+  // Charger les membres de l'équipe sélectionnée
+  useEffect(() => {
+    const loadTeamMembers = async () => {
+      if (!formData.teamId) {
+        setTeamMembers(allMembers);
+        return;
+      }
+
+      try {
+        const members = await teamService.getMembersByGroup(formData.teamId);
+        setTeamMembers(members);
+      } catch (error) {
+        console.error('Erreur lors du chargement des membres de l\'équipe:', error);
+        toastService.error('Erreur lors du chargement des membres de l\'équipe');
+        // En cas d'erreur, on utilise la liste complète des membres
+        setTeamMembers(allMembers);
+      }
+    };
+
+    loadTeamMembers();
+  }, [formData.teamId, allMembers]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -33,10 +98,7 @@ const EventForm: React.FC<EventFormProps> = ({ onClose, onSubmit, event }) => {
       return;
     }
 
-    const startDateTime = new Date(`${formData.startDate}T${formData.startTime}`);
-    const endDateTime = new Date(`${formData.endDate}T${formData.endTime}`);
-
-    if (endDateTime <= startDateTime) {
+    if (formData.end <= formData.start) {
       toastService.error('⚠️ La date de fin doit être postérieure à la date de début');
       return;
     }
@@ -56,10 +118,19 @@ const EventForm: React.FC<EventFormProps> = ({ onClose, onSubmit, event }) => {
     }
   };
 
+  const handleDateChange = (field: 'start' | 'end', value: string) => {
+    const date = new Date(value);
+    if (!isNaN(date.getTime())) {
+      setFormData(prev => ({
+        ...prev,
+        [field]: date
+      }));
+    }
+  };
+
   return (
     <div className="fixed inset-0 bg-black/50 dark:bg-black/70 flex items-center justify-center p-4 z-50">
-      <Toaster />
-      <div className="bg-white dark:bg-gray-800 rounded-lg w-full max-w-lg">
+      <div className="bg-white dark:bg-gray-800 rounded-lg w-full max-w-lg max-h-[90vh] overflow-y-auto">
         <div className="flex justify-between items-center p-6 border-b border-gray-200 dark:border-gray-700">
           <div className="flex items-center gap-3">
             <Calendar className="w-6 h-6 text-purple-600 dark:text-purple-400" />
@@ -108,8 +179,8 @@ const EventForm: React.FC<EventFormProps> = ({ onClose, onSubmit, event }) => {
               </label>
               <input
                 type="datetime-local"
-                value={formData.startDate}
-                onChange={(e) => setFormData({ ...formData, startDate: e.target.value })}
+                value={formData.start.toISOString().slice(0, 16)}
+                onChange={(e) => handleDateChange('start', e.target.value)}
                 className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500 dark:bg-gray-700 dark:text-white"
                 required
               />
@@ -121,8 +192,8 @@ const EventForm: React.FC<EventFormProps> = ({ onClose, onSubmit, event }) => {
               </label>
               <input
                 type="datetime-local"
-                value={formData.endDate}
-                onChange={(e) => setFormData({ ...formData, endDate: e.target.value })}
+                value={formData.end.toISOString().slice(0, 16)}
+                onChange={(e) => handleDateChange('end', e.target.value)}
                 className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500 dark:bg-gray-700 dark:text-white"
                 required
               />
@@ -136,7 +207,7 @@ const EventForm: React.FC<EventFormProps> = ({ onClose, onSubmit, event }) => {
               </label>
               <select
                 value={formData.type}
-                onChange={(e) => setFormData({ ...formData, type: e.target.value })}
+                onChange={(e) => setFormData({ ...formData, type: e.target.value as CalendarEvent['type'] })}
                 className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500 dark:bg-gray-700 dark:text-white"
                 required
               >
@@ -148,20 +219,32 @@ const EventForm: React.FC<EventFormProps> = ({ onClose, onSubmit, event }) => {
 
             <div>
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                Équipe
+                Équipe (optionnel)
               </label>
               <select
                 value={formData.teamId}
                 onChange={(e) => setFormData({ ...formData, teamId: e.target.value })}
                 className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500 dark:bg-gray-700 dark:text-white"
-                required
               >
-                <option value="">Sélectionner une équipe</option>
-                <option value="team1">Équipe 1</option>
-                <option value="team2">Équipe 2</option>
-                <option value="team3">Équipe 3</option>
+                <option value="">Tous les membres</option>
+                {teams.map((team) => (
+                  <option key={team.id} value={team.id}>
+                    {team.name}
+                  </option>
+                ))}
               </select>
             </div>
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+              Membres concernés
+            </label>
+            <MemberSelector
+              members={teamMembers}
+              selectedIds={formData.attendees}
+              onChange={(selectedIds) => setFormData({ ...formData, attendees: selectedIds })}
+            />
           </div>
 
           <div>
@@ -180,43 +263,21 @@ const EventForm: React.FC<EventFormProps> = ({ onClose, onSubmit, event }) => {
             </div>
           </div>
 
-          <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-              Couleur
-            </label>
-            <div className="flex gap-2">
-              {['blue', 'green', 'red', 'yellow', 'purple'].map((color) => (
-                <button
-                  key={color}
-                  type="button"
-                  onClick={() => setFormData({ ...formData, color })}
-                  className={`w-8 h-8 rounded-full ${
-                    formData.color === color ? 'ring-2 ring-offset-2 ring-purple-500 dark:ring-offset-gray-800' : ''
-                  } ${
-                    color === 'blue' ? 'bg-blue-500' :
-                    color === 'green' ? 'bg-green-500' :
-                    color === 'red' ? 'bg-red-500' :
-                    color === 'yellow' ? 'bg-yellow-500' :
-                    'bg-purple-500'
-                  }`}
-                />
-              ))}
-            </div>
-          </div>
-
-          <div className="flex justify-end gap-4 mt-6">
+          <div className="flex justify-end gap-4 pt-4 border-t border-gray-200 dark:border-gray-700">
             <button
               type="button"
               onClick={onClose}
               className="px-4 py-2 text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white"
+              disabled={loading}
             >
               Annuler
             </button>
             <button
               type="submit"
-              className="flex items-center gap-2 px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 dark:hover:bg-purple-500"
+              className="flex items-center gap-2 px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 dark:hover:bg-purple-500 disabled:opacity-50 disabled:cursor-not-allowed"
+              disabled={loading}
             >
-              <Save className="w-4 h-4" />
+              <Clock className="w-4 h-4" />
               {event ? 'Mettre à jour' : 'Créer l\'événement'}
             </button>
           </div>

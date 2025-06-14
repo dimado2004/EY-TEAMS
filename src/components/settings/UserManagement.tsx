@@ -635,71 +635,92 @@ const UserManagement: React.FC = () => {
     <div className="space-y-6">
       <Toaster />
       {/* En-tête avec onglets */}
-      <div className="bg-gradient-to-r from-indigo-600 to-purple-600 rounded-lg p-6 text-white">
-        <div className="flex items-center gap-3 mb-6">
-          <Shield className="w-8 h-8" />
-          <div>
-            <h2 className="text-2xl font-bold">Gestion des Utilisateurs</h2>
-            <p className="text-indigo-100">Gérez les utilisateurs, les rôles et les permissions</p>
+      <div className="bg-gradient-to-br from-indigo-600 via-indigo-500 to-purple-600 rounded-xl shadow-xl overflow-hidden">
+        <div className="p-6 sm:p-8">
+          <div className="flex items-center gap-4 mb-8">
+            <div className="flex-shrink-0 w-14 h-14 rounded-2xl bg-white/10 backdrop-blur-sm flex items-center justify-center shadow-inner">
+              <Shield className="w-7 h-7 text-white" />
+            </div>
+            <div>
+              <h2 className="text-2xl sm:text-3xl font-bold text-white">Gestion des Utilisateurs</h2>
+              <p className="text-indigo-100 text-sm sm:text-base">Gérez les utilisateurs, les rôles et les permissions</p>
+            </div>
           </div>
-        </div>
 
-        <div className="flex space-x-4 border-b border-white/20">
-          <button
-            className={`px-4 py-2 text-sm font-medium ${
-              activeTab === 'users'
-                ? 'border-b-2 border-white text-white'
-                : 'text-indigo-200 hover:text-white'
-            }`}
-            onClick={() => setActiveTab('users')}
-          >
-            Utilisateurs
-          </button>
-          <button
-            className={`px-4 py-2 text-sm font-medium ${
-              activeTab === 'permissions'
-                ? 'border-b-2 border-white text-white'
-                : 'text-indigo-200 hover:text-white'
-            }`}
-            onClick={() => setActiveTab('permissions')}
-          >
-            Permissions et Rôles
-          </button>
+          <div className="flex space-x-4 border-b border-white/20 mb-6">
+            <button
+              className={`px-4 py-2 text-sm font-medium transition-all duration-300 hover:scale-105 ${
+                activeTab === 'users'
+                  ? 'border-b-2 border-white text-white'
+                  : 'text-indigo-200 hover:text-white'
+              }`}
+              onClick={() => setActiveTab('users')}
+            >
+              Utilisateurs
+            </button>
+            <button
+              className={`px-4 py-2 text-sm font-medium transition-all duration-300 hover:scale-105 ${
+                activeTab === 'permissions'
+                  ? 'border-b-2 border-white text-white'
+                  : 'text-indigo-200 hover:text-white'
+              }`}
+              onClick={() => setActiveTab('permissions')}
+            >
+              Permissions et Rôles
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
+            <div className="bg-white/10 backdrop-blur-sm rounded-xl p-5 transition-all duration-300 hover:bg-white/20 hover:shadow-lg hover:scale-[1.02] group">
+              <div className="flex items-center gap-3 mb-3 text-indigo-100">
+                <User className="w-5 h-5 group-hover:scale-110 transition-transform" />
+                <span className="font-medium">Total Utilisateurs</span>
+              </div>
+              <div className="text-3xl font-bold text-white tracking-tight">{users.length}</div>
+            </div>
+
+            <div className="bg-white/10 backdrop-blur-sm rounded-xl p-5 transition-all duration-300 hover:bg-white/20 hover:shadow-lg hover:scale-[1.02] group">
+              <div className="flex items-center gap-3 mb-3 text-indigo-100">
+                <Shield className="w-5 h-5 group-hover:scale-110 transition-transform" />
+                <span className="font-medium">Administrateurs</span>
+              </div>
+              <div className="text-3xl font-bold text-white tracking-tight">
+                {users.filter(u => u.role === 'admin' || u.role === 'superadmin').length}
+              </div>
+            </div>
+
+            <div className="bg-white/10 backdrop-blur-sm rounded-xl p-5 transition-all duration-300 hover:bg-white/20 hover:shadow-lg hover:scale-[1.02] group">
+              <div className="flex items-center gap-3 mb-3 text-indigo-100">
+                <User className="w-5 h-5 group-hover:scale-110 transition-transform" />
+                <span className="font-medium">Utilisateurs Actifs</span>
+              </div>
+              <div className="text-3xl font-bold text-white tracking-tight">
+                {users.filter(u => u.isActive).length}
+              </div>
+            </div>
+          </div>
         </div>
       </div>
 
       {/* Contenu des onglets */}
       {activeTab === 'users' ? (
         <>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="bg-white/10 rounded-lg p-4">
-              <div className="text-lg mb-1">Total Utilisateurs</div>
-              <div className="text-3xl font-bold">{users.length}</div>
-            </div>
-
-            <div className="bg-white/10 rounded-lg p-4">
-              <div className="text-lg mb-1">Administrateurs</div>
-              <div className="text-3xl font-bold">
-                {users.filter(u => u.role === 'admin' || u.role === 'superadmin').length}
-              </div>
-            </div>
-
-            <div className="bg-white/10 rounded-lg p-4">
-              <div className="text-lg mb-1">Utilisateurs Actifs</div>
-              <div className="text-3xl font-bold">
-                {users.filter(u => u.isActive).length}
-              </div>
-            </div>
-          </div>
-
           {/* Liste des utilisateurs */}
-          <div className="bg-white rounded-lg shadow-md dark:bg-gray-800">
-            <div className="p-6">
-              <div className="flex justify-between items-center mb-6">
-                <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Liste des utilisateurs</h3>
+          <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg overflow-hidden">
+            <div className="p-6 sm:p-8">
+              <div className="flex justify-between items-center mb-8">
+                <div className="flex items-center gap-4">
+                  <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center shadow-lg">
+                    <User className="w-6 h-6 text-white" />
+                  </div>
+                  <div>
+                    <h3 className="text-xl font-bold text-gray-900 dark:text-white">Liste des utilisateurs</h3>
+                    <p className="text-gray-600 dark:text-gray-400 text-sm">Gérez les comptes utilisateurs et leurs permissions</p>
+                  </div>
+                </div>
                 <button
                   onClick={() => setShowAddModal(true)}
-                  className="flex items-center gap-2 bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700"
+                  className="flex items-center gap-2 bg-gradient-to-r from-blue-600 to-indigo-600 text-white px-6 py-3 rounded-xl hover:from-blue-700 hover:to-indigo-700 transition-all duration-300 hover:scale-105 shadow-lg"
                 >
                   <UserPlus className="w-4 h-4" />
                   Ajouter un utilisateur
@@ -714,72 +735,80 @@ const UserManagement: React.FC = () => {
                   return (
                     <div
                       key={user.uid}
-                      className="flex items-center justify-between p-4 bg-gray-50 rounded-lg hover:bg-gray-100 dark:bg-gray-700/30 dark:hover:bg-gray-700"
+                      className="flex items-center justify-between p-6 bg-gradient-to-r from-gray-50 to-gray-100 dark:from-gray-700/50 dark:to-gray-800/50 rounded-xl border border-gray-200 dark:border-gray-600 hover:shadow-lg hover:scale-[1.01] transition-all duration-300 group"
                     >
-                      <div className="flex items-center gap-4">
-                        <img
-                          src={user.avatar || DEFAULT_AVATAR}
-                          alt={user.displayName || user.email}
-                          className="w-10 h-10 rounded-full object-cover"
-                        />
-                        <div>
-                          <div className="font-medium text-gray-900 dark:text-white">
-                            {user.displayName || user.email}
+                      <div className="flex items-center gap-6">
+                        <div className="relative">
+                          <img
+                            src={user.avatar || DEFAULT_AVATAR}
+                            alt={user.displayName || user.email}
+                            className="w-14 h-14 rounded-2xl object-cover border-2 border-white dark:border-gray-600 shadow-lg group-hover:border-blue-400 transition-all duration-300"
+                          />
+                          <div className="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-green-500 border-2 border-white dark:border-gray-800 flex items-center justify-center">
+                            <div className="w-2 h-2 bg-white rounded-full"></div>
                           </div>
-                          <div className="text-sm text-gray-500 dark:text-gray-400">{user.email}</div>
-                          {manager && (
-                            <div className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-                              Manager: {manager.displayName || manager.email}
-                            </div>
-                          )}
-                          {linkedMember && (
-                            <div className="text-xs text-blue-600 dark:text-blue-400 mt-1">
-                              Lié à: {linkedMember.name}
-                            </div>
-                          )}
+                        </div>
+                        <div className="space-y-2">
+                          <div className="flex items-center gap-3">
+                            <h4 className="font-semibold text-gray-900 dark:text-white text-lg">
+                              {user.displayName || user.email}
+                            </h4>
+                            <span className={`px-3 py-1 rounded-full text-xs font-medium shadow-sm ${
+                              user.role === 'superadmin' ? 'bg-gradient-to-r from-purple-500 to-purple-600 text-white' :
+                              user.role === 'admin' ? 'bg-gradient-to-r from-red-500 to-red-600 text-white' :
+                              user.role === 'manager' ? 'bg-gradient-to-r from-blue-500 to-blue-600 text-white' :
+                              user.role === 'team_lead' ? 'bg-gradient-to-r from-green-500 to-green-600 text-white' :
+                              user.role === 'developer' ? 'bg-gradient-to-r from-yellow-500 to-yellow-600 text-white' :
+                              'bg-gradient-to-r from-gray-500 to-gray-600 text-white'
+                            }`}>
+                              {user.role.replace('_', ' ')}
+                            </span>
+                          </div>
+                          <p className="text-gray-600 dark:text-gray-400 text-sm">{user.email}</p>
+                          <div className="flex items-center gap-4 text-xs text-gray-500 dark:text-gray-400">
+                            {manager && (
+                              <div className="flex items-center gap-1">
+                                <User className="w-3 h-3" />
+                                <span>Manager: {manager.displayName || manager.email}</span>
+                              </div>
+                            )}
+                            {linkedMember && (
+                              <div className="flex items-center gap-1 text-blue-600 dark:text-blue-400">
+                                <Link2 className="w-3 h-3" />
+                                <span>Lié à: {linkedMember.name}</span>
+                              </div>
+                            )}
+                          </div>
                         </div>
                       </div>
 
-                      <div className="flex items-center gap-4">
-                        <span className={`px-2 py-1 rounded-full text-xs ${
-                          user.role === 'superadmin' ? 'bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-300' :
-                          user.role === 'admin' ? 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300' :
-                          user.role === 'manager' ? 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300' :
-                          user.role === 'team_lead' ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300' :
-                          user.role === 'developer' ? 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-300' :
-                          'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300'
-                        }`}>
-                          {user.role}
-                        </span>
-
-                        <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-3">
+                        <button
+                          onClick={() => handleLinkClick(user)}
+                          className="p-3 text-gray-400 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-900/30 rounded-xl transition-all duration-300 hover:scale-110 group/btn"
+                          title="Lier à un membre"
+                        >
+                          <Link2 className="w-5 h-5 group-hover/btn:scale-110 transition-transform" />
+                        </button>
+                        <button
+                          onClick={() => handleEditClick(user)}
+                          className="p-3 text-gray-400 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-900/30 rounded-xl transition-all duration-300 hover:scale-110 group/btn"
+                          title="Modifier"
+                        >
+                          <Edit2 className="w-5 h-5 group-hover/btn:scale-110 transition-transform" />
+                        </button>
+                        {user.role !== 'superadmin' && (
                           <button
-                            onClick={() => handleLinkClick(user)}
-                            className="p-2 text-gray-400 hover:text-blue-600 rounded-lg dark:text-gray-500 dark:hover:text-blue-400"
-                            title="Lier à un membre"
+                            onClick={() => {
+                              setSelectedUser(user);
+                              setShowDeleteModal(true);
+                            }}
+                            className="p-3 text-gray-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/30 rounded-xl transition-all duration-300 hover:scale-110 group/btn"
+                            title="Supprimer"
                           >
-                            <Link2 className="w-4 h-4" />
+                            <Trash2 className="w-5 h-5 group-hover/btn:scale-110 transition-transform" />
                           </button>
-                          <button
-                            onClick={() => handleEditClick(user)}
-                            className="p-2 text-gray-400 hover:text-blue-600 rounded-lg dark:text-gray-500 dark:hover:text-blue-400"
-                            title="Modifier"
-                          >
-                            <Edit2 className="w-4 h-4" />
-                          </button>
-                          {user.role !== 'superadmin' && (
-                            <button
-                              onClick={() => {
-                                setSelectedUser(user);
-                                setShowDeleteModal(true);
-                              }}
-                              className="p-2 text-gray-400 hover:text-red-600 rounded-lg dark:text-gray-500 dark:hover:text-red-400"
-                              title="Supprimer"
-                            >
-                              <Trash2 className="w-4 h-4" />
-                            </button>
-                          )}
-                        </div>
+                        )}
                       </div>
                     </div>
                   );

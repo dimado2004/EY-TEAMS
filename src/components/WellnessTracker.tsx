@@ -129,6 +129,22 @@ const WellnessTracker: React.FC<WellnessTrackerProps> = ({
     }
   };
 
+  const handleResourceAdded = (newResource: WellnessResource) => {
+    setResources(prev => [newResource, ...prev]);
+  };
+
+  const handleResourceUpdated = (updatedResource: WellnessResource) => {
+    setResources(prev => 
+      prev.map(resource => 
+        resource.id === updatedResource.id ? updatedResource : resource
+      )
+    );
+  };
+
+  const handleResourceDeleted = (resourceId: string) => {
+    setResources(prev => prev.filter(resource => resource.id !== resourceId));
+  };
+
   if (loading && !surveys.length) {
     return <LoadingState message="Chargement des données de bien-être..." />;
   }
@@ -179,6 +195,9 @@ const WellnessTracker: React.FC<WellnessTrackerProps> = ({
             resources={resources.slice(0, 3)} 
             showViewAll={true}
             onViewAll={() => setActiveTab('resources')}
+            onResourceAdded={handleResourceAdded}
+            onResourceUpdated={handleResourceUpdated}
+            onResourceDeleted={handleResourceDeleted}
           />
         </div>
       )}
@@ -191,6 +210,9 @@ const WellnessTracker: React.FC<WellnessTrackerProps> = ({
         <WellnessResources 
           resources={resources}
           showViewAll={false}
+          onResourceAdded={handleResourceAdded}
+          onResourceUpdated={handleResourceUpdated}
+          onResourceDeleted={handleResourceDeleted}
         />
       )}
       

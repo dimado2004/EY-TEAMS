@@ -10,9 +10,11 @@ import {
   Timestamp,
   orderBy
 } from 'firebase/firestore';
+import type { Timestamp as TimestampType } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import type { CalendarEvent } from '../types/calendar';
 import { notificationService } from './notificationService';
+import { wellnessService } from './wellnessService';
 
 const COLLECTION_NAME = 'events';
 
@@ -27,7 +29,7 @@ export const calendarService = {
       };
 
       const docRef = await addDoc(collection(db, COLLECTION_NAME), eventData);
-      const newEvent = { id: docRef.id, ...eventData };
+      const newEvent = { id: docRef.id, ...data };
 
       // Notifier les participants
       if (data.attendees?.length) {
@@ -41,6 +43,9 @@ export const calendarService = {
             metadata: { eventId: docRef.id }
           })
         ));
+
+        // Synchroniser avec les événements de bien-être
+        await wellnessService.syncCalendarEvent(newEvent);
       }
 
       return newEvent;
@@ -78,6 +83,10 @@ export const calendarService = {
             metadata: { eventId: id }
           })
         ));
+
+        // Synchroniser avec les événements de bien-être
+        const updatedEvent = { id, ...data } as CalendarEvent;
+        await wellnessService.syncCalendarEvent(updatedEvent);
       }
     } catch (error) {
       console.error('Error updating event:', error);
@@ -85,9 +94,14 @@ export const calendarService = {
     }
   },
 
-  async deleteEvent(id: string) {
+  async deleteEvent(id: string, event?: CalendarEvent) {
     try {
       await deleteDoc(doc(db, COLLECTION_NAME, id));
+
+      // Si l'événement est fourni, supprimer également l'événement de bien-être correspondant
+      if (event) {
+        await wellnessService.deleteWellnessEventFromCalendarEvent(event);
+      }
     } catch (error) {
       console.error('Error deleting event:', error);
       throw error;
@@ -103,17 +117,20 @@ export const calendarService = {
         orderBy('start', 'asc')
       );
 
-      if (teamId) {
+      if (teamId && teamId !== '') {
         q = query(q, where('teamId', '==', teamId));
       }
 
       const snapshot = await getDocs(q);
-      return snapshot.docs.map(doc => ({
-        id: doc.id,
-        ...doc.data(),
-        start: doc.data().start.toDate(),
-        end: doc.data().end.toDate()
-      })) as CalendarEvent[];
+      return snapshot.docs.map(doc => {
+        const data = doc.data();
+        return {
+          id: doc.id,
+          ...data,
+          start: (data.start as TimestampType).toDate(),
+          end: (data.end as TimestampType).toDate()
+        } as CalendarEvent;
+      });
     } catch (error) {
       console.error('Error getting events:', error);
       throw error;
@@ -139,6 +156,18 @@ export const calendarService = {
       })) as CalendarEvent[];
     } catch (error) {
       console.error('Error getting user events:', error);
+      throw error;
+    }
+  },
+
+  async updateEventStatus(id: string, status: 'pending' | 'completed') {
+    try {
+      await updateDoc(doc(db, COLLECTION_NAME, id), {
+        status,
+        updatedAt: Timestamp.now()
+      });
+    } catch (error) {
+      console.error('Error updating event status:', error);
       throw error;
     }
   }

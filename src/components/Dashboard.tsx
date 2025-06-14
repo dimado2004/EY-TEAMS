@@ -79,20 +79,17 @@ const Dashboard: React.FC = () => {
   const kpis = {
     teamPerformance: {
       taskCompletion: {
-        rate: tasks.filter(t => t.status === 'done').length / tasks.length * 100 || 0,
+        rate: tasks.length > 0 ? (tasks.filter(t => t.status === 'done').length / tasks.length * 100) : 0,
         trend: '+8%',
         info: 'Taux calculé sur le nombre de tâches terminées par rapport au nombre total de tâches'
       },
       productivity: {
-        score: 85,
+        score: Math.min(100, Math.max(0, 85 + (tasks.filter(t => t.status === 'done').length - tasks.filter(t => t.status === 'blocked').length) * 2)),
         trend: '+12%',
         info: 'Score basé sur le temps moyen de complétion des tâches et le respect des délais'
       },
       workload: {
-        score: teamMembers.reduce((acc, member) => {
-          const memberTasks = tasks.filter(t => t.assignees.some(a => a.id === member.id));
-          return acc + memberTasks.length;
-        }, 0) / teamMembers.length,
+        score: teamMembers.length > 0 ? (tasks.length / teamMembers.length) : 0,
         trend: '-5%',
         info: 'Nombre moyen de tâches par membre de l\'équipe'
       }
@@ -105,7 +102,7 @@ const Dashboard: React.FC = () => {
         return endDate && endDate < new Date() && p.status !== 'deployed';
       }).length,
       completion: {
-        rate: products.filter(p => p.status === 'deployed').length / products.length * 100 || 0,
+        rate: products.length > 0 ? (products.filter(p => p.status === 'deployed').length / products.length * 100) : 0,
         trend: '+15%',
         info: 'Pourcentage de projets déployés par rapport au nombre total de projets'
       }
@@ -114,8 +111,8 @@ const Dashboard: React.FC = () => {
     risks: {
       highPriority: tasks.filter(t => t.priority === 'high' && t.status !== 'done').length,
       overdue: tasks.filter(t => {
-        const dueDate = t.dueDate.toDate();
-        return dueDate < new Date() && t.status !== 'done';
+        const dueDate = t.dueDate?.toDate();
+        return dueDate && dueDate < new Date() && t.status !== 'done';
       }).length,
       blocked: tasks.filter(t => t.status === 'blocked').length || 0,
       info: 'Tâches à risque basées sur la priorité, les délais et les blocages'
@@ -199,126 +196,131 @@ const Dashboard: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* En-tête */}
-      <div className="bg-gradient-to-r from-eyone-blue to-eyone-blue/80 dark:from-blue-900 dark:to-indigo-900 rounded-lg p-6 text-white">
-        <div className="flex items-center justify-between mb-6">
-          <div>
-            <h1 className="text-2xl font-bold">
-              Bonjour, {userProfile?.displayName || 'Manager'}
-            </h1>
-            <p className="text-blue-100 dark:text-blue-200 mt-1">
-              Voici une vue d'ensemble de votre équipe et de vos projets
-            </p>
-          </div>
-          <div className="flex gap-2">
-            {(['week', 'month', 'quarter'] as const).map((period) => (
-              <button
-                key={period}
-                onClick={() => setTimeframe(period)}
-                className={`px-3 py-1 rounded-lg text-sm ${
-                  timeframe === period
-                    ? 'bg-white text-eyone-blue dark:bg-white/90'
-                    : 'text-white hover:bg-white/10'
-                }`}
-              >
-                {period === 'week' ? 'Semaine' :
-                 period === 'month' ? 'Mois' : 'Trimestre'}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-          <div className="bg-white/10 dark:bg-white/5 rounded-lg p-4">
-            <div className="flex items-center gap-2 mb-2">
-              <Activity className="w-5 h-5" />
-              <span>Performance équipe</span>
-              <button
-                onClick={() => setShowInfoTooltip(showInfoTooltip === 'performance' ? null : 'performance')}
-                className="ml-auto"
-              >
-                <Info className="w-4 h-4" />
-              </button>
+      <div className="bg-gradient-to-br from-eyone-blue via-eyone-blue/90 to-indigo-600 rounded-xl shadow-xl overflow-hidden">
+        <div className="p-6 sm:p-8">
+          <div className="flex items-center gap-4 mb-8">
+            <div className="flex-shrink-0 w-14 h-14 rounded-2xl bg-white/10 backdrop-blur-sm flex items-center justify-center shadow-inner">
+              <Activity className="w-7 h-7 text-white" />
             </div>
-            <div className="text-3xl font-bold">
-              {kpis.teamPerformance.taskCompletion.rate.toFixed(1)}%
+            <div>
+              <h1 className="text-2xl sm:text-3xl font-bold text-white">
+                Bonjour, {userProfile?.displayName || 'Manager'}
+              </h1>
+              <p className="text-blue-100 text-sm sm:text-base mt-1">
+                Voici une vue d'ensemble de votre équipe et de vos projets
+              </p>
             </div>
-            <div className="flex items-center gap-1 text-sm text-green-300">
-              <ArrowUp className="w-4 h-4" />
-              {kpis.teamPerformance.taskCompletion.trend}
+            <div className="flex gap-2 ml-auto">
+              {(['week', 'month', 'quarter'] as const).map((period) => (
+                <button
+                  key={period}
+                  onClick={() => setTimeframe(period)}
+                  className={`px-3 py-1 rounded-lg text-sm transition-all duration-300 hover:scale-105 ${
+                    timeframe === period
+                      ? 'bg-white text-eyone-blue dark:bg-white/90 shadow-lg'
+                      : 'text-white hover:bg-white/10 backdrop-blur-sm'
+                  }`}
+                >
+                  {period === 'week' ? 'Semaine' :
+                   period === 'month' ? 'Mois' : 'Trimestre'}
+                </button>
+              ))}
             </div>
-            {showInfoTooltip === 'performance' && (
-              <div className="mt-2 p-2 bg-black/20 dark:bg-white/10 rounded-lg text-xs">
-                {kpis.teamPerformance.taskCompletion.info}
-              </div>
-            )}
           </div>
 
-          <div className="bg-white/10 dark:bg-white/5 rounded-lg p-4">
-            <div className="flex items-center gap-2 mb-2">
-              <Package className="w-5 h-5" />
-              <span>Projets actifs</span>
-              <button
-                onClick={() => setShowInfoTooltip(showInfoTooltip === 'projects' ? null : 'projects')}
-                className="ml-auto"
-              >
-                <Info className="w-4 h-4" />
-              </button>
-            </div>
-            <div className="text-3xl font-bold">{kpis.projects.active}</div>
-            <div className="text-sm text-blue-200 dark:text-blue-300">
-              {kpis.projects.delayed} en retard
-            </div>
-            {showInfoTooltip === 'projects' && (
-              <div className="mt-2 p-2 bg-black/20 dark:bg-white/10 rounded-lg text-xs">
-                {kpis.projects.completion.info}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+            <div className="bg-white/10 backdrop-blur-sm rounded-xl p-5 transition-all duration-300 hover:bg-white/20 hover:shadow-lg hover:scale-[1.02] group">
+              <div className="flex items-center gap-3 mb-3 text-blue-100">
+                <Activity className="w-5 h-5 group-hover:scale-110 transition-transform" />
+                <span className="font-medium">Performance équipe</span>
+                <button
+                  onClick={() => setShowInfoTooltip(showInfoTooltip === 'performance' ? null : 'performance')}
+                  className="ml-auto hover:text-white transition-colors"
+                >
+                  <Info className="w-4 h-4" />
+                </button>
               </div>
-            )}
-          </div>
+              <div className="text-3xl font-bold text-white tracking-tight">
+                {kpis.teamPerformance.taskCompletion.rate.toFixed(1)}%
+              </div>
+              <div className="flex items-center gap-1 text-sm text-green-300">
+                <ArrowUp className="w-4 h-4" />
+                {kpis.teamPerformance.taskCompletion.trend}
+              </div>
+              {showInfoTooltip === 'performance' && (
+                <div className="mt-3 p-2.5 bg-black/20 backdrop-blur-sm rounded-lg text-xs text-blue-100 animate-fadeIn">
+                  {kpis.teamPerformance.taskCompletion.info}
+                </div>
+              )}
+            </div>
 
-          <div className="bg-white/10 dark:bg-white/5 rounded-lg p-4">
-            <div className="flex items-center gap-2 mb-2">
-              <Brain className="w-5 h-5" />
-              <span>Productivité</span>
-              <button
-                onClick={() => setShowInfoTooltip(showInfoTooltip === 'productivity' ? null : 'productivity')}
-                className="ml-auto"
-              >
-                <Info className="w-4 h-4" />
-              </button>
-            </div>
-            <div className="text-3xl font-bold">
-              {kpis.teamPerformance.productivity.score}%
-            </div>
-            <div className="text-sm text-green-300 dark:text-green-400">
-              {kpis.teamPerformance.productivity.trend}
-            </div>
-            {showInfoTooltip === 'productivity' && (
-              <div className="mt-2 p-2 bg-black/20 dark:bg-white/10 rounded-lg text-xs">
-                {kpis.teamPerformance.productivity.info}
+            <div className="bg-white/10 backdrop-blur-sm rounded-xl p-5 transition-all duration-300 hover:bg-white/20 hover:shadow-lg hover:scale-[1.02] group">
+              <div className="flex items-center gap-3 mb-3 text-blue-100">
+                <Package className="w-5 h-5 group-hover:scale-110 transition-transform" />
+                <span className="font-medium">Projets actifs</span>
+                <button
+                  onClick={() => setShowInfoTooltip(showInfoTooltip === 'projects' ? null : 'projects')}
+                  className="ml-auto hover:text-white transition-colors"
+                >
+                  <Info className="w-4 h-4" />
+                </button>
               </div>
-            )}
-          </div>
+              <div className="text-3xl font-bold text-white tracking-tight">{kpis.projects.active}</div>
+              <div className="text-sm text-blue-200 dark:text-blue-300">
+                {kpis.projects.delayed} en retard
+              </div>
+              {showInfoTooltip === 'projects' && (
+                <div className="mt-3 p-2.5 bg-black/20 backdrop-blur-sm rounded-lg text-xs text-blue-100 animate-fadeIn">
+                  {kpis.projects.completion.info}
+                </div>
+              )}
+            </div>
 
-          <div className="bg-white/10 dark:bg-white/5 rounded-lg p-4">
-            <div className="flex items-center gap-2 mb-2">
-              <AlertTriangle className="w-5 h-5" />
-              <span>Risques</span>
-              <button
-                onClick={() => setShowInfoTooltip(showInfoTooltip === 'risks' ? null : 'risks')}
-                className="ml-auto"
-              >
-                <Info className="w-4 h-4" />
-              </button>
-            </div>
-            <div className="text-3xl font-bold">{kpis.risks.highPriority}</div>
-            <div className="text-sm text-blue-200 dark:text-blue-300">
-              {kpis.risks.overdue} tâches en retard
-            </div>
-            {showInfoTooltip === 'risks' && (
-              <div className="mt-2 p-2 bg-black/20 dark:bg-white/10 rounded-lg text-xs">
-                {kpis.risks.info}
+            <div className="bg-white/10 backdrop-blur-sm rounded-xl p-5 transition-all duration-300 hover:bg-white/20 hover:shadow-lg hover:scale-[1.02] group">
+              <div className="flex items-center gap-3 mb-3 text-blue-100">
+                <Brain className="w-5 h-5 group-hover:scale-110 transition-transform" />
+                <span className="font-medium">Productivité</span>
+                <button
+                  onClick={() => setShowInfoTooltip(showInfoTooltip === 'productivity' ? null : 'productivity')}
+                  className="ml-auto hover:text-white transition-colors"
+                >
+                  <Info className="w-4 h-4" />
+                </button>
               </div>
-            )}
+              <div className="text-3xl font-bold text-white tracking-tight">
+                {kpis.teamPerformance.productivity.score}%
+              </div>
+              <div className="text-sm text-green-300 dark:text-green-400">
+                {kpis.teamPerformance.productivity.trend}
+              </div>
+              {showInfoTooltip === 'productivity' && (
+                <div className="mt-3 p-2.5 bg-black/20 backdrop-blur-sm rounded-lg text-xs text-blue-100 animate-fadeIn">
+                  {kpis.teamPerformance.productivity.info}
+                </div>
+              )}
+            </div>
+
+            <div className="bg-white/10 backdrop-blur-sm rounded-xl p-5 transition-all duration-300 hover:bg-white/20 hover:shadow-lg hover:scale-[1.02] group">
+              <div className="flex items-center gap-3 mb-3 text-blue-100">
+                <AlertTriangle className="w-5 h-5 group-hover:scale-110 transition-transform" />
+                <span className="font-medium">Risques</span>
+                <button
+                  onClick={() => setShowInfoTooltip(showInfoTooltip === 'risks' ? null : 'risks')}
+                  className="ml-auto hover:text-white transition-colors"
+                >
+                  <Info className="w-4 h-4" />
+                </button>
+              </div>
+              <div className="text-3xl font-bold text-white tracking-tight">{kpis.risks.highPriority}</div>
+              <div className="text-sm text-blue-200 dark:text-blue-300">
+                {kpis.risks.overdue} tâches en retard
+              </div>
+              {showInfoTooltip === 'risks' && (
+                <div className="mt-3 p-2.5 bg-black/20 backdrop-blur-sm rounded-lg text-xs text-blue-100 animate-fadeIn">
+                  {kpis.risks.info}
+                </div>
+              )}
+            </div>
           </div>
         </div>
       </div>
@@ -443,9 +445,10 @@ const Dashboard: React.FC = () => {
             <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Projets en cours</h2>
             <button 
               onClick={() => navigate('/products')}
-              className="text-sm text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300"
+              className="text-sm text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 flex items-center gap-1"
             >
               Voir tous les projets
+              <ChevronRight className="w-4 h-4" />
             </button>
           </div>
 
@@ -456,55 +459,110 @@ const Dashboard: React.FC = () => {
               .map(product => {
                 const productTasks = tasks.filter(t => t.productId === product.id);
                 const completedTasks = productTasks.filter(t => t.status === 'done');
-                const progress = productTasks.length ? 
+                const inProgressTasks = productTasks.filter(t => t.status === 'in_progress');
+                const blockedTasks = productTasks.filter(t => t.status === 'blocked');
+                const progress = productTasks.length > 0 ? 
                   (completedTasks.length / productTasks.length) * 100 : 0;
 
+                // Calculer les jours restants
+                const endDate = product.endDate?.toDate();
+                const daysRemaining = endDate ? Math.ceil((endDate.getTime() - new Date().getTime()) / (1000 * 60 * 60 * 24)) : null;
+                const isOverdue = daysRemaining !== null && daysRemaining < 0;
+
                 return (
-                  <div key={product.id} className="p-4 bg-gray-50 dark:bg-gray-700/50 rounded-lg">
+                  <div key={product.id} className="p-5 bg-gradient-to-r from-gray-50 to-gray-100 dark:from-gray-700/50 dark:to-gray-800/50 rounded-xl border border-gray-200 dark:border-gray-600 hover:shadow-lg transition-shadow">
                     <div className="flex items-start justify-between mb-4">
-                      <div>
-                        <h3 className="font-medium text-gray-900 dark:text-white">{product.name}</h3>
-                        <p className="text-sm text-gray-600 dark:text-gray-300 mt-1">
-                          {product.description}
+                      <div className="flex-1">
+                        <div className="flex items-center gap-3 mb-2">
+                          <h3 className="font-semibold text-gray-900 dark:text-white text-lg">{product.name}</h3>
+                          <span className={`px-3 py-1 rounded-full text-xs font-medium ${
+                            progress >= 75 ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300' :
+                            progress >= 50 ? 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-300' :
+                            'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300'
+                          }`}>
+                            {progress.toFixed(0)}% complété
+                          </span>
+                        </div>
+                        <p className="text-sm text-gray-600 dark:text-gray-300 leading-relaxed">
+                          {product.description || 'Aucune description disponible'}
                         </p>
                       </div>
-                      <span className={`px-2 py-1 rounded-full text-xs ${
-                        progress >= 75 ? 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300' :
-                        progress >= 50 ? 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-300' :
-                        'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300'
-                      }`}>
-                        {progress.toFixed(0)}% complété
-                      </span>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-4 mb-4">
-                      <div className="text-sm">
-                        <span className="text-gray-500 dark:text-gray-400">Équipe:</span>
-                        <span className="ml-1 font-medium text-gray-900 dark:text-white">
-                          {product.metadata?.teamSize || 0} membres
-                        </span>
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
+                      <div className="text-center p-3 bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-600">
+                        <div className="text-lg font-bold text-blue-600 dark:text-blue-400">
+                          {productTasks.length}
+                        </div>
+                        <div className="text-xs text-gray-500 dark:text-gray-400">Total tâches</div>
                       </div>
-                      <div className="text-sm">
-                        <span className="text-gray-500 dark:text-gray-400">Tâches:</span>
-                        <span className="ml-1 font-medium text-gray-900 dark:text-white">
-                          {completedTasks.length}/{productTasks.length}
-                        </span>
+                      <div className="text-center p-3 bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-600">
+                        <div className="text-lg font-bold text-green-600 dark:text-green-400">
+                          {completedTasks.length}
+                        </div>
+                        <div className="text-xs text-gray-500 dark:text-gray-400">Terminées</div>
+                      </div>
+                      <div className="text-center p-3 bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-600">
+                        <div className="text-lg font-bold text-yellow-600 dark:text-yellow-400">
+                          {inProgressTasks.length}
+                        </div>
+                        <div className="text-xs text-gray-500 dark:text-gray-400">En cours</div>
+                      </div>
+                      <div className="text-center p-3 bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-600">
+                        <div className="text-lg font-bold text-red-600 dark:text-red-400">
+                          {blockedTasks.length}
+                        </div>
+                        <div className="text-xs text-gray-500 dark:text-gray-400">Bloquées</div>
                       </div>
                     </div>
 
-                    <div className="w-full bg-gray-200 dark:bg-gray-600 rounded-full h-2">
-                      <div
-                        className={`h-2 rounded-full transition-all ${
-                          progress >= 75 ? 'bg-green-500' :
-                          progress >= 50 ? 'bg-yellow-500' :
-                          'bg-red-500'
-                        }`}
-                        style={{ width: `${progress}%` }}
-                      />
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between text-sm">
+                        <span className="text-gray-600 dark:text-gray-400">Progression globale</span>
+                        <span className="font-medium text-gray-900 dark:text-white">{progress.toFixed(1)}%</span>
+                      </div>
+                      <div className="w-full bg-gray-200 dark:bg-gray-600 rounded-full h-3 overflow-hidden">
+                        <div
+                          className={`h-3 rounded-full transition-all duration-500 ease-out ${
+                            progress >= 75 ? 'bg-gradient-to-r from-green-400 to-green-500' :
+                            progress >= 50 ? 'bg-gradient-to-r from-yellow-400 to-yellow-500' :
+                            'bg-gradient-to-r from-red-400 to-red-500'
+                          }`}
+                          style={{ width: `${progress}%` }}
+                        />
+                      </div>
+                      
+                      {daysRemaining !== null && (
+                        <div className="flex items-center justify-between text-sm">
+                          <span className="text-gray-600 dark:text-gray-400">Échéance</span>
+                          <span className={`font-medium ${
+                            isOverdue 
+                              ? 'text-red-600 dark:text-red-400' 
+                              : daysRemaining <= 7 
+                              ? 'text-yellow-600 dark:text-yellow-400'
+                              : 'text-green-600 dark:text-green-400'
+                          }`}>
+                            {isOverdue 
+                              ? `${Math.abs(daysRemaining)} jour(s) en retard`
+                              : daysRemaining === 0 
+                              ? 'Aujourd\'hui'
+                              : `${daysRemaining} jour(s) restant(s)`
+                            }
+                          </span>
+                        </div>
+                      )}
                     </div>
                   </div>
                 );
               })}
+            
+            {products.filter(p => p.status === 'in_development').length === 0 && (
+              <div className="text-center py-8 text-gray-500 dark:text-gray-400">
+                <Package className="w-12 h-12 mx-auto mb-3 text-gray-300 dark:text-gray-600" />
+                <p className="text-lg font-medium">Aucun projet en cours</p>
+                <p className="text-sm">Commencez par créer un nouveau projet</p>
+              </div>
+            )}
           </div>
         </div>
 

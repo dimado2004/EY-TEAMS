@@ -1,22 +1,45 @@
-import React, { useState } from 'react';
-import { BookOpen, ExternalLink, Search, X, BookMarked, GraduationCap, Coffee, Brain, Heart, Users, Folder } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { BookOpen, ExternalLink, Search, X, BookMarked, Brain, Coffee, Heart, Users, Edit, Trash2 } from 'lucide-react';
 import type { WellnessResource } from '../../types/wellness';
+import type { UserRole } from '../../types/auth';
+import AddResourceButton from './AddResourceButton';
+import { useAuth } from '../../contexts/AuthContext';
+import { wellnessService } from '../../services/wellnessService';
+import { toastService } from '../../services/toastService';
 
 interface WellnessResourcesProps {
   resources: WellnessResource[];
   showViewAll: boolean;
   onViewAll?: () => void;
+  onResourceAdded?: (resource: WellnessResource) => void;
+  onResourceUpdated?: (resource: WellnessResource) => void;
+  onResourceDeleted?: (resourceId: string) => void;
 }
 
 const WellnessResources: React.FC<WellnessResourcesProps> = ({ 
   resources, 
   showViewAll,
-  onViewAll
+  onViewAll,
+  onResourceAdded,
+  onResourceUpdated,
+  onResourceDeleted
 }) => {
+  const { userProfile, hasPermission } = useAuth();
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedResource, setSelectedResource] = useState<WellnessResource | null>(null);
-  
+  const [localResources, setLocalResources] = useState<WellnessResource[]>(resources);
+  const [isEditing, setIsEditing] = useState(false);
+  const [editFormData, setEditFormData] = useState<Partial<WellnessResource>>({});
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const isSuperAdmin = hasPermission(userProfile, 'manage_resources');
+
+  // Mettre à jour les ressources locales quand les props changent
+  useEffect(() => {
+    setLocalResources(resources);
+  }, [resources]);
+
   const categories = [
     { id: 'stress', name: 'Gestion du stress', icon: Brain },
     { id: 'work-life-balance', name: 'Équilibre pro/perso', icon: Coffee },
@@ -32,8 +55,15 @@ const WellnessResources: React.FC<WellnessResourcesProps> = ({
     return category.icon;
   };
 
+  const handleResourceAdded = (newResource: WellnessResource) => {
+    setLocalResources(prev => [newResource, ...prev]);
+    if (onResourceAdded) {
+      onResourceAdded(newResource);
+    }
+  };
+
   // Filtrage des ressources
-  const filteredResources = resources.filter(resource => {
+  const filteredResources = localResources.filter(resource => {
     if (selectedCategory && resource.category !== selectedCategory) return false;
     
     if (searchQuery) {
@@ -48,6 +78,59 @@ const WellnessResources: React.FC<WellnessResourcesProps> = ({
     return true;
   });
 
+  const handleUpdateResource = async () => {
+    if (!selectedResource || !editFormData) return;
+
+    try {
+      setIsSubmitting(true);
+      const updatedResource = await wellnessService.updateResource(selectedResource.id, editFormData);
+      
+      setLocalResources(prev => 
+        prev.map(resource => 
+          resource.id === updatedResource.id ? updatedResource : resource
+        )
+      );
+
+      if (onResourceUpdated) {
+        onResourceUpdated(updatedResource);
+      }
+
+      setIsEditing(false);
+      setSelectedResource(updatedResource);
+      toastService.success('Ressource mise à jour avec succès');
+    } catch (error) {
+      console.error('Error updating resource:', error);
+      toastService.error('Erreur lors de la mise à jour de la ressource');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleDeleteResource = async () => {
+    if (!selectedResource || !window.confirm('Êtes-vous sûr de vouloir supprimer cette ressource ?')) return;
+
+    try {
+      setIsSubmitting(true);
+      await wellnessService.deleteResource(selectedResource.id);
+      
+      setLocalResources(prev => 
+        prev.filter(resource => resource.id !== selectedResource.id)
+      );
+
+      if (onResourceDeleted) {
+        onResourceDeleted(selectedResource.id);
+      }
+
+      setSelectedResource(null);
+      toastService.success('Ressource supprimée avec succès');
+    } catch (error) {
+      console.error('Error deleting resource:', error);
+      toastService.error('Erreur lors de la suppression de la ressource');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
   return (
     <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md">
       <div className="p-6">
@@ -57,14 +140,17 @@ const WellnessResources: React.FC<WellnessResourcesProps> = ({
             <span>Ressources de bien-être</span>
           </h3>
           
-          {showViewAll && onViewAll && (
-            <button
-              onClick={onViewAll}
-              className="text-sm text-purple-600 dark:text-purple-400 hover:underline"
-            >
-              Voir toutes les ressources
-            </button>
-          )}
+          <div className="flex items-center gap-4">
+            {showViewAll && onViewAll && (
+              <button
+                onClick={onViewAll}
+                className="text-sm text-purple-600 dark:text-purple-400 hover:underline"
+              >
+                Voir toutes les ressources
+              </button>
+            )}
+            <AddResourceButton onResourceAdded={handleResourceAdded} />
+          </div>
         </div>
         
         {/* Recherche et filtres */}
@@ -184,14 +270,14 @@ const WellnessResources: React.FC<WellnessResourcesProps> = ({
       {/* Modal pour afficher le contenu complet d'une ressource */}
       {selectedResource && (
         <div 
-          className="fixed inset-0 z-50 bg-black/50 dark:bg-black/70 flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-black/50 dark:bg-black/70 flex items-center justify-center p-4 overflow-y-auto"
           onClick={() => setSelectedResource(null)}
         >
           <div 
-            className="bg-white dark:bg-gray-800 rounded-lg w-full max-w-3xl max-h-[90vh] overflow-y-auto"
+            className="bg-white dark:bg-gray-800 rounded-lg w-full max-w-3xl my-4"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="p-6 border-b border-gray-200 dark:border-gray-700">
+            <div className="sticky top-0 z-10 bg-white dark:bg-gray-800 p-6 border-b border-gray-200 dark:border-gray-700">
               <div className="flex justify-between items-start">
                 <div className="flex items-start gap-4">
                   <div className={`flex-shrink-0 w-12 h-12 rounded-lg flex items-center justify-center ${
@@ -202,64 +288,137 @@ const WellnessResources: React.FC<WellnessResourcesProps> = ({
                     selectedResource.category === 'physical-health' ? 'bg-green-100 text-green-600 dark:bg-green-900/30 dark:text-green-400' :
                     'bg-indigo-100 text-indigo-600 dark:bg-indigo-900/30 dark:text-indigo-400'
                   }`}>
-                    {/* Using the actual icon component returned from getCategoryIcon */}
                     {(() => {
                       const Icon = getCategoryIcon(selectedResource.category);
                       return <Icon className="w-6 h-6" />;
                     })()}
                   </div>
+                  
                   <div>
-                    <h3 className="text-xl font-semibold text-gray-900 dark:text-white">
-                      {selectedResource.title}
-                    </h3>
-                    <p className="text-gray-600 dark:text-gray-400 mt-1">
-                      {selectedResource.description}
-                    </p>
-                    <div className="flex flex-wrap gap-2 mt-2">
-                      {selectedResource.tags.map(tag => (
-                        <span
-                          key={tag}
-                          className="px-2 py-1 text-xs bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 rounded-full"
-                        >
-                          {tag}
-                        </span>
-                      ))}
-                    </div>
+                    {isEditing ? (
+                      <input
+                        type="text"
+                        value={editFormData.title || selectedResource.title}
+                        onChange={(e) => setEditFormData(prev => ({ ...prev, title: e.target.value }))}
+                        className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500 dark:bg-gray-700 dark:text-white text-xl font-semibold"
+                      />
+                    ) : (
+                      <h3 className="text-xl font-semibold text-gray-900 dark:text-white">
+                        {selectedResource.title}
+                      </h3>
+                    )}
+                    
+                    {isEditing ? (
+                      <textarea
+                        value={editFormData.description || selectedResource.description}
+                        onChange={(e) => setEditFormData(prev => ({ ...prev, description: e.target.value }))}
+                        className="w-full px-3 py-2 mt-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500 dark:bg-gray-700 dark:text-white"
+                        rows={3}
+                      />
+                    ) : (
+                      <p className="text-gray-600 dark:text-gray-400 mt-1">
+                        {selectedResource.description}
+                      </p>
+                    )}
                   </div>
                 </div>
-                <button
-                  onClick={() => setSelectedResource(null)}
-                  className="text-gray-500 hover:text-gray-700"
-                >
-                  <X className="w-5 h-5" />
-                </button>
+
+                <div className="flex items-center gap-2">
+                  {isSuperAdmin && !isEditing && (
+                    <>
+                      <button
+                        onClick={() => {
+                          setEditFormData(selectedResource);
+                          setIsEditing(true);
+                        }}
+                        className="p-2 text-gray-500 hover:text-purple-600 dark:hover:text-purple-400"
+                        title="Modifier"
+                      >
+                        <Edit className="w-5 h-5" />
+                      </button>
+                      <button
+                        onClick={handleDeleteResource}
+                        className="p-2 text-gray-500 hover:text-red-600 dark:hover:text-red-400"
+                        title="Supprimer"
+                      >
+                        <Trash2 className="w-5 h-5" />
+                      </button>
+                    </>
+                  )}
+                  <button
+                    onClick={() => {
+                      if (isEditing) {
+                        handleUpdateResource();
+                      } else {
+                        setSelectedResource(null);
+                      }
+                    }}
+                    className="text-gray-500 hover:text-gray-700 dark:hover:text-gray-300"
+                  >
+                    {isEditing ? (
+                      isSubmitting ? 'Enregistrement...' : 'Enregistrer'
+                    ) : (
+                      <X className="w-5 h-5" />
+                    )}
+                  </button>
+                </div>
               </div>
             </div>
-            
-            <div className="p-6">
-              {selectedResource.content ? (
-                <div className="prose dark:prose-invert max-w-none">
-                  <div dangerouslySetInnerHTML={{ __html: selectedResource.content }} />
-                </div>
-              ) : selectedResource.url ? (
-                <div className="flex flex-col items-center gap-4">
-                  <p className="text-gray-600 dark:text-gray-300">
-                    Cette ressource est disponible sur un site externe. Cliquez ci-dessous pour la consulter.
-                  </p>
-                  <a
-                    href={selectedResource.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors"
-                  >
-                    <ExternalLink className="w-4 h-4" />
-                    <span>Accéder à la ressource</span>
-                  </a>
+
+            <div className="p-6 max-h-[calc(100vh-8rem)] overflow-y-auto">
+              {isEditing ? (
+                <div className="space-y-6">
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                      Contenu
+                    </label>
+                    <textarea
+                      value={editFormData.content || selectedResource.content || ''}
+                      onChange={(e) => setEditFormData(prev => ({ ...prev, content: e.target.value }))}
+                      rows={10}
+                      className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500 dark:bg-gray-700 dark:text-white"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                      URL
+                    </label>
+                    <input
+                      type="url"
+                      value={editFormData.url || selectedResource.url || ''}
+                      onChange={(e) => setEditFormData(prev => ({ ...prev, url: e.target.value }))}
+                      className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500 dark:bg-gray-700 dark:text-white"
+                    />
+                  </div>
                 </div>
               ) : (
-                <p className="text-gray-600 dark:text-gray-300 text-center">
-                  Aucun contenu disponible pour cette ressource.
-                </p>
+                <>
+                  {selectedResource.content ? (
+                    <div className="prose dark:prose-invert max-w-none">
+                      <div dangerouslySetInnerHTML={{ __html: selectedResource.content }} />
+                    </div>
+                  ) : selectedResource.url ? (
+                    <div className="flex flex-col items-center gap-4">
+                      <p className="text-gray-600 dark:text-gray-300">
+                        Cette ressource est disponible sur un site externe. Cliquez ci-dessous pour la consulter.
+                      </p>
+                      <a
+                        href={selectedResource.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-2 px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors"
+                      >
+                        <ExternalLink className="w-4 h-4" />
+                        <span>Accéder à la ressource</span>
+                      </a>
+                    </div>
+                  ) : (
+                    <p className="text-gray-600 dark:text-gray-300 text-center">
+                      Aucun contenu disponible pour cette ressource.
+                    </p>
+                  )}
+                </>
               )}
             </div>
           </div>
