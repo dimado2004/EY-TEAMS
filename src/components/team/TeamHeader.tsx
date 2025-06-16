@@ -30,10 +30,10 @@ const TeamHeader: React.FC<TeamHeaderProps> = ({ teamMembers, isViewer, onAddMem
           <div className="flex items-center gap-4">
             <div className="flex-shrink-0 w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-white/10 backdrop-blur-sm flex items-center justify-center shadow-inner">
               <Users className="w-6 h-6 sm:w-7 sm:h-7 text-white" />
-            </div>
-            <div>
+          </div>
+          <div>
               <h2 className="text-xl sm:text-2xl md:text-3xl font-bold text-white">Équipe</h2>
-              <p className="text-blue-100 text-sm sm:text-base">Gérez votre équipe et leurs rôles</p>
+            <p className="text-blue-100 text-sm sm:text-base">Gérez votre équipe et leurs rôles</p>
             </div>
           </div>
           

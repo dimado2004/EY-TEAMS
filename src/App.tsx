@@ -31,6 +31,7 @@ import ProductionDeployment from './components/ProductionDeployment';
 import TeamGroupsManager from './components/TeamGroupsManager';
 import ProjectMapping from './components/ProjectMapping';
 import SprintManagement from './components/SprintManagement';
+import NotificationCenter from './components/NotificationCenter';
 
 const AppContent: React.FC = () => {
   const { currentUser, userProfile, loading } = useAuth();
@@ -67,6 +68,13 @@ const AppContent: React.FC = () => {
     <div className="min-h-screen bg-gray-100 dark:bg-gray-900">
       <Toaster position="top-center" />
       <Sidebar activeTab={activeTab} onTabChange={setActiveTab} />
+      
+      {/* Notification flottante */}
+      <div className="fixed top-4 right-4 z-50">
+        <div className="bg-eyone-gray-dark dark:bg-gray-900 rounded-lg shadow-lg">
+          <NotificationCenter />
+        </div>
+      </div>
       
       <main className={`min-h-screen transition-all duration-300 ${
         !isSidebarOpen || isMobile ? 'ml-0' : 'ml-64'

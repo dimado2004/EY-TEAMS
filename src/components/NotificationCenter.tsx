@@ -3,7 +3,10 @@ import { Bell, Star, MessageSquare, Target, TrendingUp, Settings, X, Check } fro
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { notificationService } from '../services/notificationService';
+import { toastService } from '../services/toastService';
 import type { Notification } from '../types/notification';
+
+const AUTO_CLOSE_DELAY = 5000; // 5 secondes
 
 const NotificationCenter: React.FC = () => {
   const { currentUser } = useAuth();
@@ -11,6 +14,7 @@ const NotificationCenter: React.FC = () => {
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [loading, setLoading] = useState(true);
   const popoverRef = useRef<HTMLDivElement>(null);
+  const autoCloseTimerRef = useRef<NodeJS.Timeout>();
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -22,13 +26,45 @@ const NotificationCenter: React.FC = () => {
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (popoverRef.current && !popoverRef.current.contains(event.target as Node)) {
-        setIsOpen(false);
+        handleClose();
       }
     };
 
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
+    if (isOpen) {
+      document.addEventListener('mousedown', handleClickOutside);
+      startAutoCloseTimer();
+    }
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      if (autoCloseTimerRef.current) {
+        clearTimeout(autoCloseTimerRef.current);
+      }
+    };
+  }, [isOpen]);
+
+  const handleClose = () => {
+    setIsOpen(false);
+    toastService.dismiss();
+  };
+
+  const startAutoCloseTimer = () => {
+    if (autoCloseTimerRef.current) {
+      clearTimeout(autoCloseTimerRef.current);
+    }
+    autoCloseTimerRef.current = setTimeout(() => {
+      handleClose();
+    }, AUTO_CLOSE_DELAY);
+  };
+
+  const handleMouseEnter = () => {
+    if (autoCloseTimerRef.current) {
+      clearTimeout(autoCloseTimerRef.current);
+    }
+  };
+
+  const handleMouseLeave = () => {
+    startAutoCloseTimer();
+  };
 
   const loadNotifications = async () => {
     if (!currentUser) return;
@@ -76,6 +112,9 @@ const NotificationCenter: React.FC = () => {
     try {
       await notificationService.markAllAsRead(currentUser.uid);
       setNotifications(notifications.map(n => ({ ...n, read: true })));
+      setTimeout(() => {
+        handleClose();
+      }, 1000);
     } catch (error) {
       console.error('Error marking all notifications as read:', error);
     }
@@ -84,7 +123,7 @@ const NotificationCenter: React.FC = () => {
   const unreadCount = notifications.filter(n => !n.read).length;
 
   return (
-    <div className="relative" ref={popoverRef}>
+    <>
       <button
         onClick={() => setIsOpen(!isOpen)}
         className="relative p-2 text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
@@ -98,14 +137,22 @@ const NotificationCenter: React.FC = () => {
       </button>
 
       {isOpen && (
-        <>
-          {/* Overlay sombre */}
-          <div className="fixed inset-0 bg-black/20 z-40" />
+        <div className="relative" ref={popoverRef}>
+          <div 
+            className="fixed inset-0 bg-black/20" 
+            style={{ zIndex: 9998 }}
+            onClick={handleClose}
+          />
 
-          {/* Popup de notifications */}
-          <div className="fixed inset-0 flex items-center justify-center z-50 p-4">
-            <div className="bg-white dark:bg-gray-800 rounded-lg shadow-lg w-full max-w-lg max-h-[80vh] flex flex-col border border-gray-200 dark:border-gray-700">
-              {/* En-tête */}
+          <div 
+            className="fixed inset-0 flex items-center justify-center"
+            style={{ zIndex: 9999 }}
+          >
+            <div 
+              className="w-full max-w-lg max-h-[80vh] bg-white dark:bg-gray-800 rounded-lg shadow-xl border border-gray-200 dark:border-gray-700 flex flex-col"
+              onMouseEnter={handleMouseEnter}
+              onMouseLeave={handleMouseLeave}
+            >
               <div className="p-4 border-b border-gray-200 dark:border-gray-700 flex justify-between items-center bg-gray-50 dark:bg-gray-700/50">
                 <div className="flex items-center gap-3">
                   <div className="w-8 h-8 rounded-lg bg-blue-100 dark:bg-blue-900/30 flex items-center justify-center">
@@ -121,15 +168,14 @@ const NotificationCenter: React.FC = () => {
                   </div>
                 </div>
                 <button
-                  onClick={() => setIsOpen(false)}
+                  onClick={handleClose}
                   className="p-1.5 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded transition-colors"
                 >
                   <X className="w-4 h-4" />
                 </button>
               </div>
 
-              {/* Liste des notifications */}
-              <div className="flex-1 overflow-y-auto">
+              <div className="overflow-y-auto">
                 {loading ? (
                   <div className="flex items-center justify-center h-32">
                     <div className="w-6 h-6 border-2 border-gray-300 dark:border-gray-600 border-t-blue-500 rounded-full animate-spin"></div>
@@ -206,7 +252,6 @@ const NotificationCenter: React.FC = () => {
                 )}
               </div>
 
-              {/* Actions */}
               <div className="p-4 border-t border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-700/50">
                 <div className="flex justify-between items-center">
                   <button
@@ -237,9 +282,9 @@ const NotificationCenter: React.FC = () => {
               </div>
             </div>
           </div>
-        </>
+        </div>
       )}
-    </div>
+    </>
   );
 };
 
