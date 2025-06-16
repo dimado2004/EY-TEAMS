@@ -1,46 +1,57 @@
 import React from 'react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Calendar } from 'lucide-react';
+import { format, isValid } from 'date-fns';
+import { fr } from 'date-fns/locale';
 
 interface WeekNavigationProps {
-  selectedWeek: Date;
-  onWeekChange: (date: Date) => void;
-  weekDates: Date[];
+  currentDate: Date;
+  onPreviousWeek: () => void;
+  onNextWeek: () => void;
+  onResetWeek: () => void;
 }
 
 const WeekNavigation: React.FC<WeekNavigationProps> = ({
-  selectedWeek,
-  onWeekChange,
-  weekDates
+  currentDate,
+  onPreviousWeek,
+  onNextWeek,
+  onResetWeek
 }) => {
-  const previousWeek = () => {
-    const newDate = new Date(selectedWeek);
-    newDate.setDate(newDate.getDate() - 7);
-    onWeekChange(newDate);
-  };
+  // Vérifier si la date est valide
+  if (!isValid(currentDate)) {
+    console.error('Invalid date provided to WeekNavigation:', currentDate);
+    return null;
+  }
 
-  const nextWeek = () => {
-    const newDate = new Date(selectedWeek);
-    newDate.setDate(newDate.getDate() + 7);
-    onWeekChange(newDate);
-  };
+  const formattedDate = format(currentDate, 'MMMM yyyy', { locale: fr });
 
   return (
-    <div className="p-4 border-b border-gray-200 dark:border-gray-700 flex justify-between items-center">
-      <button
-        onClick={previousWeek}
-        className="p-2 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg text-gray-600 dark:text-gray-300"
-      >
-        <ChevronLeft className="w-5 h-5" />
-      </button>
-      <h3 className="text-lg font-medium text-gray-900 dark:text-white">
-        Semaine du {weekDates[0].toLocaleDateString()} au {weekDates[4].toLocaleDateString()}
-      </h3>
-      <button
-        onClick={nextWeek}
-        className="p-2 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg text-gray-600 dark:text-gray-300"
-      >
-        <ChevronRight className="w-5 h-5" />
-      </button>
+    <div className="flex items-center justify-between mb-4">
+      <div className="flex items-center gap-2">
+        <button
+          onClick={onPreviousWeek}
+          className="p-1.5 sm:p-2 hover:bg-white/10 rounded-lg transition-colors"
+          aria-label="Semaine précédente"
+        >
+          <ChevronLeft className="w-4 sm:w-5 h-4 sm:h-5" />
+        </button>
+        <div className="flex items-center gap-2">
+          <span className="text-sm sm:text-base font-medium capitalize">{formattedDate}</span>
+          <button
+            onClick={onResetWeek}
+            className="flex items-center gap-1 sm:gap-2 bg-white/10 hover:bg-white/20 rounded-lg px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm transition-colors"
+          >
+            <Calendar className="w-3 sm:w-4 h-3 sm:h-4" />
+            <span className="hidden sm:inline">Aujourd'hui</span>
+          </button>
+        </div>
+        <button
+          onClick={onNextWeek}
+          className="p-1.5 sm:p-2 hover:bg-white/10 rounded-lg transition-colors"
+          aria-label="Semaine suivante"
+        >
+          <ChevronRight className="w-4 sm:w-5 h-4 sm:h-5" />
+        </button>
+      </div>
     </div>
   );
 };

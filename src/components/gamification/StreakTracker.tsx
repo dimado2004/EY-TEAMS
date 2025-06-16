@@ -64,7 +64,7 @@ const StreakTracker: React.FC<StreakTrackerProps> = ({ streak, onStreakUpdate })
       setLoading(true);
       const result = await gamificationService.updateStreak(userProfile.uid);
       setStreakUpdated(true);
-      if (onStreakUpdate) {
+      if (onStreakUpdate && result) {
         onStreakUpdate(result.current);
       }
     } catch (error) {
@@ -102,90 +102,70 @@ const StreakTracker: React.FC<StreakTrackerProps> = ({ streak, onStreakUpdate })
   const streakPoints = generateStreakPoints();
   
   return (
-    <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md p-4 md:p-6">
-      <div className="flex items-center justify-between mb-4">
-        <div className="flex items-center gap-2">
-          <Flame className="w-5 h-5 text-orange-500 dark:text-orange-400" />
-          <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Série actuelle</h3>
+    <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md p-6">
+      <div className="flex items-center justify-between mb-6">
+        <div className="flex items-center gap-3">
+          <div className="relative">
+            <Flame className="w-8 h-8 text-orange-500" />
+            {streak.current >= 7 && (
+              <div className="absolute -top-1 -right-1 w-4 h-4 bg-yellow-500 rounded-full flex items-center justify-center">
+                <Trophy className="w-3 h-3 text-white" />
+              </div>
+            )}
+          </div>
+          <div>
+            <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Série de présence</h3>
+            <p className="text-sm text-gray-500 dark:text-gray-400">Maintenez votre activité quotidienne</p>
+          </div>
         </div>
         <button
           onClick={() => setShowInfo(!showInfo)}
-          className="text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300"
+          className="text-gray-400 hover:text-gray-600 dark:text-gray-500 dark:hover:text-gray-300"
         >
-          <Info className="w-4 h-4" />
+          <Info className="w-5 h-5" />
         </button>
       </div>
       
       {showInfo && (
-        <div className="mb-4 p-3 bg-blue-50 dark:bg-blue-900/20 border border-blue-100 dark:border-blue-800 rounded-lg">
-          <p className="text-sm text-blue-800 dark:text-blue-300">
-            Maintenez votre série en vous connectant chaque jour. Vous recevrez des points bonus pour chaque jour consécutif d'activité. Si vous manquez un jour, votre série sera réinitialisée.
-          </p>
+        <div className="mb-6 p-4 bg-blue-50 dark:bg-blue-900/20 border border-blue-100 dark:border-blue-800 rounded-lg">
+          <h4 className="font-medium text-blue-800 dark:text-blue-300 mb-2">Comment ça marche ?</h4>
+          <ul className="text-sm text-blue-700 dark:text-blue-200 space-y-2">
+            <li className="flex items-center gap-2">
+              <Calendar className="w-4 h-4 shrink-0" />
+              <span>Connectez-vous chaque jour pour maintenir votre série</span>
+            </li>
+            <li className="flex items-center gap-2">
+              <Star className="w-4 h-4 shrink-0" />
+              <span>Gagnez des points bonus pour chaque jour consécutif</span>
+            </li>
+            <li className="flex items-center gap-2">
+              <Trophy className="w-4 h-4 shrink-0" />
+              <span>Débloquez des badges spéciaux à 7, 30 et 90 jours</span>
+            </li>
+          </ul>
         </div>
       )}
       
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
-        <div className="bg-gradient-to-br from-orange-100 to-yellow-100 dark:from-orange-900/30 dark:to-yellow-900/30 rounded-xl p-4 flex items-center justify-between relative overflow-hidden">
-          {/* Effet de flamme en arrière-plan */}
-          <div className="absolute top-0 right-0 w-20 h-20 bg-orange-400/10 dark:bg-orange-500/10 rounded-full blur-xl"></div>
-          <div className="absolute bottom-0 left-0 w-16 h-16 bg-yellow-400/10 dark:bg-yellow-500/10 rounded-full blur-lg"></div>
-          
-          <div className="relative z-10">
-            <span className="block text-sm text-orange-800 dark:text-orange-300">Série actuelle</span>
-            <div className="flex items-baseline gap-1">
-              <span className="text-3xl font-bold text-orange-600 dark:text-orange-400">{streak.current}</span>
-              <span className="text-sm text-orange-500 dark:text-orange-300">jours</span>
-            </div>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
+        <div className="bg-gray-50 dark:bg-gray-700/30 rounded-lg p-4">
+          <div className="flex items-center gap-2 mb-2">
+            <Flame className="w-5 h-5 text-orange-500" />
+            <span className="text-sm text-gray-600 dark:text-gray-300">Série actuelle</span>
           </div>
-          
-          <Flame className="w-10 h-10 text-orange-500/50 dark:text-orange-400/50 relative z-10" />
+          <div className="text-3xl font-bold text-gray-900 dark:text-white">{streak.current}</div>
+          <div className="text-sm text-gray-500 dark:text-gray-400">jours consécutifs</div>
         </div>
         
-        <div className="bg-gradient-to-br from-purple-100 to-indigo-100 dark:from-purple-900/30 dark:to-indigo-900/30 rounded-xl p-4 flex items-center justify-between relative overflow-hidden">
-          {/* Effet de trophée en arrière-plan */}
-          <div className="absolute top-0 right-0 w-20 h-20 bg-purple-400/10 dark:bg-purple-500/10 rounded-full blur-xl"></div>
-          <div className="absolute bottom-0 left-0 w-16 h-16 bg-indigo-400/10 dark:bg-indigo-500/10 rounded-full blur-lg"></div>
-          
-          <div className="relative z-10">
-            <span className="block text-sm text-purple-800 dark:text-purple-300">Série la plus longue</span>
-            <div className="flex items-baseline gap-1">
-              <span className="text-3xl font-bold text-purple-600 dark:text-purple-400">{streak.longest}</span>
-              <span className="text-sm text-purple-500 dark:text-purple-300">jours</span>
-            </div>
+        <div className="bg-gray-50 dark:bg-gray-700/30 rounded-lg p-4">
+          <div className="flex items-center gap-2 mb-2">
+            <Trophy className="w-5 h-5 text-yellow-500" />
+            <span className="text-sm text-gray-600 dark:text-gray-300">Record personnel</span>
           </div>
-          
-          <Trophy className="w-10 h-10 text-purple-500/50 dark:text-purple-400/50 relative z-10" />
+          <div className="text-3xl font-bold text-gray-900 dark:text-white">{streak.longest}</div>
+          <div className="text-sm text-gray-500 dark:text-gray-400">jours consécutifs</div>
         </div>
       </div>
       
-      {/* Visualisation de série */}
-      <div className="mb-4">
-        <div className="flex items-center justify-between mb-2">
-          <h4 className="text-sm font-medium text-gray-700 dark:text-gray-300">Cette semaine</h4>
-          <span className="text-xs text-gray-500 dark:text-gray-400">
-            Dernière activité: {getLastActiveFormatted()}
-          </span>
-        </div>
-        
-        <div className="flex justify-between items-center">
-          {streakPoints.map((point, index) => (
-            <div key={index} className="flex flex-col items-center gap-1">
-              <div className={`w-8 h-8 rounded-full flex items-center justify-center ${
-                point.active 
-                  ? 'bg-orange-100 dark:bg-orange-900/30 text-orange-600 dark:text-orange-400 border-2 border-orange-500 dark:border-orange-400'
-                  : 'bg-gray-100 dark:bg-gray-700 text-gray-400 dark:text-gray-500'
-              }`}>
-                <Flame className={`w-4 h-4 ${point.active ? 'text-orange-500' : 'text-gray-400 dark:text-gray-500'}`} />
-              </div>
-              <span className="text-xs text-gray-500 dark:text-gray-400">
-                {['L', 'M', 'M', 'J', 'V', 'S', 'D'][index]}
-              </span>
-            </div>
-          ))}
-        </div>
-      </div>
-      
-      {/* Statut et action */}
       <div className="p-3 bg-gray-50 dark:bg-gray-700/30 rounded-lg">
         <div className="flex items-center justify-between mb-2">
           <div className="flex items-center gap-1">

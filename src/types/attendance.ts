@@ -45,3 +45,9 @@ export interface AttendanceRecord {
   createdAt: Timestamp;
   updatedAt: Timestamp;
 }
+
+export type AttendanceStatus = {
+  type: 'office' | 'remote' | 'absent';
+  date: string;
+  note?: string;
+};

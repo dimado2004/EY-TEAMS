@@ -1,5 +1,5 @@
 import React from 'react';
-import { Building2, Home, X, HelpCircle, Edit2 } from 'lucide-react';
+import { Edit2 } from 'lucide-react';
 import type { UserProfile } from '../../../types/auth';
 import type { AttendanceRecord, WeeklySchedule } from '../../../types/attendance';
 import AttendanceCell from './AttendanceCell';
@@ -73,7 +73,7 @@ const CalendarBody: React.FC<CalendarBodyProps> = ({
             key={user.uid}
             className={`${isCurrentUser ? 'bg-blue-50/30 dark:bg-blue-900/20' : 'dark:bg-gray-800'}`}
           >
-            <td className="py-4 px-6 relative">
+            <td className="py-3 px-4 sticky left-0 bg-white dark:bg-gray-800 z-10">
               <div className="flex items-center justify-between">
                 <UserInfo user={user} />
                 {isCurrentUser && onEditSchedule && (
@@ -88,7 +88,7 @@ const CalendarBody: React.FC<CalendarBodyProps> = ({
               </div>
             </td>
             {weekDates.map((date) => (
-              <td key={date.toISOString()} className="py-4 px-6">
+              <td key={date.toISOString()} className="py-3 px-4">
                 <AttendanceCell status={getUserAttendance(user.uid, date)} />
               </td>
             ))}

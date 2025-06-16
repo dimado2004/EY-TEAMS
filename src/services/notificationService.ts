@@ -70,10 +70,23 @@ export const notificationService = {
       });
       
       await batch.commit();
-      toastService.success('✨ Toutes les notifications ont été marquées comme lues', loadingId);
+      
+      // Fermer d'abord le toast de chargement
+      toastService.dismiss(loadingId);
+      
+      // Afficher le toast de succès avec une durée spécifique
+      const successId = toastService.success('✨ Toutes les notifications ont été marquées comme lues');
+      
+      // Programmer la fermeture du toast de succès
+      setTimeout(() => {
+        toastService.dismiss(successId);
+      }, 5000);
+      
     } catch (error) {
       console.error('Error marking all notifications as read:', error);
-      toastService.error('❌ Erreur lors du marquage des notifications', loadingId);
+      // Fermer le toast de chargement en cas d'erreur
+      toastService.dismiss(loadingId);
+      toastService.error('❌ Erreur lors du marquage des notifications');
       throw error;
     }
   },

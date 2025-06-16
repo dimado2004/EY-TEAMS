@@ -17,6 +17,7 @@ export interface UserProfile {
   teamId?: string;
   teamName?: string;
   role?: UserRole;
+  avatar?: string;
   createdAt: Date;
   updatedAt: Date;
 }

@@ -1,11 +1,10 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { 
   Home, 
   Users, 
   Calendar, 
   Settings, 
-  Folder, 
   CheckSquare, 
   UserPlus, 
   Briefcase, 
@@ -13,7 +12,6 @@ import {
   Brain, 
   Heart, 
   MessageSquare,
-  ChevronDown,
   ChevronRight,
   LogOut,
   Package,
@@ -23,21 +21,26 @@ import {
   Clock,
   Zap,
   Rocket,
+  Menu,
+  X,
 } from 'lucide-react';
 // Import the Sprint icon correctly as a default export
 import Sprint from '../icons/Sprint';
 import { useAuth } from '../contexts/AuthContext';
-import NotificationCenter from './NotificationCenter';
+import { useLayout } from '../contexts/LayoutContext';
 import ThemeSwitch from './ThemeSwitch';
 const DEFAULT_AVATAR = 'https://eyone.net/wp-content/uploads/2023/10/logo.png';
 
-const Sidebar: React.FC<{ activeTab: string; onTabChange: (tab: string) => void }> = ({ 
-  activeTab, 
-  onTabChange 
-}) => {
+interface SidebarProps {
+  activeTab: string;
+  onTabChange: (tab: string) => void;
+}
+
+const Sidebar: React.FC<SidebarProps> = ({ onTabChange }) => {
   const { signOut, userProfile } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
+  const { isSidebarOpen, toggleSidebar, isMobile } = useLayout();
 
   const isViewer = userProfile?.role === 'viewer';
 
@@ -81,6 +84,9 @@ const Sidebar: React.FC<{ activeTab: string; onTabChange: (tab: string) => void 
     } else {
       navigate(path);
       onTabChange(value);
+      if (isMobile) {
+        toggleSidebar();
+      }
     }
   };
 
@@ -94,40 +100,64 @@ const Sidebar: React.FC<{ activeTab: string; onTabChange: (tab: string) => void 
   };
 
   return (
-    <div className="w-64 bg-eyone-gray-dark dark:bg-gray-900 h-screen fixed left-0 top-0 text-white p-4 flex flex-col">
-      <div className="flex items-center justify-between mb-8">
-        <div className="flex items-center gap-2">
-          <img 
-            src="https://cdn1.vc4a.com/media/2017/06/eyone-logo.png"
-            alt="Eyone Logo"
-            className="w-8 h-8 object-contain"
-          />
-          <span className="text-xl font-bold">EY-TEAMS</span>
-        </div>
-        <div className="flex items-center gap-2">
-          <ThemeSwitch />
-          <NotificationCenter />
-        </div>
-      </div>
+    <>
+      {/* Overlay pour fermer la sidebar sur mobile */}
+      {isMobile && isSidebarOpen && (
+        <div
+          className="fixed inset-0 bg-black/50 z-30 transition-opacity duration-300"
+          onClick={toggleSidebar}
+        />
+      )}
 
-      {/* Profil utilisateur */}
-      <div className="mb-6 p-4 bg-black/20 dark:bg-white/5 rounded-lg">
-        <div className="flex items-center gap-3">
-          <img
-            src={userProfile?.avatar || DEFAULT_AVATAR}
-            alt={userProfile?.displayName || 'Profile'}
-            className="w-10 h-10 rounded-full object-cover border-2 border-eyone-orange"
-          />
-          <div className="min-w-0 flex-1">
-            <div className="font-medium truncate" title={userProfile?.displayName || userProfile?.email}>
-              {userProfile?.displayName || userProfile?.email}
+      {/* Sidebar */}
+      <aside 
+        className={`fixed inset-y-0 left-0 w-64 bg-eyone-gray-dark dark:bg-gray-900 text-white transform transition-transform duration-300 ease-in-out z-40 flex flex-col ${
+          isSidebarOpen ? 'translate-x-0' : '-translate-x-full'
+        }`}
+      >
+        {/* En-tête de la sidebar - Fixe */}
+        <div className="flex-shrink-0 h-20 flex items-center px-4 border-b border-gray-700/50">
+          <div className="flex items-center gap-3 flex-1 min-w-0">
+            <img 
+              src="https://cdn1.vc4a.com/media/2017/06/eyone-logo.png"
+              alt="Eyone Logo"
+              className="w-8 h-8 object-contain flex-shrink-0"
+            />
+            <span className="text-lg font-semibold truncate">EY-TEAMS</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <div className="scale-95 origin-right">
+              <ThemeSwitch />
             </div>
-            <div className="text-sm text-gray-400 capitalize">{userProfile?.role || 'Utilisateur'}</div>
+            <button
+              onClick={toggleSidebar}
+              className="p-2 hover:bg-white/10 rounded-lg transition-colors ml-1"
+              aria-label="Fermer le menu"
+            >
+              <X className="w-5 h-5" />
+            </button>
           </div>
         </div>
-      </div>
-      
-      <nav className="space-y-2 flex-1 overflow-y-auto">
+
+        {/* Profil utilisateur - Fixe */}
+        <div className="flex-shrink-0 p-4 border-b border-gray-700/50">
+          <div className="flex items-center gap-3">
+            <img
+              src={userProfile?.avatar || DEFAULT_AVATAR}
+              alt={userProfile?.displayName || 'Profile'}
+              className="w-10 h-10 rounded-full object-cover border-2 border-eyone-orange flex-shrink-0"
+            />
+            <div className="min-w-0 flex-1">
+              <div className="font-medium text-base truncate" title={userProfile?.displayName || userProfile?.email}>
+                {userProfile?.displayName || userProfile?.email}
+              </div>
+              <div className="text-sm text-gray-400 capitalize">{userProfile?.role || 'Utilisateur'}</div>
+            </div>
+          </div>
+        </div>
+        
+        {/* Zone de défilement - Menu principal et fonctionnalités */}
+        <nav className="flex-1 overflow-y-auto p-3 space-y-1">
         {/* Menu principal */}
         {mainMenuItems.map(({ icon: Icon, label, value, path, color }) => (
           <button
@@ -139,8 +169,8 @@ const Sidebar: React.FC<{ activeTab: string; onTabChange: (tab: string) => void 
                 : 'hover:bg-white/10 dark:hover:bg-white/5'
             }`}
           >
-            <Icon className={`w-5 h-5 ${color || ''}`} />
-            <span className={color || ''}>{label}</span>
+              <Icon className={`w-5 h-5 flex-shrink-0 ${color || ''}`} />
+              <span className={`truncate ${color || ''}`}>{label}</span>
           </button>
         ))}
 
@@ -155,14 +185,16 @@ const Sidebar: React.FC<{ activeTab: string; onTabChange: (tab: string) => void 
                 : 'hover:bg-white/10 dark:hover:bg-white/5'
             }`}
           >
-            <Icon className="w-5 h-5" />
-            <span>{label}</span>
-            {external && <ChevronRight className="w-4 h-4 ml-auto" />}
+              <Icon className="w-5 h-5 flex-shrink-0" />
+              <span className="truncate">{label}</span>
+              {external && <ChevronRight className="w-4 h-4 ml-auto flex-shrink-0" />}
           </button>
         ))}
       </nav>
 
-      <div className="pt-4 space-y-2 border-t border-gray-700 dark:border-gray-800">
+        {/* Menu du bas - Fixe */}
+        <div className="flex-shrink-0 border-t border-gray-700/50">
+          <div className="p-3 space-y-1">
         {bottomMenuItems.map(({ icon: Icon, label, value, path }) => (
           <button
             key={value}
@@ -173,21 +205,33 @@ const Sidebar: React.FC<{ activeTab: string; onTabChange: (tab: string) => void 
                 : 'hover:bg-white/10 dark:hover:bg-white/5'
             }`}
           >
-            <Icon className="w-5 h-5" />
-            <span>{label}</span>
+                <Icon className="w-5 h-5 flex-shrink-0" />
+                <span className="truncate">{label}</span>
           </button>
         ))}
         
-        {/* Bouton de déconnexion */}
         <button
           onClick={handleLogout}
           className="flex items-center gap-3 w-full p-3 text-eyone-orange hover:bg-eyone-orange/10 hover:text-eyone-orange/90 rounded-lg transition-colors"
         >
-          <LogOut className="w-5 h-5" />
-          <span>Déconnexion</span>
+              <LogOut className="w-5 h-5 flex-shrink-0" />
+              <span className="truncate">Déconnexion</span>
         </button>
       </div>
     </div>
+      </aside>
+
+      {/* Bouton pour ouvrir la sidebar */}
+      <button
+        onClick={toggleSidebar}
+        className={`fixed top-4 left-4 p-2 bg-eyone-gray-dark dark:bg-gray-900 text-white rounded-lg shadow-lg hover:bg-gray-700 transition-all duration-300 z-20 ${
+          !isSidebarOpen ? 'opacity-100' : 'opacity-0 pointer-events-none'
+        }`}
+        aria-label="Ouvrir le menu"
+      >
+        <Menu className="w-5 h-5" />
+      </button>
+    </>
   );
 };
 

@@ -4,6 +4,8 @@ interface CustomToastOptions extends ToastOptions {
   style?: React.CSSProperties;
 }
 
+const TOAST_DURATION = 5000; // 5 secondes pour tous les toasts
+
 const baseToastStyle: React.CSSProperties = {
   background: '#1E293B', // slate-800
   color: '#FFFFFF',
@@ -18,7 +20,7 @@ const baseToastStyle: React.CSSProperties = {
 
 export const toastConfig: Record<'success' | 'error' | 'loading', CustomToastOptions> = {
   success: {
-    duration: 4000,
+    duration: TOAST_DURATION,
     position: 'top-center',
     style: {
       ...baseToastStyle,
@@ -26,7 +28,7 @@ export const toastConfig: Record<'success' | 'error' | 'loading', CustomToastOpt
     },
   },
   error: {
-    duration: 5000,
+    duration: TOAST_DURATION,
     position: 'top-center',
     style: {
       ...baseToastStyle,
@@ -34,6 +36,7 @@ export const toastConfig: Record<'success' | 'error' | 'loading', CustomToastOpt
     },
   },
   loading: {
+    duration: TOAST_DURATION,
     position: 'top-center',
     style: {
       ...baseToastStyle,
