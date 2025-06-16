@@ -216,16 +216,21 @@ const Dashboard: React.FC = () => {
         const previousTasks = tasks.filter(t => getPreviousPeriodFilter(t.createdAt.toDate()));
 
         const calculateProductivityScore = (tasks: Task[]) => {
+          if (tasks.length === 0) return 0;
+
+          // Tâches complétées dans les délais
           const completedOnTime = tasks.filter(t => {
             const dueDate = t.dueDate?.toDate();
-            const completionDate = t.updatedAt?.toDate();
+            const completionDate = t.completedAt?.toDate();
             return t.status === 'done' && dueDate && completionDate && completionDate <= dueDate;
           }).length;
 
+          // Tâches prioritaires complétées
           const highPriorityCompleted = tasks.filter(t => 
-            t.status === 'done' && t.priority === 'high'
+            t.status === 'done' && (t.priority === 'high' || t.priority === 'urgent')
           ).length;
 
+          // Tâches respectant les estimations
           const estimatedVsActual = tasks.reduce((acc, t) => {
             if (t.estimatedHours && t.actualHours && t.status === 'done') {
               return acc + (t.estimatedHours >= t.actualHours ? 1 : 0);
@@ -233,14 +238,22 @@ const Dashboard: React.FC = () => {
             return acc;
           }, 0);
 
-          const totalScore = Math.min(100, Math.max(0,
-            70 + // Base score
-            (completedOnTime * 2) + // Points pour les tâches complétées dans les délais
-            (highPriorityCompleted * 3) + // Points bonus pour les tâches prioritaires
-            (estimatedVsActual * 2) // Points pour le respect des estimations
-          ));
+          // Calcul du score total avec pondération
+          const completionWeight = 0.5; // 50% pour les délais
+          const priorityWeight = 0.3;   // 30% pour les tâches prioritaires
+          const estimationWeight = 0.2; // 20% pour les estimations
 
-          return totalScore;
+          const completionScore = tasks.length ? (completedOnTime / tasks.length) * 100 : 0;
+          const priorityScore = tasks.length ? (highPriorityCompleted / tasks.length) * 100 : 0;
+          const estimationScore = tasks.length ? (estimatedVsActual / tasks.length) * 100 : 0;
+
+          const totalScore = Math.round(
+            (completionScore * completionWeight) +
+            (priorityScore * priorityWeight) +
+            (estimationScore * estimationWeight)
+          );
+
+          return Math.min(100, Math.max(0, totalScore));
         };
 
         const currentScore = calculateProductivityScore(currentTasks);
@@ -249,21 +262,45 @@ const Dashboard: React.FC = () => {
         return {
           score: currentScore,
           trend: calculateTrend(currentScore, previousScore),
-          info: 'Score basé sur les délais, priorités et estimations'
+          info: 'Score basé sur les délais (50%), priorités (30%) et estimations (20%)'
         };
       })(),
 
       workload: (() => {
-        const currentTasks = tasks.filter(t => filterByTimeframe(t.createdAt.toDate()));
-        const previousTasks = tasks.filter(t => getPreviousPeriodFilter(t.createdAt.toDate()));
+        const currentTasks = tasks.filter(t => 
+          filterByTimeframe(t.createdAt.toDate()) && 
+          t.status === 'in-progress'
+        );
+        const previousTasks = tasks.filter(t => 
+          getPreviousPeriodFilter(t.createdAt.toDate()) && 
+          t.status === 'in-progress'
+        );
 
-        const currentScore = teamMembers.length > 0 ? (currentTasks.length / teamMembers.length) : 0;
-        const previousScore = teamMembers.length > 0 ? (previousTasks.length / teamMembers.length) : 0;
+        const calculateWorkloadScore = (tasks: Task[]) => {
+          if (teamMembers.length === 0) return 0;
+          
+          // Calculer la charge moyenne par membre
+          const tasksPerMember = new Map<string, number>();
+          tasks.forEach(task => {
+            task.assignees.forEach(assignee => {
+              const current = tasksPerMember.get(assignee.id) || 0;
+              tasksPerMember.set(assignee.id, current + 1);
+            });
+          });
+
+          // Calculer la moyenne
+          let totalLoad = 0;
+          tasksPerMember.forEach(load => totalLoad += load);
+          return totalLoad / teamMembers.length;
+        };
+
+        const currentScore = calculateWorkloadScore(currentTasks);
+        const previousScore = calculateWorkloadScore(previousTasks);
 
         return {
           score: currentScore,
           trend: calculateTrend(currentScore, previousScore),
-          info: 'Nombre moyen de tâches par membre de l\'équipe'
+          info: 'Nombre moyen de tâches en cours par membre de l\'équipe'
         };
       })()
     },
@@ -271,26 +308,28 @@ const Dashboard: React.FC = () => {
     projects: {
       active: products.filter(p => p.status === 'in_development').length,
       delayed: (() => {
+        const now = new Date();
         const currentDelayed = products.filter(p => {
           const endDate = p.endDate?.toDate();
-          return endDate && endDate < new Date() && p.status !== 'deployed';
+          return p.status === 'in_development' && endDate && endDate < now;
         }).length;
+
+        const previousPeriodEnd = new Date();
+        switch (timeframe) {
+          case 'week':
+            previousPeriodEnd.setDate(previousPeriodEnd.getDate() - 7);
+            break;
+          case 'month':
+            previousPeriodEnd.setMonth(previousPeriodEnd.getMonth() - 1);
+            break;
+          case 'quarter':
+            previousPeriodEnd.setMonth(previousPeriodEnd.getMonth() - 3);
+            break;
+        }
 
         const previousDelayed = products.filter(p => {
           const endDate = p.endDate?.toDate();
-          const previousPeriodEnd = new Date();
-          switch (timeframe) {
-            case 'week':
-              previousPeriodEnd.setDate(previousPeriodEnd.getDate() - 7);
-              break;
-            case 'month':
-              previousPeriodEnd.setMonth(previousPeriodEnd.getMonth() - 1);
-              break;
-            case 'quarter':
-              previousPeriodEnd.setMonth(previousPeriodEnd.getMonth() - 3);
-              break;
-          }
-          return endDate && endDate < previousPeriodEnd && p.status !== 'deployed';
+          return p.status === 'in_development' && endDate && endDate < previousPeriodEnd;
         }).length;
 
         return {
@@ -303,12 +342,13 @@ const Dashboard: React.FC = () => {
         const currentProducts = products.filter(p => filterByTimeframe(p.createdAt.toDate()));
         const previousProducts = products.filter(p => getPreviousPeriodFilter(p.createdAt.toDate()));
 
-        const currentRate = currentProducts.length > 0
-          ? (currentProducts.filter(p => p.status === 'deployed').length / currentProducts.length * 100)
-          : 0;
-        const previousRate = previousProducts.length > 0
-          ? (previousProducts.filter(p => p.status === 'deployed').length / previousProducts.length * 100)
-          : 0;
+        const calculateCompletionRate = (prods: Product[]) => {
+          if (prods.length === 0) return 0;
+          return (prods.filter(p => p.status === 'deployed').length / prods.length) * 100;
+        };
+
+        const currentRate = calculateCompletionRate(currentProducts);
+        const previousRate = calculateCompletionRate(previousProducts);
 
         return {
           rate: currentRate,
@@ -322,13 +362,13 @@ const Dashboard: React.FC = () => {
       highPriority: (() => {
         const currentHighPriority = tasks.filter(t => 
           filterByTimeframe(t.createdAt.toDate()) &&
-          t.priority === 'high' && 
+          (t.priority === 'high' || t.priority === 'urgent') && 
           t.status !== 'done'
         ).length;
 
         const previousHighPriority = tasks.filter(t =>
           getPreviousPeriodFilter(t.createdAt.toDate()) &&
-          t.priority === 'high' &&
+          (t.priority === 'high' || t.priority === 'urgent') &&
           t.status !== 'done'
         ).length;
 
@@ -339,19 +379,32 @@ const Dashboard: React.FC = () => {
       })(),
 
       overdue: (() => {
+        const now = new Date();
         const currentOverdue = tasks.filter(t => {
           const dueDate = t.dueDate?.toDate();
           return dueDate && 
                  filterByTimeframe(t.createdAt.toDate()) &&
-                 dueDate < new Date() && 
+                 dueDate < now && 
                  t.status !== 'done';
         }).length;
 
         const previousOverdue = tasks.filter(t => {
           const dueDate = t.dueDate?.toDate();
+          const previousPeriodEnd = new Date();
+          switch (timeframe) {
+            case 'week':
+              previousPeriodEnd.setDate(previousPeriodEnd.getDate() - 7);
+              break;
+            case 'month':
+              previousPeriodEnd.setMonth(previousPeriodEnd.getMonth() - 1);
+              break;
+            case 'quarter':
+              previousPeriodEnd.setMonth(previousPeriodEnd.getMonth() - 3);
+              break;
+          }
           return dueDate && 
                  getPreviousPeriodFilter(t.createdAt.toDate()) &&
-                 dueDate < new Date() && 
+                 dueDate < previousPeriodEnd && 
                  t.status !== 'done';
         }).length;
 
@@ -364,12 +417,12 @@ const Dashboard: React.FC = () => {
       blocked: (() => {
         const currentBlocked = tasks.filter(t => 
           filterByTimeframe(t.createdAt.toDate()) &&
-          t.status === 'todo'
+          t.status === 'blocked'
         ).length;
 
         const previousBlocked = tasks.filter(t =>
           getPreviousPeriodFilter(t.createdAt.toDate()) &&
-          t.status === 'todo'
+          t.status === 'blocked'
         ).length;
 
         return {

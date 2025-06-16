@@ -165,12 +165,12 @@ const WorkloadMemberDetails: React.FC<WorkloadMemberDetailsProps> = ({
                 <div>
                   <div className="flex justify-between text-sm mb-1">
                     <span className="text-gray-600 dark:text-gray-400">Taux de complétion</span>
-                    <span className="font-medium text-gray-900 dark:text-white">{metrics.efficiency.toFixed(1)}%</span>
+                    <span className="font-medium text-gray-900 dark:text-white">{metrics.averageCompletion.toFixed(1)}%</span>
                   </div>
                   <div className="w-full bg-gray-200 dark:bg-gray-600 rounded-full h-2">
                     <div 
                       className="h-2 bg-purple-500 rounded-full" 
-                      style={{ width: `${metrics.efficiency}%` }}
+                      style={{ width: `${metrics.averageCompletion}%` }}
                     />
                   </div>
                 </div>
