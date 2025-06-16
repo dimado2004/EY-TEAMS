@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from './contexts/AuthContext';
 import { Toaster } from 'react-hot-toast';
+import { LayoutProvider, useLayout, ResponsiveContainer } from './contexts/LayoutContext';
 import LoginForm from './components/auth/LoginForm';
 import SignUpForm from './components/auth/SignUpForm';
 import ForgotPasswordForm from './components/auth/ForgotPasswordForm';
@@ -31,11 +32,11 @@ import TeamGroupsManager from './components/TeamGroupsManager';
 import ProjectMapping from './components/ProjectMapping';
 import SprintManagement from './components/SprintManagement';
 
-const App: React.FC = () => {
+const AppContent: React.FC = () => {
   const { currentUser, userProfile, loading } = useAuth();
   const location = useLocation();
   const [activeTab, setActiveTab] = useState('dashboard');
-  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
+  const { isSidebarOpen, isMobile } = useLayout();
 
   if (loading) {
     return <LoadingSpinner />;
@@ -63,18 +64,14 @@ const App: React.FC = () => {
   }
 
   return (
-    <div className="flex h-screen bg-gray-100 dark:bg-gray-900">
+    <div className="min-h-screen bg-gray-100 dark:bg-gray-900">
       <Toaster position="top-center" />
-      <Sidebar 
-        activeTab={activeTab} 
-        onTabChange={setActiveTab} 
-        onCollapsedChange={setIsSidebarCollapsed}
-      />
+      <Sidebar activeTab={activeTab} onTabChange={setActiveTab} />
       
-      <main className={`flex-1 overflow-y-auto transition-all duration-300 ${
-        isSidebarCollapsed ? 'pl-0' : 'pl-64'
+      <main className={`min-h-screen transition-all duration-300 ${
+        !isSidebarOpen || isMobile ? 'ml-0' : 'ml-64'
       }`}>
-        <div className="p-6">
+        <ResponsiveContainer>
           <Routes>
             {/* Routes principales */}
             <Route path="/" element={
@@ -199,9 +196,17 @@ const App: React.FC = () => {
             {/* Fallback route */}
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
-        </div>
+        </ResponsiveContainer>
       </main>
     </div>
+  );
+};
+
+const App: React.FC = () => {
+  return (
+    <LayoutProvider>
+      <AppContent />
+    </LayoutProvider>
   );
 };
 

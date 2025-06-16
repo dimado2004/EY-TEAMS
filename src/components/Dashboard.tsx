@@ -527,28 +527,28 @@ const Dashboard: React.FC = () => {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {/* En-tête */}
       <div className="bg-gradient-to-br from-eyone-blue via-eyone-blue/90 to-indigo-600 rounded-xl shadow-xl overflow-hidden">
-        <div className="p-6 sm:p-8">
-          <div className="flex items-center gap-4 mb-8">
-            <div className="flex-shrink-0 w-14 h-14 rounded-2xl bg-white/10 backdrop-blur-sm flex items-center justify-center shadow-inner">
-              <Activity className="w-7 h-7 text-white" />
+        <div className="p-4 sm:p-6">
+          <div className="flex items-center gap-3 mb-4">
+            <div className="flex-shrink-0 w-12 h-12 rounded-xl bg-white/10 backdrop-blur-sm flex items-center justify-center shadow-inner">
+              <Activity className="w-6 h-6 text-white" />
             </div>
-            <div>
-              <h1 className="text-2xl sm:text-3xl font-bold text-white">
+            <div className="flex-1 min-w-0">
+              <h1 className="text-xl sm:text-2xl font-bold text-white truncate">
                 Bonjour, {userProfile?.displayName || 'Manager'}
               </h1>
-              <p className="text-blue-100 text-sm sm:text-base mt-1">
+              <p className="text-blue-100 text-sm mt-0.5">
                 Voici une vue d'ensemble de votre équipe et de vos projets
               </p>
             </div>
-            <div className="flex gap-2 ml-auto">
+            <div className="flex gap-1.5 ml-auto">
               {(['week', 'month', 'quarter'] as const).map((period) => (
                 <button
                   key={period}
                   onClick={() => setTimeframe(period)}
-                  className={`px-3 py-1 rounded-lg text-sm transition-all duration-300 hover:scale-105 ${
+                  className={`px-2.5 py-1 rounded-lg text-sm transition-all duration-300 hover:scale-105 ${
                     timeframe === period
                       ? 'bg-white text-eyone-blue dark:bg-white/90 shadow-lg'
                       : 'text-white hover:bg-white/10 backdrop-blur-sm'
@@ -561,29 +561,29 @@ const Dashboard: React.FC = () => {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 p-4 sm:p-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mt-2">
             {/* Performance de l'équipe */}
             {shouldShowKPI('teamPerformance.taskCompletion') && (
-              <div className="bg-white/10 backdrop-blur-sm rounded-xl p-5 transition-all duration-300 hover:bg-white/20 hover:shadow-lg hover:scale-[1.02] group">
-                <div className="flex items-center gap-3 mb-3 text-blue-100">
-                  <Activity className="w-5 h-5 group-hover:scale-110 transition-transform" />
-                  <span className="font-medium">Performance équipe</span>
+              <div className="bg-white/10 backdrop-blur-sm rounded-lg p-3 transition-all duration-300 hover:bg-white/20 hover:shadow-lg group">
+                <div className="flex items-center gap-2 mb-2 text-blue-100">
+                  <Activity className="w-4 h-4 group-hover:scale-110 transition-transform" />
+                  <span className="font-medium text-sm">Performance équipe</span>
                   <button
                     onClick={() => setShowInfoTooltip(showInfoTooltip === 'performance' ? null : 'performance')}
                     className="ml-auto hover:text-white transition-colors"
                   >
-                    <Info className="w-4 h-4" />
+                    <Info className="w-3.5 h-3.5" />
                   </button>
                 </div>
-                <div className="text-3xl font-bold text-white tracking-tight">
+                <div className="text-2xl font-bold text-white tracking-tight">
                   {kpis.teamPerformance.taskCompletion.rate.toFixed(1)}%
                 </div>
-                <div className="flex items-center gap-1 text-sm text-green-300">
-                  <ArrowUp className="w-4 h-4" />
+                <div className="flex items-center gap-1 text-xs text-green-300">
+                  <ArrowUp className="w-3.5 h-3.5" />
                   {kpis.teamPerformance.taskCompletion.trend}
                 </div>
                 {showInfoTooltip === 'performance' && (
-                  <div className="mt-3 p-2.5 bg-black/20 backdrop-blur-sm rounded-lg text-xs text-blue-100 animate-fadeIn">
+                  <div className="mt-2 p-2 bg-black/20 backdrop-blur-sm rounded-lg text-xs text-blue-100 animate-fadeIn">
                     {kpis.teamPerformance.taskCompletion.info}
                   </div>
                 )}
@@ -592,23 +592,23 @@ const Dashboard: React.FC = () => {
 
             {/* Projets actifs */}
             {shouldShowKPI('projects.active') && (
-              <div className="bg-white/10 backdrop-blur-sm rounded-xl p-5 transition-all duration-300 hover:bg-white/20 hover:shadow-lg hover:scale-[1.02] group">
-                <div className="flex items-center gap-3 mb-3 text-blue-100">
-                  <Package className="w-5 h-5 group-hover:scale-110 transition-transform" />
-                  <span className="font-medium">Projets actifs</span>
+              <div className="bg-white/10 backdrop-blur-sm rounded-lg p-3 transition-all duration-300 hover:bg-white/20 hover:shadow-lg group">
+                <div className="flex items-center gap-2 mb-2 text-blue-100">
+                  <Package className="w-4 h-4 group-hover:scale-110 transition-transform" />
+                  <span className="font-medium text-sm">Projets actifs</span>
                   <button
                     onClick={() => setShowInfoTooltip(showInfoTooltip === 'projects' ? null : 'projects')}
                     className="ml-auto hover:text-white transition-colors"
                   >
-                    <Info className="w-4 h-4" />
+                    <Info className="w-3.5 h-3.5" />
                   </button>
                 </div>
-                <div className="text-3xl font-bold text-white tracking-tight">{kpis.projects.active}</div>
-                <div className="text-sm text-blue-200 dark:text-blue-300">
+                <div className="text-2xl font-bold text-white tracking-tight">{kpis.projects.active}</div>
+                <div className="text-xs text-blue-200 dark:text-blue-300">
                   {kpis.projects.delayed.count} en retard
                 </div>
                 {showInfoTooltip === 'projects' && (
-                  <div className="mt-3 p-2.5 bg-black/20 backdrop-blur-sm rounded-lg text-xs text-blue-100 animate-fadeIn">
+                  <div className="mt-2 p-2 bg-black/20 backdrop-blur-sm rounded-lg text-xs text-blue-100 animate-fadeIn">
                     {kpis.projects.completion.info}
                   </div>
                 )}
@@ -617,25 +617,25 @@ const Dashboard: React.FC = () => {
 
             {/* Productivité */}
             {shouldShowKPI('teamPerformance.productivity') && (
-              <div className="bg-white/10 backdrop-blur-sm rounded-xl p-5 transition-all duration-300 hover:bg-white/20 hover:shadow-lg hover:scale-[1.02] group">
-                <div className="flex items-center gap-3 mb-3 text-blue-100">
-                  <Brain className="w-5 h-5 group-hover:scale-110 transition-transform" />
-                  <span className="font-medium">Productivité</span>
+              <div className="bg-white/10 backdrop-blur-sm rounded-lg p-3 transition-all duration-300 hover:bg-white/20 hover:shadow-lg group">
+                <div className="flex items-center gap-2 mb-2 text-blue-100">
+                  <Brain className="w-4 h-4 group-hover:scale-110 transition-transform" />
+                  <span className="font-medium text-sm">Productivité</span>
                   <button
                     onClick={() => setShowInfoTooltip(showInfoTooltip === 'productivity' ? null : 'productivity')}
                     className="ml-auto hover:text-white transition-colors"
                   >
-                    <Info className="w-4 h-4" />
+                    <Info className="w-3.5 h-3.5" />
                   </button>
                 </div>
-                <div className="text-3xl font-bold text-white tracking-tight">
+                <div className="text-2xl font-bold text-white tracking-tight">
                   {kpis.teamPerformance.productivity.score}%
                 </div>
-                <div className="text-sm text-green-300 dark:text-green-400">
+                <div className="text-xs text-green-300 dark:text-green-400">
                   {kpis.teamPerformance.productivity.trend}
                 </div>
                 {showInfoTooltip === 'productivity' && (
-                  <div className="mt-3 p-2.5 bg-black/20 backdrop-blur-sm rounded-lg text-xs text-blue-100 animate-fadeIn">
+                  <div className="mt-2 p-2 bg-black/20 backdrop-blur-sm rounded-lg text-xs text-blue-100 animate-fadeIn">
                     {kpis.teamPerformance.productivity.info}
                   </div>
                 )}
@@ -644,23 +644,23 @@ const Dashboard: React.FC = () => {
 
             {/* Risques */}
             {shouldShowKPI('risks.highPriority') && (
-              <div className="bg-white/10 backdrop-blur-sm rounded-xl p-5 transition-all duration-300 hover:bg-white/20 hover:shadow-lg hover:scale-[1.02] group">
-                <div className="flex items-center gap-3 mb-3 text-blue-100">
-                  <AlertTriangle className="w-5 h-5 group-hover:scale-110 transition-transform" />
-                  <span className="font-medium">Risques</span>
+              <div className="bg-white/10 backdrop-blur-sm rounded-lg p-3 transition-all duration-300 hover:bg-white/20 hover:shadow-lg group">
+                <div className="flex items-center gap-2 mb-2 text-blue-100">
+                  <AlertTriangle className="w-4 h-4 group-hover:scale-110 transition-transform" />
+                  <span className="font-medium text-sm">Risques</span>
                   <button
                     onClick={() => setShowInfoTooltip(showInfoTooltip === 'risks' ? null : 'risks')}
                     className="ml-auto hover:text-white transition-colors"
                   >
-                    <Info className="w-4 h-4" />
+                    <Info className="w-3.5 h-3.5" />
                   </button>
                 </div>
-                <div className="text-3xl font-bold text-white tracking-tight">{kpis.risks.highPriority.count}</div>
-                <div className="text-sm text-blue-200 dark:text-blue-300">
+                <div className="text-2xl font-bold text-white tracking-tight">{kpis.risks.highPriority.count}</div>
+                <div className="text-xs text-blue-200 dark:text-blue-300">
                   {kpis.risks.overdue.count} tâches en retard
                 </div>
                 {showInfoTooltip === 'risks' && (
-                  <div className="mt-3 p-2.5 bg-black/20 backdrop-blur-sm rounded-lg text-xs text-blue-100 animate-fadeIn">
+                  <div className="mt-2 p-2 bg-black/20 backdrop-blur-sm rounded-lg text-xs text-blue-100 animate-fadeIn">
                     {kpis.risks.info}
                   </div>
                 )}
