@@ -41,22 +41,25 @@ const AttendanceCalendar: React.FC<AttendanceCalendarProps> = ({
   return (
     <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md overflow-hidden">
       <WeekNavigation
-        selectedWeek={selectedWeek}
-        onWeekChange={onWeekChange}
-        weekDates={weekDates}
+        currentDate={selectedWeek}
+        onPreviousWeek={() => onWeekChange(new Date(selectedWeek.setDate(selectedWeek.getDate() - 7)))}
+        onNextWeek={() => onWeekChange(new Date(selectedWeek.setDate(selectedWeek.getDate() + 7)))}
+        onResetWeek={() => onWeekChange(new Date())}
       />
 
       <div className="overflow-x-auto">
-        <table className="w-full">
-          <CalendarHeader weekDates={weekDates} />
-          <CalendarBody
-            users={users}
-            weekDates={weekDates}
-            weeklySchedules={weeklySchedules}
-            attendanceRecords={attendanceRecords}
-            onEditSchedule={onEditSchedule}
-          />
-        </table>
+        <div className="min-w-[320px] md:min-w-[600px] lg:min-w-[1024px] xl:min-w-[1280px] p-4">
+          <table className="w-full text-sm md:text-base">
+            <CalendarHeader weekDates={weekDates} />
+            <CalendarBody
+              users={users}
+              weekDates={weekDates}
+              weeklySchedules={weeklySchedules}
+              attendanceRecords={attendanceRecords}
+              onEditSchedule={onEditSchedule}
+            />
+          </table>
+        </div>
       </div>
     </div>
   );

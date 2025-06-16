@@ -6,6 +6,7 @@ import {
   doc,
   query,
   getDocs,
+  getDoc,
   where,
   Timestamp,
   arrayUnion
@@ -37,7 +38,12 @@ export const badgeService = {
     try {
       const userRef = doc(db, 'users', userId);
       const badgeRef = doc(db, COLLECTION_NAME, badgeId);
-      const badgeDoc = await getDocs(badgeRef);
+      const badgeDoc = await getDoc(badgeRef);
+      
+      if (!badgeDoc.exists()) {
+        throw new Error('Badge not found');
+      }
+      
       const badge = { id: badgeDoc.id, ...badgeDoc.data() } as Badge;
 
       // Ajouter le badge à l'utilisateur
@@ -49,11 +55,6 @@ export const badgeService = {
           rarity: badge.rarity,
           awardedAt: Timestamp.now()
         })
-      });
-
-      // Ajouter les points XP
-      await updateDoc(userRef, {
-        points: increment(badge.xpReward)
       });
 
       // Envoyer une notification
@@ -85,7 +86,12 @@ export const badgeService = {
 
       // Récupérer les données de l'utilisateur
       const userRef = doc(db, 'users', userId);
-      const userDoc = await getDocs(userRef);
+      const userDoc = await getDoc(userRef);
+      
+      if (!userDoc.exists()) {
+        throw new Error('User not found');
+      }
+      
       const userData = userDoc.data();
 
       // Vérifier chaque badge

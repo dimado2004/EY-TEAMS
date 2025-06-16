@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Plus, CheckSquare, List, Columns, Info } from 'lucide-react';
+import React from 'react';
+import { ClipboardList, Plus, ListChecks, Clock, CheckCircle, KanbanSquare, List } from 'lucide-react';
 
 interface TaskHeaderProps {
   totalTasks: number;
@@ -22,131 +22,95 @@ const TaskHeader: React.FC<TaskHeaderProps> = ({
   viewMode,
   onViewModeChange
 }) => {
-  const [showInfoTooltip, setShowInfoTooltip] = useState<string | null>(null);
-
   return (
-    <div className="bg-gradient-to-br from-blue-600 via-blue-500 to-indigo-600 dark:from-blue-900 dark:via-blue-800 dark:to-indigo-900 rounded-xl shadow-xl overflow-hidden">
-      <div className="p-6 sm:p-8">
-        <div className="flex items-center gap-4 mb-8">
-          <div className="flex-shrink-0 w-14 h-14 rounded-2xl bg-white/10 backdrop-blur-sm flex items-center justify-center shadow-inner">
-            <CheckSquare className="w-7 h-7 text-white" />
+    <div className="bg-gradient-to-br from-eyone-blue via-eyone-blue/90 to-indigo-600 rounded-xl shadow-xl overflow-hidden">
+      <div className="p-4 sm:p-6 md:p-8">
+        {/* En-tête principal */}
+        <div className="flex flex-col sm:flex-row sm:items-center gap-4 mb-6">
+          <div className="flex items-center gap-4">
+            <div className="flex-shrink-0 w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-white/10 backdrop-blur-sm flex items-center justify-center shadow-inner">
+              <ClipboardList className="w-6 h-6 sm:w-7 sm:h-7 text-white" />
+            </div>
+            <div>
+              <h2 className="text-xl sm:text-2xl md:text-3xl font-bold text-white">Tâches</h2>
+              <p className="text-blue-100 text-sm sm:text-base">Gérez les tâches et suivez leur progression</p>
+            </div>
           </div>
-          <div>
-            <h2 className="text-2xl sm:text-3xl font-bold text-white">Tâches</h2>
-            <p className="text-blue-100 text-sm sm:text-base">Gérez et suivez vos tâches</p>
-          </div>
-          <div className="flex items-center gap-4 ml-auto">
-            <div className="flex gap-1 bg-white/10 backdrop-blur-sm rounded-lg p-1">
-              <button
-                onClick={() => onViewModeChange('kanban')}
-                className={`p-2 rounded-lg transition-all duration-300 hover:scale-105 ${
-                  viewMode === 'kanban'
-                    ? 'bg-white text-blue-600 shadow-lg'
-                    : 'text-white hover:bg-white/10'
-                }`}
-                title="Vue Kanban"
-              >
-                <Columns className="w-4 h-4" />
-              </button>
+
+          {/* Boutons d'action */}
+          <div className="flex flex-wrap items-center gap-3 mt-4 sm:mt-0 sm:ml-auto">
+            <div className="flex items-center bg-white/10 backdrop-blur-sm rounded-lg p-1">
               <button
                 onClick={() => onViewModeChange('list')}
-                className={`p-2 rounded-lg transition-all duration-300 hover:scale-105 ${
+                className={`flex items-center gap-2 px-3 py-1.5 rounded-lg transition-colors text-sm ${
                   viewMode === 'list'
-                    ? 'bg-white text-blue-600 shadow-lg'
+                    ? 'bg-white text-eyone-blue'
                     : 'text-white hover:bg-white/10'
                 }`}
-                title="Vue Liste"
               >
                 <List className="w-4 h-4" />
+                <span className="hidden sm:inline">Liste</span>
+              </button>
+              <button
+                onClick={() => onViewModeChange('kanban')}
+                className={`flex items-center gap-2 px-3 py-1.5 rounded-lg transition-colors text-sm ${
+                  viewMode === 'kanban'
+                    ? 'bg-white text-eyone-blue'
+                    : 'text-white hover:bg-white/10'
+                }`}
+              >
+                <KanbanSquare className="w-4 h-4" />
+                <span className="hidden sm:inline">Kanban</span>
               </button>
             </div>
             {!isViewer && (
               <button
                 onClick={onAddTask}
-                className="flex items-center gap-2 bg-white text-blue-600 dark:bg-white/90 dark:text-blue-700 px-4 py-2 rounded-lg hover:bg-blue-50 dark:hover:bg-white/80 transition-all duration-300 hover:scale-105 shadow-lg"
+                className="flex items-center gap-2 bg-white text-eyone-blue px-3 sm:px-4 py-2 rounded-lg hover:bg-blue-50 transition-all duration-300 text-sm sm:text-base shadow-lg"
               >
                 <Plus className="w-4 h-4" />
-                Nouvelle tâche
+                <span className="sm:inline">Ajouter</span>
               </button>
             )}
           </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
-          <div className="bg-white/10 backdrop-blur-sm rounded-xl p-5 transition-all duration-300 hover:bg-white/20 hover:shadow-lg hover:scale-[1.02] group">
-            <div className="flex items-center gap-3 mb-3 text-blue-100">
-              <CheckSquare className="w-5 h-5 group-hover:scale-110 transition-transform" />
-              <span className="font-medium">Total</span>
-              <button
-                onClick={() => setShowInfoTooltip(showInfoTooltip === 'total' ? null : 'total')}
-                className="ml-auto hover:text-white transition-colors"
-              >
-                <Info className="w-4 h-4" />
-              </button>
+        {/* Statistiques */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+          {/* Total des tâches */}
+          <div className="bg-white/10 backdrop-blur-sm rounded-xl p-4 transition-all duration-300 hover:bg-white/20">
+            <div className="flex items-center gap-3 mb-2 text-blue-100">
+              <ClipboardList className="w-4 h-4 sm:w-5 sm:h-5" />
+              <span className="font-medium text-sm sm:text-base">Total</span>
             </div>
-            <div className="text-3xl font-bold text-white tracking-tight">{totalTasks}</div>
-            {showInfoTooltip === 'total' && (
-              <div className="mt-3 p-2.5 bg-black/20 backdrop-blur-sm rounded-lg text-xs text-blue-100 animate-fadeIn">
-                Nombre total de tâches dans le système
-              </div>
-            )}
+            <div className="text-2xl sm:text-3xl font-bold text-white tracking-tight">{totalTasks}</div>
           </div>
 
-          <div className="bg-white/10 backdrop-blur-sm rounded-xl p-5 transition-all duration-300 hover:bg-white/20 hover:shadow-lg hover:scale-[1.02] group">
-            <div className="flex items-center gap-3 mb-3 text-blue-100">
-              <CheckSquare className="w-5 h-5 group-hover:scale-110 transition-transform" />
-              <span className="font-medium">En cours</span>
-              <button
-                onClick={() => setShowInfoTooltip(showInfoTooltip === 'progress' ? null : 'progress')}
-                className="ml-auto hover:text-white transition-colors"
-              >
-                <Info className="w-4 h-4" />
-              </button>
+          {/* En cours */}
+          <div className="bg-white/10 backdrop-blur-sm rounded-xl p-4 transition-all duration-300 hover:bg-white/20">
+            <div className="flex items-center gap-3 mb-2 text-blue-100">
+              <ListChecks className="w-4 h-4 sm:w-5 sm:h-5" />
+              <span className="font-medium text-sm sm:text-base">En cours</span>
             </div>
-            <div className="text-3xl font-bold text-white tracking-tight">{inProgressTasks}</div>
-            {showInfoTooltip === 'progress' && (
-              <div className="mt-3 p-2.5 bg-black/20 backdrop-blur-sm rounded-lg text-xs text-blue-100 animate-fadeIn">
-                Tâches actuellement en cours de développement
-              </div>
-            )}
+            <div className="text-2xl sm:text-3xl font-bold text-white tracking-tight">{inProgressTasks}</div>
           </div>
 
-          <div className="bg-white/10 backdrop-blur-sm rounded-xl p-5 transition-all duration-300 hover:bg-white/20 hover:shadow-lg hover:scale-[1.02] group">
-            <div className="flex items-center gap-3 mb-3 text-blue-100">
-              <CheckSquare className="w-5 h-5 group-hover:scale-110 transition-transform" />
-              <span className="font-medium">En retard</span>
-              <button
-                onClick={() => setShowInfoTooltip(showInfoTooltip === 'overdue' ? null : 'overdue')}
-                className="ml-auto hover:text-white transition-colors"
-              >
-                <Info className="w-4 h-4" />
-              </button>
+          {/* En retard */}
+          <div className="bg-white/10 backdrop-blur-sm rounded-xl p-4 transition-all duration-300 hover:bg-white/20">
+            <div className="flex items-center gap-3 mb-2 text-blue-100">
+              <Clock className="w-4 h-4 sm:w-5 sm:h-5" />
+              <span className="font-medium text-sm sm:text-base">En retard</span>
             </div>
-            <div className="text-3xl font-bold text-white tracking-tight">{overdueTasks}</div>
-            {showInfoTooltip === 'overdue' && (
-              <div className="mt-3 p-2.5 bg-black/20 backdrop-blur-sm rounded-lg text-xs text-blue-100 animate-fadeIn">
-                Tâches ayant dépassé leur date d'échéance
-              </div>
-            )}
+            <div className="text-2xl sm:text-3xl font-bold text-white tracking-tight">{overdueTasks}</div>
           </div>
 
-          <div className="bg-white/10 backdrop-blur-sm rounded-xl p-5 transition-all duration-300 hover:bg-white/20 hover:shadow-lg hover:scale-[1.02] group">
-            <div className="flex items-center gap-3 mb-3 text-blue-100">
-              <CheckSquare className="w-5 h-5 group-hover:scale-110 transition-transform" />
-              <span className="font-medium">Terminées</span>
-              <button
-                onClick={() => setShowInfoTooltip(showInfoTooltip === 'completed' ? null : 'completed')}
-                className="ml-auto hover:text-white transition-colors"
-              >
-                <Info className="w-4 h-4" />
-              </button>
+          {/* Terminées */}
+          <div className="bg-white/10 backdrop-blur-sm rounded-xl p-4 transition-all duration-300 hover:bg-white/20">
+            <div className="flex items-center gap-3 mb-2 text-blue-100">
+              <CheckCircle className="w-4 h-4 sm:w-5 sm:h-5" />
+              <span className="font-medium text-sm sm:text-base">Terminées</span>
             </div>
-            <div className="text-3xl font-bold text-white tracking-tight">{completedTasks}</div>
-            {showInfoTooltip === 'completed' && (
-              <div className="mt-3 p-2.5 bg-black/20 backdrop-blur-sm rounded-lg text-xs text-blue-100 animate-fadeIn">
-                Tâches terminées et validées
-              </div>
-            )}
+            <div className="text-2xl sm:text-3xl font-bold text-white tracking-tight">{completedTasks}</div>
           </div>
         </div>
       </div>

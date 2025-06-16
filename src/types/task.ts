@@ -13,7 +13,7 @@ export interface Task {
     role: string;
   }[];
   status: 'todo' | 'in-progress' | 'review' | 'testing' | 'approved' | 'staging' | 'production' | 'archived' | 'done';
-  priority: 'low' | 'medium' | 'high';
+  priority: 'low' | 'medium' | 'high' | 'urgent';
   startDate: Timestamp;
   dueDate: Timestamp;
   dependencies: string[];
@@ -39,7 +39,15 @@ export interface Task {
   }[];
   metadata?: {
     sprintId?: string;
-    [key: string]: any;
+    complexity?: 'low' | 'medium' | 'high';
+    storyPoints?: number;
+    reviewers?: string[];
+    testCases?: string[];
+    deploymentId?: string;
+    environmentId?: string;
+    branchName?: string;
+    pullRequestUrl?: string;
+    customFields?: Record<string, string | number | boolean>;
   };
 }
 
