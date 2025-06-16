@@ -35,6 +35,7 @@ const App: React.FC = () => {
   const { currentUser, userProfile, loading } = useAuth();
   const location = useLocation();
   const [activeTab, setActiveTab] = useState('dashboard');
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
 
   if (loading) {
     return <LoadingSpinner />;
@@ -64,9 +65,15 @@ const App: React.FC = () => {
   return (
     <div className="flex h-screen bg-gray-100 dark:bg-gray-900">
       <Toaster position="top-center" />
-      <Sidebar activeTab={activeTab} onTabChange={setActiveTab} />
+      <Sidebar 
+        activeTab={activeTab} 
+        onTabChange={setActiveTab} 
+        onCollapsedChange={setIsSidebarCollapsed}
+      />
       
-      <main className="flex-1 overflow-y-auto pl-64">
+      <main className={`flex-1 overflow-y-auto transition-all duration-300 ${
+        isSidebarCollapsed ? 'pl-0' : 'pl-64'
+      }`}>
         <div className="p-6">
           <Routes>
             {/* Routes principales */}
