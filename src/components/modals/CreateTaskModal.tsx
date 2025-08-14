@@ -1,9 +1,13 @@
 import React, { useState, useEffect } from 'react';
-import { X, Calendar, User, Flag, Package, Clock, Plus, Zap, Search } from 'lucide-react';
+import { X, Calendar, User, Flag, Package, Clock, Plus, Zap, Search, Check, Paperclip, MessageSquare } from 'lucide-react';
 import type { Task } from '../../types/task';
 import type { Product } from '../../types/product';
 import type { TeamMember } from '../../types/team';
 import { TASK_STATUS_LABELS } from '../../types/task';
+import TaskChecklist from '../tasks/TaskChecklist';
+import TaskAttachments from '../tasks/TaskAttachments';
+import TaskComments from '../tasks/TaskComments';
+import { fileUploadService } from '../../services/fileUploadService';
 
 interface CreateTaskModalProps {
   onClose: () => void;
@@ -44,18 +48,23 @@ const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
     progress: isUrgent ? 0 : 0,
     estimatedHours: 0,
     tags: isUrgent ? ['urgent'] as string[] : [] as string[],
-    attachments: [] as { name: string; url: string; type: string }[],
+    attachments: [] as { name: string; url: string; type: string; size?: number; uploadedAt?: any }[],
+    checklist: [] as { id: string; text: string; completed: boolean; completedAt?: any; completedBy?: { id: string; name: string } }[],
     comments: [] as {
       id: string;
       userId: string;
       userName: string;
+      userAvatar: string;
       content: string;
       timestamp: Date;
+      mentions?: string[];
+      replyTo?: string;
     }[]
   });
   
   // Add state for assignee search
   const [assigneeSearch, setAssigneeSearch] = useState('');
+  const [activeTab, setActiveTab] = useState<'details' | 'checklist' | 'attachments' | 'comments'>('details');
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -88,6 +97,17 @@ const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
       console.error('Error creating task:', error);
       alert('Erreur lors de la création de la tâche');
     }
+  };
+
+  const handleFileUpload = async (file: File): Promise<string> => {
+    // Valider le fichier
+    const validation = fileUploadService.validateFile(file);
+    if (!validation.valid) {
+      throw new Error(validation.error);
+    }
+
+    // Upload le fichier
+    return await fileUploadService.uploadFile(file);
   };
 
   const handleAssigneeChange = (memberId: string) => {
@@ -134,9 +154,18 @@ const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
     return (
       member.name.toLowerCase().includes(search) || 
       member.role.toLowerCase().includes(search) ||
-      member.email?.toLowerCase().includes(search)
+      member.email?.toLowerCase().includes(search) ||
+      member.id.toLowerCase().includes(search)
     );
   });
+
+  // Highlight search terms in member names
+  const highlightSearchTerm = (text: string, searchTerm: string) => {
+    if (!searchTerm) return text;
+    
+    const regex = new RegExp(`(${searchTerm})`, 'gi');
+    return text.replace(regex, '<mark class="bg-yellow-200 dark:bg-yellow-800 px-1 rounded">$1</mark>');
+  };
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
@@ -303,7 +332,10 @@ const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
                         className="w-6 h-6 rounded-full mr-2"
                       />
                       <div>
-                        <span className="block text-sm text-gray-900 dark:text-white">{member.name}</span>
+                        <span 
+                          className="block text-sm text-gray-900 dark:text-white"
+                          dangerouslySetInnerHTML={{ __html: highlightSearchTerm(member.name, assigneeSearch) }}
+                        />
                         <span className="block text-xs text-gray-500 dark:text-gray-400">{member.role || 'member'}</span>
                       </div>
                     </div>
@@ -388,6 +420,101 @@ const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
                 required
               />
             </div>
+          </div>
+
+          {/* Onglets pour checklist et pièces jointes */}
+          <div className="border-t border-gray-200 dark:border-gray-700 pt-4">
+            <div className="flex space-x-1 mb-4">
+              <button
+                type="button"
+                onClick={() => setActiveTab('details')}
+                className={`px-3 py-2 text-sm font-medium rounded-lg transition-colors ${
+                  activeTab === 'details'
+                    ? 'bg-blue-100 dark:bg-blue-900 text-blue-700 dark:text-blue-300'
+                    : 'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300'
+                }`}
+              >
+                Détails
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('checklist')}
+                className={`px-3 py-2 text-sm font-medium rounded-lg transition-colors ${
+                  activeTab === 'checklist'
+                    ? 'bg-blue-100 dark:bg-blue-900 text-blue-700 dark:text-blue-300'
+                    : 'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300'
+                }`}
+              >
+                <div className="flex items-center gap-1">
+                  <Check className="w-4 h-4" />
+                  Checklist
+                </div>
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('attachments')}
+                className={`px-3 py-2 text-sm font-medium rounded-lg transition-colors ${
+                  activeTab === 'attachments'
+                    ? 'bg-blue-100 dark:bg-blue-900 text-blue-700 dark:text-blue-300'
+                    : 'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300'
+                }`}
+              >
+                <div className="flex items-center gap-1">
+                  <Paperclip className="w-4 h-4" />
+                  Pièces jointes
+                </div>
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('comments')}
+                className={`px-3 py-2 text-sm font-medium rounded-lg transition-colors ${
+                  activeTab === 'comments'
+                    ? 'bg-blue-100 dark:bg-blue-900 text-blue-700 dark:text-blue-300'
+                    : 'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300'
+                }`}
+              >
+                <div className="flex items-center gap-1">
+                  <MessageSquare className="w-4 h-4" />
+                  Commentaires
+                </div>
+              </button>
+            </div>
+
+            {/* Contenu des onglets */}
+            {activeTab === 'checklist' && (
+              <div className="bg-gray-50 dark:bg-gray-800 rounded-lg p-4">
+                <TaskChecklist
+                  checklist={formData.checklist}
+                  onChange={(checklist) => setFormData({ ...formData, checklist })}
+                  readOnly={false}
+                />
+              </div>
+            )}
+
+            {activeTab === 'attachments' && (
+              <div className="bg-gray-50 dark:bg-gray-800 rounded-lg p-4">
+                <TaskAttachments
+                  attachments={formData.attachments}
+                  onChange={(attachments) => setFormData({ ...formData, attachments })}
+                  readOnly={false}
+                  onUpload={handleFileUpload}
+                />
+              </div>
+            )}
+
+            {activeTab === 'comments' && (
+              <div className="bg-gray-50 dark:bg-gray-800 rounded-lg p-4">
+                <TaskComments
+                  comments={formData.comments}
+                  onChange={(comments) => setFormData({ ...formData, comments })}
+                  currentUserId="current-user-id" // À adapter selon votre contexte d'auth
+                  currentUserName="Utilisateur actuel" // À adapter selon votre contexte d'auth
+                  currentUserAvatar="https://cdn1.vc4a.com/media/2017/06/eyone-logo.png" // À adapter selon votre contexte d'auth
+                  teamMembers={teamMembers}
+                  readOnly={false}
+                />
+              </div>
+            )}
           </div>
 
           <div className="flex justify-end gap-4 mt-6">

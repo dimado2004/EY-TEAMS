@@ -1,5 +1,5 @@
 import React from 'react';
-import { Clock, Eye, Edit2, Trash2, Package, ArrowRight, CheckSquare } from 'lucide-react';
+import { Clock, Eye, Edit2, Trash2, Package, ArrowRight, CheckSquare, Maximize2 } from 'lucide-react';
 import type { Task } from '../../types/task';
 import type { Product } from '../../types/product';
 import { TASK_STATUS_COLORS, TASK_STATUS_LABELS } from '../../types/task';
@@ -12,6 +12,7 @@ interface TaskCardProps {
   onView: () => void;
   onEdit: () => void;
   onDelete: () => void;
+  onFullScreen?: () => void;
   onStatusChange?: (newStatus: Task['status']) => void;
 }
 
@@ -23,6 +24,7 @@ const TaskCard: React.FC<TaskCardProps> = ({
   onView,
   onEdit,
   onDelete,
+  onFullScreen,
   onStatusChange
 }) => {
   const isOverdue = () => {
@@ -167,6 +169,15 @@ const TaskCard: React.FC<TaskCardProps> = ({
               </button>
             )}
             
+            {onFullScreen && (
+              <button
+                onClick={onFullScreen}
+                className="p-1 text-gray-400 hover:text-purple-600 dark:text-gray-500 dark:hover:text-purple-400 rounded-lg"
+                title="Vue plein écran"
+              >
+                <Maximize2 className="w-4 h-4" />
+              </button>
+            )}
             <button
               onClick={onView}
               className="p-1 text-gray-400 hover:text-blue-600 dark:text-gray-500 dark:hover:text-blue-400 rounded-lg"

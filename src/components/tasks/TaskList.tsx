@@ -1,5 +1,5 @@
 import React from 'react';
-import { Clock, Edit2, Eye, Trash2 } from 'lucide-react';
+import { Clock, Edit2, Eye, Trash2, Maximize2 } from 'lucide-react';
 import type { Task } from '../../types/task';
 import type { Product } from '../../types/product';
 
@@ -11,6 +11,7 @@ interface TaskListProps {
   onViewTask: (task: Task) => void;
   onEditTask: (task: Task) => void;
   onDeleteTask: (taskId: string) => void;
+  onFullScreenTask?: (task: Task) => void;
 }
 
 const TaskList: React.FC<TaskListProps> = ({
@@ -20,7 +21,8 @@ const TaskList: React.FC<TaskListProps> = ({
   isSuperAdmin,
   onViewTask,
   onEditTask,
-  onDeleteTask
+  onDeleteTask,
+  onFullScreenTask
 }) => {
   const getStatusColor = (status: Task['status']) => {
     switch (status) {
@@ -125,6 +127,15 @@ const TaskList: React.FC<TaskListProps> = ({
               </div>
 
               <div className="flex items-center gap-2 mt-4 sm:mt-0">
+                {onFullScreenTask && (
+                  <button
+                    onClick={() => onFullScreenTask(task)}
+                    className="p-2 text-gray-500 hover:text-purple-600 dark:text-gray-400 dark:hover:text-purple-400 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700"
+                    title="Vue plein écran"
+                  >
+                    <Maximize2 className="w-4 h-4" />
+                  </button>
+                )}
                 <button
                   onClick={() => onViewTask(task)}
                   className="p-2 text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700"

@@ -25,6 +25,7 @@ interface TaskKanbanProps {
   onViewTask: (task: Task) => void;
   onEditTask: (task: Task) => void;
   onDeleteTask: (taskId: string) => void;
+  onFullScreenTask?: (task: Task) => void;
   // MODIFIÉ: S'assure que newStatus est de type Task['status']
   onStatusChange: (task: Task, newStatus: Task['status']) => Promise<void>; 
 }
@@ -37,6 +38,7 @@ const TaskKanban: React.FC<TaskKanbanProps> = ({
   onViewTask,
   onEditTask,
   onDeleteTask,
+  onFullScreenTask,
   onStatusChange
 }) => {
   const handleDragStart = (e: React.DragEvent, taskId: string) => {
@@ -150,6 +152,7 @@ const TaskKanban: React.FC<TaskKanbanProps> = ({
                       onView={() => onViewTask(task)}
                       onEdit={() => onEditTask(task)}
                       onDelete={() => onDeleteTask(task.id)}
+                      onFullScreen={onFullScreenTask ? () => onFullScreenTask(task) : undefined}
                       onStatusChange={newStatus => onStatusChange(task, newStatus)} // Propagera le statut
                     />
                   </div>

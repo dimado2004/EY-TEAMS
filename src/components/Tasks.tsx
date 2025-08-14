@@ -10,6 +10,7 @@ import type { Product } from '../types/product';
 import CreateTaskModal from './modals/CreateTaskModal';
 import ViewTaskModal from './modals/ViewTaskModal';
 import EditTaskModal from './modals/EditTaskModal';
+import TaskFullScreen from './tasks/TaskFullScreen';
 import LoadingState from './LoadingState';
 import ErrorState from './ErrorState';
 import TaskHeader from './tasks/TaskHeader';
@@ -35,6 +36,7 @@ const Tasks: React.FC = () => {
   const [viewTask, setViewTask] = useState<Task | null>(null);
   const [editTask, setEditTask] = useState<Task | null>(null);
   const [taskToDelete, setTaskToDelete] = useState<Task | null>(null);
+  const [fullScreenTask, setFullScreenTask] = useState<Task | null>(null);
 
   // États des filtres
   const [filters, setFilters] = useState({
@@ -153,6 +155,10 @@ const Tasks: React.FC = () => {
       status: newStatus
       // Le champ 'progress' sera calculé et ajouté par taskService.updateTask
     });
+  };
+
+  const handleFullScreenTask = (task: Task) => {
+    setFullScreenTask(task);
   };
 
   // Filtrage des tâches (inchangé)
@@ -274,6 +280,7 @@ const Tasks: React.FC = () => {
               onViewTask={setViewTask}
               onEditTask={setEditTask}
               onDeleteTask={onDeleteConfirm}
+              onFullScreenTask={handleFullScreenTask}
               onStatusChange={handleStatusChange}
             />
           ) : (
@@ -285,6 +292,7 @@ const Tasks: React.FC = () => {
               onViewTask={setViewTask}
               onEditTask={setEditTask}
               onDeleteTask={onDeleteConfirm}
+              onFullScreenTask={handleFullScreenTask}
               onStatusChange={handleStatusChange}
             />
           )}
@@ -319,6 +327,20 @@ const Tasks: React.FC = () => {
           products={products}
           onClose={() => setEditTask(null)}
           onSubmit={handleEditTask}
+          loading={loading}
+        />
+      )}
+
+      {fullScreenTask && (
+        <TaskFullScreen
+          task={fullScreenTask}
+          teamMembers={teamMembers}
+          products={products}
+          currentUserId={userProfile?.id || 'current-user-id'}
+          currentUserName={userProfile?.name || 'Utilisateur actuel'}
+          currentUserAvatar={userProfile?.avatar || 'https://cdn1.vc4a.com/media/2017/06/eyone-logo.png'}
+          onClose={() => setFullScreenTask(null)}
+          onUpdate={handleEditTask}
           loading={loading}
         />
       )}

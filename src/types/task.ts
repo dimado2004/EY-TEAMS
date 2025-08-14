@@ -28,6 +28,18 @@ export interface Task {
     name: string;
     url: string;
     type: string;
+    size?: number;
+    uploadedAt?: Timestamp;
+  }[];
+  checklist?: {
+    id: string;
+    text: string;
+    completed: boolean;
+    completedAt?: Timestamp;
+    completedBy?: {
+      id: string;
+      name: string;
+    };
   }[];
   comments?: {
     id: string;
@@ -36,6 +48,8 @@ export interface Task {
     userAvatar: string;
     content: string;
     timestamp: Timestamp;
+    mentions?: string[]; // IDs des utilisateurs mentionnés
+    replyTo?: string; // ID du commentaire parent
   }[];
   metadata?: {
     sprintId?: string;

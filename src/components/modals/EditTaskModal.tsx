@@ -1,9 +1,13 @@
 import React, { useState } from 'react';
-import { X, Calendar, User, Flag, Package, Clock, Plus } from 'lucide-react';
+import { X, Calendar, User, Flag, Package, Clock, MessageSquare, Check, Paperclip, Search } from 'lucide-react';
 import type { Task } from '../../types/task';
 import type { Product } from '../../types/product';
 import type { TeamMember } from '../../types/team';
 import { TASK_STATUS_LABELS } from '../../types/task';
+import TaskChecklist from '../tasks/TaskChecklist';
+import TaskAttachments from '../tasks/TaskAttachments';
+import TaskComments from '../tasks/TaskComments';
+import { fileUploadService } from '../../services/fileUploadService';
 
 interface EditTaskModalProps {
   task: Task;
@@ -37,6 +41,7 @@ const EditTaskModal: React.FC<EditTaskModalProps> = ({
     estimatedHours: task.estimatedHours || 0,
     tags: task.tags || [],
     attachments: task.attachments || [],
+    checklist: task.checklist || [],
     comments: task.comments || []
   });
 
@@ -71,6 +76,20 @@ const EditTaskModal: React.FC<EditTaskModalProps> = ({
     }
   };
 
+  const [activeTab, setActiveTab] = useState<'details' | 'checklist' | 'attachments' | 'comments'>('details');
+  const [assigneeSearch, setAssigneeSearch] = useState('');
+
+  const handleFileUpload = async (file: File): Promise<string> => {
+    // Valider le fichier
+    const validation = fileUploadService.validateFile(file);
+    if (!validation.valid) {
+      throw new Error(validation.error);
+    }
+
+    // Upload le fichier
+    return await fileUploadService.uploadFile(file);
+  };
+
   const handleAssigneeChange = (memberId: string) => {
     const member = teamMembers.find(m => m.id === memberId);
     if (!member) return;
@@ -93,6 +112,27 @@ const EditTaskModal: React.FC<EditTaskModalProps> = ({
         }]
       });
     }
+  };
+
+  // Filter team members based on search
+  const filteredTeamMembers = teamMembers.filter(member => {
+    if (!assigneeSearch) return true;
+    
+    const search = assigneeSearch.toLowerCase();
+    return (
+      member.name.toLowerCase().includes(search) || 
+      member.role.toLowerCase().includes(search) ||
+      member.email?.toLowerCase().includes(search) ||
+      member.id.toLowerCase().includes(search)
+    );
+  });
+
+  // Highlight search terms in member names
+  const highlightSearchTerm = (text: string, searchTerm: string) => {
+    if (!searchTerm) return text;
+    
+    const regex = new RegExp(`(${searchTerm})`, 'gi');
+    return text.replace(regex, '<mark class="bg-yellow-200 dark:bg-yellow-800 px-1 rounded">$1</mark>');
   };
 
   return (
@@ -179,25 +219,76 @@ const EditTaskModal: React.FC<EditTaskModalProps> = ({
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
               <div className="flex items-center gap-2">
                 <User className="w-4 h-4" />
                 Assignés
               </div>
             </label>
-            <div className="space-y-2 max-h-48 overflow-y-auto">
-              {teamMembers.map((member) => (
-                <label key={member.id} className="flex items-center p-2 hover:bg-gray-50 rounded-lg cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={formData.assignees.some(a => a.id === member.id)}
-                    onChange={() => handleAssigneeChange(member.id)}
-                    className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
-                  />
-                  <span className="ml-2 text-sm text-gray-900">{member.name}</span>
-                  <span className="ml-2 text-xs text-gray-500">({member.role || 'member'})</span>
-                </label>
-              ))}
+            
+            {/* Assignee search input */}
+            <div className="relative mb-2">
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
+              <input
+                type="text"
+                placeholder="Rechercher un membre..."
+                value={assigneeSearch}
+                onChange={(e) => setAssigneeSearch(e.target.value)}
+                className="w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white"
+              />
+              {assigneeSearch && (
+                <button
+                  type="button"
+                  onClick={() => setAssigneeSearch('')}
+                  className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              )}
+            </div>
+            
+            {/* Selected assignees count */}
+            {formData.assignees.length > 0 && (
+              <div className="mb-2 text-sm text-blue-600 dark:text-blue-400">
+                {formData.assignees.length} membre{formData.assignees.length > 1 ? 's' : ''} sélectionné{formData.assignees.length > 1 ? 's' : ''}
+              </div>
+            )}
+            
+            {/* Team members list */}
+            <div className="space-y-2 max-h-48 overflow-y-auto border border-gray-200 dark:border-gray-700 rounded-lg">
+              {filteredTeamMembers.length > 0 ? (
+                filteredTeamMembers.map((member) => (
+                  <label 
+                    key={member.id} 
+                    className="flex items-center p-2 hover:bg-gray-50 dark:hover:bg-gray-700 rounded-lg cursor-pointer border-b border-gray-100 dark:border-gray-800 last:border-b-0"
+                  >
+                    <input
+                      type="checkbox"
+                      checked={formData.assignees.some(a => a.id === member.id)}
+                      onChange={() => handleAssigneeChange(member.id)}
+                      className="rounded border-gray-300 text-blue-600 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-700"
+                    />
+                    <div className="ml-3 flex items-center flex-1">
+                      <img 
+                        src={member.avatar}
+                        alt={member.name}
+                        className="w-6 h-6 rounded-full mr-2"
+                      />
+                      <div>
+                        <span 
+                          className="block text-sm text-gray-900 dark:text-white"
+                          dangerouslySetInnerHTML={{ __html: highlightSearchTerm(member.name, assigneeSearch) }}
+                        />
+                        <span className="block text-xs text-gray-500 dark:text-gray-400">{member.role || 'member'}</span>
+                      </div>
+                    </div>
+                  </label>
+                ))
+              ) : (
+                <div className="p-4 text-center text-gray-500 dark:text-gray-400">
+                  Aucun membre ne correspond à votre recherche
+                </div>
+              )}
             </div>
           </div>
 
@@ -302,6 +393,101 @@ const EditTaskModal: React.FC<EditTaskModalProps> = ({
                 <option key={value} value={value}>{label}</option>
               ))}
             </select>
+          </div>
+
+          {/* Onglets pour checklist et pièces jointes */}
+          <div className="border-t border-gray-200 pt-4">
+            <div className="flex space-x-1 mb-4">
+              <button
+                type="button"
+                onClick={() => setActiveTab('details')}
+                className={`px-3 py-2 text-sm font-medium rounded-lg transition-colors ${
+                  activeTab === 'details'
+                    ? 'bg-blue-100 text-blue-700'
+                    : 'text-gray-500 hover:text-gray-700'
+                }`}
+              >
+                Détails
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('checklist')}
+                className={`px-3 py-2 text-sm font-medium rounded-lg transition-colors ${
+                  activeTab === 'checklist'
+                    ? 'bg-blue-100 text-blue-700'
+                    : 'text-gray-500 hover:text-gray-700'
+                }`}
+              >
+                <div className="flex items-center gap-1">
+                  <Check className="w-4 h-4" />
+                  Checklist
+                </div>
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('attachments')}
+                className={`px-3 py-2 text-sm font-medium rounded-lg transition-colors ${
+                  activeTab === 'attachments'
+                    ? 'bg-blue-100 text-blue-700'
+                    : 'text-gray-500 hover:text-gray-700'
+                }`}
+              >
+                <div className="flex items-center gap-1">
+                  <Paperclip className="w-4 h-4" />
+                  Pièces jointes
+                </div>
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('comments')}
+                className={`px-3 py-2 text-sm font-medium rounded-lg transition-colors ${
+                  activeTab === 'comments'
+                    ? 'bg-blue-100 text-blue-700'
+                    : 'text-gray-500 hover:text-gray-700'
+                }`}
+              >
+                <div className="flex items-center gap-1">
+                  <MessageSquare className="w-4 h-4" />
+                  Commentaires
+                </div>
+              </button>
+            </div>
+
+            {/* Contenu des onglets */}
+            {activeTab === 'checklist' && (
+              <div className="bg-gray-50 rounded-lg p-4">
+                <TaskChecklist
+                  checklist={formData.checklist}
+                  onChange={(checklist) => setFormData({ ...formData, checklist })}
+                  readOnly={false}
+                />
+              </div>
+            )}
+
+            {activeTab === 'attachments' && (
+              <div className="bg-gray-50 rounded-lg p-4">
+                <TaskAttachments
+                  attachments={formData.attachments}
+                  onChange={(attachments) => setFormData({ ...formData, attachments })}
+                  readOnly={false}
+                  onUpload={handleFileUpload}
+                />
+              </div>
+            )}
+
+            {activeTab === 'comments' && (
+              <div className="bg-gray-50 rounded-lg p-4">
+                <TaskComments
+                  comments={formData.comments}
+                  onChange={(comments) => setFormData({ ...formData, comments })}
+                  currentUserId="current-user-id" // À adapter selon votre contexte d'auth
+                  currentUserName="Utilisateur actuel" // À adapter selon votre contexte d'auth
+                  currentUserAvatar="https://cdn1.vc4a.com/media/2017/06/eyone-logo.png" // À adapter selon votre contexte d'auth
+                  teamMembers={teamMembers}
+                  readOnly={false}
+                />
+              </div>
+            )}
           </div>
 
           <div className="flex justify-end gap-4 mt-6">
