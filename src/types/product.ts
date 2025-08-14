@@ -34,11 +34,13 @@ export interface Product {
       currency: string;
     };
     deployments?: {
-      DEVELOP?: { url?: string; version?: string; deployedAt?: Timestamp; status: 'active' | 'inactive' };
-      PREPROD?: { url?: string; version?: string; deployedAt?: Timestamp; status: 'active' | 'inactive' };
-      PROD?: { url?: string; version?: string; deployedAt?: Timestamp; status: 'active' | 'inactive' };
-      INTEG?: { url?: string; version?: string; deployedAt?: Timestamp; status: 'active' | 'inactive' };
-      LAB?: { url?: string; version?: string; deployedAt?: Timestamp; status: 'active' | 'inactive' };
+      [key: string]: { 
+        url?: string; 
+        version?: string; 
+        deployedAt?: Timestamp; 
+        status: 'active' | 'inactive';
+        label?: string; // Label personnalisé pour les environnements ajoutés
+      };
     };
     dependencies_in?: string[]; // Product IDs that this product depends on
     dependencies_out?: string[]; // Product IDs that depend on this product
