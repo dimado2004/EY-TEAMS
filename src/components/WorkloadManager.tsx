@@ -10,7 +10,10 @@ import {
   WorkloadHeader, 
   WorkloadFilters, 
   WorkloadMemberCard, 
-  WorkloadMemberDetails 
+  WorkloadMemberDetails,
+  WorkloadTable,
+  WorkloadLegend,
+  WorkloadAnalytics
 } from './workload';
 import { calculateWorkloadMetrics } from './workload/utils';
 
@@ -25,6 +28,8 @@ const WorkloadManager: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [showFilters, setShowFilters] = useState(false);
   const [showInfoTooltip, setShowInfoTooltip] = useState<string | null>(null);
+  const [viewMode, setViewMode] = useState<'cards' | 'table'>('table');
+  const [activeTab, setActiveTab] = useState<'overview' | 'analytics'>('overview');
 
   // États des filtres
   const [filters, setFilters] = useState({
@@ -201,48 +206,106 @@ const WorkloadManager: React.FC = () => {
         onShowInfoTooltip={setShowInfoTooltip}
       />
 
-      <WorkloadFilters
-        filters={filters}
-        showFilters={showFilters}
-        onFiltersChange={setFilters}
-        onToggleFilters={() => setShowFilters(!showFilters)}
-        onReset={() => setFilters({
-          workloadRange: [0, 100] as [number, number],
-          taskStatus: 'all',
-          priority: 'all',
-          skills: [],
-          dateRange: { start: '', end: '' },
-          search: ''
-        })}
-        searchQuery={searchQuery}
-        onSearchChange={setSearchQuery}
-      />
+      {/* Onglets */}
+      <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md">
+        <div className="border-b border-gray-200 dark:border-gray-700">
+          <nav className="flex space-x-8 px-6">
+            <button
+              onClick={() => setActiveTab('overview')}
+              className={`py-4 px-1 border-b-2 font-medium text-sm transition-colors ${
+                activeTab === 'overview'
+                  ? 'border-blue-500 text-blue-600 dark:text-blue-400'
+                  : 'border-transparent text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300 hover:border-gray-300 dark:hover:border-gray-600'
+              }`}
+            >
+              Vue d'ensemble
+            </button>
+            <button
+              onClick={() => setActiveTab('analytics')}
+              className={`py-4 px-1 border-b-2 font-medium text-sm transition-colors ${
+                activeTab === 'analytics'
+                  ? 'border-blue-500 text-blue-600 dark:text-blue-400'
+                  : 'border-transparent text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300 hover:border-gray-300 dark:hover:border-gray-600'
+              }`}
+            >
+              Analyse & Évolution
+            </button>
+          </nav>
+        </div>
 
-      {/* Vue d'ensemble de la charge de travail */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        {filteredMembers.map((member) => {
-          const metrics = calculateWorkloadMetrics(member, tasks, products, timeframe);
-          
-          return (
-            <WorkloadMemberCard
-              key={member.id}
-              member={member}
-              metrics={metrics}
-              isSelected={selectedMember?.id === member.id}
-              onSelect={() => setSelectedMember(member)}
-            />
-          );
-        })}
-      </div>
+        <div className="p-6">
+          {activeTab === 'overview' && (
+            <>
+              <WorkloadFilters
+                filters={filters}
+                showFilters={showFilters}
+                onFiltersChange={setFilters}
+                onToggleFilters={() => setShowFilters(!showFilters)}
+                onReset={() => setFilters({
+                  workloadRange: [0, 100] as [number, number],
+                  taskStatus: 'all',
+                  priority: 'all',
+                  skills: [],
+                  dateRange: { start: '', end: '' },
+                  search: ''
+                })}
+                searchQuery={searchQuery}
+                onSearchChange={setSearchQuery}
+                viewMode={viewMode}
+                onViewModeChange={setViewMode}
+              />
 
-      {/* Détails du membre sélectionné */}
-      {selectedMember && (
-        <WorkloadMemberDetails
-          member={selectedMember}
-          metrics={calculateWorkloadMetrics(selectedMember, tasks, products, timeframe)}
-          onClose={() => setSelectedMember(null)}
+              {/* Légende des niveaux de charge */}
+              <WorkloadLegend />
+
+              {/* Vue d'ensemble de la charge de travail */}
+      {viewMode === 'table' ? (
+        <WorkloadTable
+          members={filteredMembers}
+          tasks={tasks}
+          products={products}
+          timeframe={timeframe}
+          onSelectMember={setSelectedMember}
         />
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          {filteredMembers.map((member) => {
+            const metrics = calculateWorkloadMetrics(member, tasks, products, timeframe);
+            
+            return (
+              <WorkloadMemberCard
+                key={member.id}
+                member={member}
+                metrics={metrics}
+                isSelected={selectedMember?.id === member.id}
+                onSelect={() => setSelectedMember(member)}
+              />
+            );
+          })}
+        </div>
       )}
+
+              {/* Détails du membre sélectionné */}
+              {selectedMember && (
+                <WorkloadMemberDetails
+                  member={selectedMember}
+                  metrics={calculateWorkloadMetrics(selectedMember, tasks, products, timeframe)}
+                  onClose={() => setSelectedMember(null)}
+                />
+              )}
+            </>
+          )}
+
+          {activeTab === 'analytics' && (
+            <WorkloadAnalytics
+              members={members}
+              tasks={tasks}
+              products={products}
+              timeframe={timeframe}
+            />
+          )}
+        </div>
+      </div>
     </div>
   );
 };

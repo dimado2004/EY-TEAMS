@@ -1,5 +1,5 @@
 import React from 'react';
-import { Filter, Search, X } from 'lucide-react';
+import { Filter, Search, X, Grid, Table } from 'lucide-react';
 
 interface WorkloadFiltersProps {
   filters: {
@@ -19,6 +19,8 @@ interface WorkloadFiltersProps {
   onReset: () => void;
   searchQuery: string;
   onSearchChange: (query: string) => void;
+  viewMode: 'cards' | 'table';
+  onViewModeChange: (mode: 'cards' | 'table') => void;
 }
 
 const WorkloadFilters: React.FC<WorkloadFiltersProps> = ({
@@ -28,7 +30,9 @@ const WorkloadFilters: React.FC<WorkloadFiltersProps> = ({
   onToggleFilters,
   onReset,
   searchQuery,
-  onSearchChange
+  onSearchChange,
+  viewMode,
+  onViewModeChange
 }) => {
   return (
     <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md p-4">
@@ -51,6 +55,32 @@ const WorkloadFilters: React.FC<WorkloadFiltersProps> = ({
               className="w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white dark:placeholder-gray-400"
             />
           </div>
+        </div>
+        
+        {/* Sélecteur de vue */}
+        <div className="flex gap-1 border border-gray-300 dark:border-gray-600 rounded-lg overflow-hidden">
+          <button
+            onClick={() => onViewModeChange('table')}
+            className={`p-2 ${
+              viewMode === 'table'
+                ? 'bg-blue-50 text-blue-600 dark:bg-blue-900/50 dark:text-blue-400'
+                : 'text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-700'
+            }`}
+            title="Vue tableau"
+          >
+            <Table className="w-4 h-4" />
+          </button>
+          <button
+            onClick={() => onViewModeChange('cards')}
+            className={`p-2 ${
+              viewMode === 'cards'
+                ? 'bg-blue-50 text-blue-600 dark:bg-blue-900/50 dark:text-blue-400'
+                : 'text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-700'
+            }`}
+            title="Vue cartes"
+          >
+            <Grid className="w-4 h-4" />
+          </button>
         </div>
       </div>
 

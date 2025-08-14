@@ -16,9 +16,13 @@ const WorkloadMemberCard: React.FC<WorkloadMemberCardProps> = ({
   onSelect
 }) => {
   const getWorkloadStatus = (score: number) => {
+    if (score >= 90) return { color: 'text-red-700 dark:text-red-300', label: 'Critique' };
     if (score >= 80) return { color: 'text-red-500 dark:text-red-400', label: 'Surchargé' };
+    if (score >= 70) return { color: 'text-orange-500 dark:text-orange-400', label: 'Très chargé' };
     if (score >= 60) return { color: 'text-yellow-500 dark:text-yellow-400', label: 'Chargé' };
-    return { color: 'text-green-500 dark:text-green-400', label: 'Optimal' };
+    if (score >= 40) return { color: 'text-green-500 dark:text-green-400', label: 'Optimal' };
+    if (score >= 20) return { color: 'text-blue-500 dark:text-blue-400', label: 'Sous-utilisé' };
+    return { color: 'text-gray-500 dark:text-gray-400', label: 'Très sous-utilisé' };
   };
 
   const workloadStatus = getWorkloadStatus(metrics.workloadScore);
@@ -55,9 +59,13 @@ const WorkloadMemberCard: React.FC<WorkloadMemberCardProps> = ({
         <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2">
           <div
             className={`h-2 rounded-full transition-all ${
+              metrics.workloadScore >= 90 ? 'bg-red-700' :
               metrics.workloadScore >= 80 ? 'bg-red-500' :
+              metrics.workloadScore >= 70 ? 'bg-orange-500' :
               metrics.workloadScore >= 60 ? 'bg-yellow-500' :
-              'bg-green-500'
+              metrics.workloadScore >= 40 ? 'bg-green-500' :
+              metrics.workloadScore >= 20 ? 'bg-blue-500' :
+              'bg-gray-400'
             }`}
             style={{ width: `${metrics.workloadScore}%` }}
           />
