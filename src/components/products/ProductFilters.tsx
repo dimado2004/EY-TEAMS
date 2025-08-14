@@ -1,5 +1,5 @@
 import React from 'react';
-import { Search, Filter, Grid, List, ChevronUp, ChevronDown, X } from 'lucide-react';
+import { Search, Filter, Grid, List, Table, ChevronUp, ChevronDown, X } from 'lucide-react';
 import type { Product } from '../../types/product';
 import { PRODUCT_STATUS_LABELS } from '../../types/product';
 
@@ -14,11 +14,11 @@ interface ProductFiltersProps {
   };
   searchQuery: string;
   showFilters: boolean;
-  viewMode: 'list' | 'grid';
+  viewMode: 'list' | 'grid' | 'table';
   onSearchChange: (query: string) => void;
   onFiltersChange: (filters: any) => void;
   onToggleFilters: () => void;
-  onViewModeChange: (mode: 'list' | 'grid') => void;
+  onViewModeChange: (mode: 'list' | 'grid' | 'table') => void;
   onReset: () => void;
   products: Product[];
 }
@@ -70,6 +70,17 @@ const ProductFilters: React.FC<ProductFiltersProps> = ({
               title="Vue liste"
             >
               <List className="w-4 h-4" />
+            </button>
+            <button
+              onClick={() => onViewModeChange('table')}
+              className={`p-2 ${
+                viewMode === 'table'
+                  ? 'bg-blue-50 text-blue-600 dark:bg-blue-900/50 dark:text-blue-400'
+                  : 'text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-700'
+              }`}
+              title="Vue tableau"
+            >
+              <Table className="w-4 h-4" />
             </button>
             <button
               onClick={() => onViewModeChange('grid')}

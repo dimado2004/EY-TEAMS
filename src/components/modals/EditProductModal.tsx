@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { X, Calendar, Package, Tag, Info, Code, Users, GitBranch } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { X, Calendar, Package, Tag, Info, Code, Users, GitBranch, Search, ChevronDown } from 'lucide-react';
 import type { Product } from '../../types/product';
 import { 
   PRODUCT_STATUS_LABELS, 
@@ -7,6 +7,7 @@ import {
   COMPLEXITY_LABELS,
   PRIORITY_LABELS 
 } from '../../types/product';
+import { productService } from '../../services/productService';
 
 interface EditProductModalProps {
   product: Product;
@@ -29,6 +30,7 @@ const EditProductModal: React.FC<EditProductModalProps> = ({
     price: product.price,
     category: product.category || '',
     imageUrl: product.imageUrl || '',
+    parentId: product.parentId || '',
     status: product.status,
     startDate: product.startDate.toDate().toISOString().split('T')[0],
     endDate: product.endDate ? product.endDate.toDate().toISOString().split('T')[0] : '',
@@ -60,6 +62,69 @@ const EditProductModal: React.FC<EditProductModalProps> = ({
   const [newDeliverable, setNewDeliverable] = useState('');
   const [newDependency, setNewDependency] = useState('');
   const [newTag, setNewTag] = useState('');
+  
+  // États pour le select de produit parent
+  const [availableProducts, setAvailableProducts] = useState<Product[]>([]);
+  const [filteredProducts, setFilteredProducts] = useState<Product[]>([]);
+  const [parentSearchTerm, setParentSearchTerm] = useState('');
+  const [showParentDropdown, setShowParentDropdown] = useState(false);
+  const [loadingProducts, setLoadingProducts] = useState(false);
+
+  // Initialiser le terme de recherche avec le nom du produit parent actuel
+  useEffect(() => {
+    if (product.parentId) {
+      const parentProduct = availableProducts.find(p => p.id === product.parentId);
+      if (parentProduct) {
+        setParentSearchTerm(parentProduct.name);
+      }
+    }
+  }, [product.parentId, availableProducts]);
+
+  // Charger les produits disponibles
+  useEffect(() => {
+    const loadProducts = async () => {
+      setLoadingProducts(true);
+      try {
+        const products = await productService.getAllProducts();
+        // Exclure le produit actuel de la liste des produits parents possibles
+        const filteredProducts = products.filter(p => p.id !== product.id);
+        setAvailableProducts(filteredProducts);
+        setFilteredProducts(filteredProducts);
+      } catch (error) {
+        console.error('Error loading products:', error);
+      } finally {
+        setLoadingProducts(false);
+      }
+    };
+
+    loadProducts();
+  }, [product.id]);
+
+  // Filtrer les produits selon le terme de recherche
+  useEffect(() => {
+    if (parentSearchTerm.trim() === '') {
+      setFilteredProducts(availableProducts);
+    } else {
+      const filtered = availableProducts.filter(product =>
+        product.name.toLowerCase().includes(parentSearchTerm.toLowerCase()) ||
+        product.description.toLowerCase().includes(parentSearchTerm.toLowerCase())
+      );
+      setFilteredProducts(filtered);
+    }
+  }, [parentSearchTerm, availableProducts]);
+
+  // Sélectionner un produit parent
+  const selectParentProduct = (product: Product) => {
+    setFormData({ ...formData, parentId: product.id });
+    setParentSearchTerm(product.name);
+    setShowParentDropdown(false);
+  };
+
+  // Effacer la sélection du produit parent
+  const clearParentProduct = () => {
+    setFormData({ ...formData, parentId: '' });
+    setParentSearchTerm('');
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -194,6 +259,69 @@ const EditProductModal: React.FC<EditProductModalProps> = ({
                 placeholder="ex: Web, Mobile, API..."
               />
             </div>
+          </div>
+
+          {/* Produit parent */}
+          <div className="relative">
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              Produit parent (optionnel)
+            </label>
+            <div className="relative">
+              <input
+                type="text"
+                value={parentSearchTerm}
+                onChange={(e) => setParentSearchTerm(e.target.value)}
+                onFocus={() => setShowParentDropdown(true)}
+                onBlur={() => setTimeout(() => setShowParentDropdown(false), 200)}
+                className="w-full px-3 py-2 pr-10 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                placeholder="Rechercher un produit parent..."
+              />
+              <div className="absolute right-3 top-1/2 transform -translate-y-1/2 flex items-center gap-1">
+                {formData.parentId && (
+                  <button
+                    type="button"
+                    onClick={clearParentProduct}
+                    className="text-gray-500 hover:text-gray-700"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                )}
+                <ChevronDown className="w-4 h-4 text-gray-500" />
+              </div>
+            </div>
+            
+            {showParentDropdown && (
+              <div className="absolute z-10 w-full mt-1 bg-white border border-gray-300 rounded-lg shadow-lg max-h-60 overflow-y-auto">
+                {loadingProducts ? (
+                  <div className="p-4 text-center text-gray-500">Chargement des produits...</div>
+                ) : filteredProducts.length === 0 ? (
+                  <div className="p-4 text-center text-gray-500">
+                    {parentSearchTerm ? 'Aucun produit trouvé.' : 'Aucun produit disponible.'}
+                  </div>
+                ) : (
+                  filteredProducts.map((product) => (
+                    <div
+                      key={product.id}
+                      className="p-3 cursor-pointer hover:bg-gray-100 border-b border-gray-100 last:border-b-0"
+                      onClick={() => selectParentProduct(product)}
+                    >
+                      <div className="flex items-center gap-3">
+                        <div className="w-8 h-8 bg-blue-100 rounded-lg flex items-center justify-center">
+                          <Package className="w-4 h-4 text-blue-600" />
+                        </div>
+                        <div className="flex-1">
+                          <p className="font-medium text-gray-900">{product.name}</p>
+                          <p className="text-sm text-gray-600 truncate">{product.description}</p>
+                        </div>
+                        <div className="text-xs text-gray-500">
+                          {product.category}
+                        </div>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+            )}
           </div>
 
           {/* Budget */}

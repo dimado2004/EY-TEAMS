@@ -13,6 +13,7 @@ import ProductHeader from './products/ProductHeader';
 import ProductFilters from './products/ProductFilters';
 import ProductGrid from './products/ProductGrid';
 import ProductList from './products/ProductList';
+import ProductTable from './products/ProductTable';
 import { toast } from 'react-hot-toast';
 
 const Products: React.FC = () => {
@@ -26,7 +27,7 @@ const Products: React.FC = () => {
   const [error, setError] = useState<Error | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [showFilters, setShowFilters] = useState(false);
-  const [viewMode, setViewMode] = useState<'list' | 'grid'>('grid');
+  const [viewMode, setViewMode] = useState<'list' | 'grid' | 'table'>('table');
   const [productToDelete, setProductToDelete] = useState<Product | null>(null);
 
   // États des filtres
@@ -268,6 +269,15 @@ const Products: React.FC = () => {
               <Package className="w-12 h-12 text-gray-400 dark:text-gray-600 mx-auto mb-4" />
               <p className="text-gray-500 dark:text-gray-400">Aucun projet ne correspond aux critères de recherche</p>
             </div>
+          ) : viewMode === 'table' ? (
+            <ProductTable
+              products={filteredProducts}
+              isViewer={isViewer}
+              isSuperAdmin={isSuperAdmin}
+              onView={setViewProduct}
+              onEdit={setEditProduct}
+              onDelete={handleDeleteProduct}
+            />
           ) : viewMode === 'grid' ? (
             <ProductGrid
               products={filteredProducts}

@@ -8,6 +8,7 @@ export interface Product {
   status: 'draft' | 'planning' | 'in_development' | 'testing' | 'review' | 'deployed' | 'maintenance' | 'archived' | 'on_hold';
   category?: string;
   imageUrl?: string;
+  parentId?: string; // ID du produit parent
   startDate: Timestamp;
   endDate: Timestamp | null;
   createdAt: Timestamp;
