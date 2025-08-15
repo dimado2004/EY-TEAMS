@@ -13,7 +13,8 @@ import {
   ProjectMappingFilters, 
   ProductDeploymentCard,
   SchematicView,
-  ViewControls 
+  ViewControls,
+  DeploymentTable
 } from './project-mapping';
 
 const ProjectMapping: React.FC = () => {
@@ -25,7 +26,7 @@ const ProjectMapping: React.FC = () => {
   const [selectedEnvironment, setSelectedEnvironment] = useState<'all' | keyof typeof ENVIRONMENT_LABELS>('all');
   const [showFilters, setShowFilters] = useState(false);
   const [showDependencies, setShowDependencies] = useState(true);
-  const [viewMode, setViewMode] = useState<'list' | 'schematic'>('list');
+  const [viewMode, setViewMode] = useState<'list' | 'schematic' | 'table'>('list');
   const [isFullscreen, setIsFullscreen] = useState(false);
   
   // États pour les modales
@@ -171,7 +172,9 @@ const ProjectMapping: React.FC = () => {
       {/* Mapping Visualization */}
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md p-6">
         <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-6">
-          {viewMode === 'list' ? 'Déploiement par Environnement' : 'Vue Schématique des Projets'}
+          {viewMode === 'list' ? 'Déploiement par Environnement' : 
+           viewMode === 'table' ? 'Tableau des Déploiements' : 
+           'Vue Schématique des Projets'}
         </h3>
 
         {filteredProducts.length === 0 ? (
@@ -211,6 +214,14 @@ const ProjectMapping: React.FC = () => {
               );
             })}
           </div>
+        ) : viewMode === 'table' ? (
+          <DeploymentTable
+            products={filteredProducts}
+            isViewer={isViewer}
+            showDependencies={showDependencies}
+            onEditDeployment={setEditDeploymentProduct}
+            onEditDependencies={setEditDependenciesProduct}
+          />
         ) : (
           <SchematicView
             products={filteredProducts}

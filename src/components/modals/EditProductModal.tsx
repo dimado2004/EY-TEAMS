@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { X, Calendar, Package, Tag, Info, Code, Users, GitBranch, Search, ChevronDown } from 'lucide-react';
+import { X, Calendar, Package, Tag, Info, Code, Users, GitBranch, Search, ChevronDown, FileText } from 'lucide-react';
 import type { Product } from '../../types/product';
 import { 
   PRODUCT_STATUS_LABELS, 
@@ -8,6 +8,9 @@ import {
   PRIORITY_LABELS 
 } from '../../types/product';
 import { productService } from '../../services/productService';
+import ProductDocuments from '../products/ProductDocuments';
+import { fileUploadService } from '../../services/fileUploadService';
+import { useAuth } from '../../contexts/AuthContext';
 
 interface EditProductModalProps {
   product: Product;
@@ -24,6 +27,8 @@ const EditProductModal: React.FC<EditProductModalProps> = ({
   onSubmit,
   loading
 }) => {
+  const { userProfile } = useAuth();
+  const [activeTab, setActiveTab] = useState<'details' | 'metadata' | 'documents'>('details');
   const [formData, setFormData] = useState({
     name: product.name,
     description: product.description,
@@ -53,7 +58,8 @@ const EditProductModal: React.FC<EditProductModalProps> = ({
         allocated: product.metadata?.budget?.allocated || 0,
         spent: product.metadata?.budget?.spent || 0,
         currency: product.metadata?.budget?.currency || 'EUR'
-      }
+      },
+      documents: product.metadata?.documents || []
     }
   });
 
@@ -174,6 +180,14 @@ const EditProductModal: React.FC<EditProductModalProps> = ({
     });
   };
 
+  const handleFileUpload = async (file: File): Promise<string> => {
+    const validation = fileUploadService.validateFile(file);
+    if (!validation.valid) {
+      throw new Error(validation.error);
+    }
+    return await fileUploadService.uploadFile(file, 'product-documents');
+  };
+
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
       <div className="bg-white rounded-lg w-full max-w-4xl max-h-[90vh] overflow-y-auto">
@@ -187,8 +201,53 @@ const EditProductModal: React.FC<EditProductModalProps> = ({
           </button>
         </div>
 
+        {/* Navigation des onglets */}
+        <div className="px-6 pt-4">
+          <div className="flex space-x-1 bg-gray-100 rounded-lg p-1">
+            <button
+              type="button"
+              onClick={() => setActiveTab('details')}
+              className={`flex-1 px-3 py-2 text-sm font-medium rounded-md transition-colors ${
+                activeTab === 'details'
+                  ? 'bg-white text-blue-600 shadow-sm'
+                  : 'text-gray-600 hover:text-gray-900'
+              }`}
+            >
+              Détails
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('metadata')}
+              className={`flex-1 px-3 py-2 text-sm font-medium rounded-md transition-colors ${
+                activeTab === 'metadata'
+                  ? 'bg-white text-blue-600 shadow-sm'
+                  : 'text-gray-600 hover:text-gray-900'
+              }`}
+            >
+              Métadonnées
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('documents')}
+              className={`flex-1 px-3 py-2 text-sm font-medium rounded-md transition-colors ${
+                activeTab === 'documents'
+                  ? 'bg-white text-blue-600 shadow-sm'
+                  : 'text-gray-600 hover:text-gray-900'
+              }`}
+            >
+              <div className="flex items-center gap-1">
+                <FileText className="w-4 h-4" />
+                Documents
+              </div>
+            </button>
+          </div>
+        </div>
+
         <form onSubmit={handleSubmit} className="p-6 space-y-6">
-          {/* Informations de base */}
+          {/* Onglet Détails */}
+          {activeTab === 'details' && (
+            <>
+              {/* Informations de base */}
           <div className="space-y-4">
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">
@@ -672,6 +731,127 @@ const EditProductModal: React.FC<EditProductModalProps> = ({
               ))}
             </div>
           </div>
+            </>
+          )}
+
+          {/* Onglet Métadonnées */}
+          {activeTab === 'metadata' && (
+            <div className="space-y-6">
+              <h3 className="text-lg font-medium text-gray-900">Métadonnées du projet</h3>
+              <p className="text-sm text-gray-600">Configurez les informations techniques et organisationnelles du projet.</p>
+              
+              {/* Technologies */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Technologies utilisées
+                </label>
+                <div className="flex gap-2 mb-2">
+                  <input
+                    type="text"
+                    value={newTechnology}
+                    onChange={(e) => setNewTechnology(e.target.value)}
+                    onKeyPress={(e) => e.key === 'Enter' && (e.preventDefault(), handleAddItem('technologies', newTechnology), setNewTechnology(''))}
+                    className="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    placeholder="Ajouter une technologie..."
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      handleAddItem('technologies', newTechnology);
+                      setNewTechnology('');
+                    }}
+                    className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
+                  >
+                    Ajouter
+                  </button>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {formData.metadata.technologies.map((tech, index) => (
+                    <span
+                      key={index}
+                      className="inline-flex items-center gap-1 px-3 py-1 bg-blue-100 text-blue-800 rounded-full text-sm"
+                    >
+                      {tech}
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveItem('technologies', tech)}
+                        className="text-blue-600 hover:text-blue-800"
+                      >
+                        <X className="w-4 h-4" />
+                      </button>
+                    </span>
+                  ))}
+                </div>
+              </div>
+
+              {/* Livrables */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Livrables
+                </label>
+                <div className="flex gap-2 mb-2">
+                  <input
+                    type="text"
+                    value={newDeliverable}
+                    onChange={(e) => setNewDeliverable(e.target.value)}
+                    onKeyPress={(e) => e.key === 'Enter' && (e.preventDefault(), handleAddItem('deliverables', newDeliverable), setNewDeliverable(''))}
+                    className="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    placeholder="Ajouter un livrable..."
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      handleAddItem('deliverables', newDeliverable);
+                      setNewDeliverable('');
+                    }}
+                    className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
+                  >
+                    Ajouter
+                  </button>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {formData.metadata.deliverables.map((deliverable, index) => (
+                    <span
+                      key={index}
+                      className="inline-flex items-center gap-1 px-3 py-1 bg-green-100 text-green-800 rounded-full text-sm"
+                    >
+                      {deliverable}
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveItem('deliverables', deliverable)}
+                        className="text-green-600 hover:text-green-800"
+                      >
+                        <X className="w-4 h-4" />
+                      </button>
+                    </span>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Onglet Documents */}
+          {activeTab === 'documents' && (
+            <div className="space-y-6">
+              <h3 className="text-lg font-medium text-gray-900">Documents du projet</h3>
+              <p className="text-sm text-gray-600">Ajoutez et gérez les documents associés à ce projet.</p>
+              
+              <ProductDocuments
+                documents={formData.metadata.documents}
+                onChange={(documents) => setFormData({
+                  ...formData,
+                  metadata: { ...formData.metadata, documents }
+                })}
+                readOnly={false}
+                onUpload={handleFileUpload}
+                currentUser={userProfile ? {
+                  id: userProfile.uid,
+                  name: userProfile.displayName || 'Utilisateur',
+                  avatar: userProfile.avatar || 'https://cdn1.vc4a.com/media/2017/06/eyone-logo.png'
+                } : undefined}
+              />
+            </div>
+          )}
 
           <div className="flex justify-end gap-4 mt-6">
             <button

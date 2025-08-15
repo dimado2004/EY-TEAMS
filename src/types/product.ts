@@ -44,6 +44,20 @@ export interface Product {
     };
     dependencies_in?: string[]; // Product IDs that this product depends on
     dependencies_out?: string[]; // Product IDs that depend on this product
+    documents?: {
+      id: string;
+      title: string; // Titre personnalisé pour le document
+      name: string; // Nom original du fichier
+      url: string;
+      type: string;
+      size?: number;
+      uploadedAt?: Timestamp;
+      uploadedBy?: {
+        id: string;
+        name: string;
+        avatar: string;
+      };
+    }[];
   };
 }
 
