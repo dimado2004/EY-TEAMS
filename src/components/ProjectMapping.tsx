@@ -145,6 +145,8 @@ const ProjectMapping: React.FC = () => {
         dependenciesCount={stats.dependenciesCount}
         showDependencies={showDependencies}
         onToggleDependencies={() => setShowDependencies(!showDependencies)}
+        products={products}
+        filteredProducts={filteredProducts}
       />
 
       <div className="flex justify-between items-center">

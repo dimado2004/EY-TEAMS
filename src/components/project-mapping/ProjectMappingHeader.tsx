@@ -1,5 +1,7 @@
 import React from 'react';
 import { Map, Share } from 'lucide-react';
+import type { Product } from '../../types/product';
+import ExportButtons from './ExportButtons';
 
 interface ProjectMappingHeaderProps {
   totalProducts: number;
@@ -8,6 +10,8 @@ interface ProjectMappingHeaderProps {
   dependenciesCount: number;
   showDependencies: boolean;
   onToggleDependencies: () => void;
+  products: Product[];
+  filteredProducts: Product[];
 }
 
 const ProjectMappingHeader: React.FC<ProjectMappingHeaderProps> = ({
@@ -17,6 +21,8 @@ const ProjectMappingHeader: React.FC<ProjectMappingHeaderProps> = ({
   dependenciesCount,
   showDependencies,
   onToggleDependencies,
+  products,
+  filteredProducts,
 }) => {
   return (
     <div className="bg-gradient-to-r from-blue-600 to-indigo-600 dark:from-blue-900 dark:to-indigo-900 rounded-lg p-6 text-white">
@@ -28,7 +34,14 @@ const ProjectMappingHeader: React.FC<ProjectMappingHeaderProps> = ({
             <p className="text-blue-100 dark:text-blue-200">Visualisation des déploiements et dépendances</p>
           </div>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-3">
+          <ExportButtons 
+            products={products}
+            filteredProducts={filteredProducts}
+            title="Cartographie des Projets - Déploiement par Environnement"
+            showDropdown={true}
+          />
+          
           <button
             className={`flex items-center gap-2 px-3 py-2 ${
               showDependencies 

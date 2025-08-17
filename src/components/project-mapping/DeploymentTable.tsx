@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import type { Product } from '../../types/product';
 import { ENVIRONMENT_LABELS, ENVIRONMENT_COLORS } from '../../types/product';
+import ExportButtons from './ExportButtons';
 
 interface DeploymentTableProps {
   products: Product[];
@@ -175,8 +176,22 @@ const DeploymentTable: React.FC<DeploymentTableProps> = ({
   );
 
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full border-collapse">
+    <div className="space-y-4">
+      {/* Export Actions */}
+      <div className="flex justify-between items-center">
+        <div className="text-sm text-gray-600 dark:text-gray-400">
+          {products.length} projet{products.length > 1 ? 's' : ''} • {environments.length} environnement{environments.length > 1 ? 's' : ''}
+        </div>
+        <ExportButtons 
+          products={products}
+          filteredProducts={products}
+          title="Tableau des Déploiements par Environnement"
+          showDropdown={false}
+        />
+      </div>
+      
+      <div className="overflow-x-auto">
+        <table className="w-full border-collapse">
         <thead>
           <tr className="border-b border-gray-200 dark:border-gray-700">
             <th className="text-left py-3 px-4 font-medium text-gray-700 dark:text-gray-300">
@@ -407,6 +422,7 @@ const DeploymentTable: React.FC<DeploymentTableProps> = ({
           })}
         </tbody>
       </table>
+      </div>
     </div>
   );
 };
