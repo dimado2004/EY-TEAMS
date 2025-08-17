@@ -14,7 +14,7 @@ import TaskFullScreen from './tasks/TaskFullScreen';
 import LoadingState from './LoadingState';
 import ErrorState from './ErrorState';
 import TaskHeader from './tasks/TaskHeader';
-import TaskFilters from './tasks/TaskFilters';
+import ModernTaskFilters from './tasks/ModernTaskFilters';
 import TaskList from './tasks/TaskList';
 import TaskKanban from './tasks/TaskKanban';
 import { Trash2, AlertTriangle } from 'lucide-react';
@@ -253,10 +253,11 @@ const Tasks: React.FC = () => {
         onViewModeChange={setViewMode}
       />
 
-      <TaskFilters
+      <ModernTaskFilters
         filters={filters}
         teamMembers={teamMembers}
         products={products}
+        tasks={tasks}
         onFiltersChange={setFilters}
         onReset={() => setFilters({
           status: 'all',

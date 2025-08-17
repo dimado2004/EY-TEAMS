@@ -65,8 +65,13 @@ const TaskCard: React.FC<TaskCardProps> = ({
     }`}>
       <div className="flex flex-col h-full">
         <div className="flex items-start justify-between">
-          <div className="flex-1">
-            <h3 className="font-medium text-gray-900 dark:text-white line-clamp-2">{task.title}</h3>
+          <div className="flex-1 min-w-0">
+            <h3 
+              className="task-title task-title-sm task-title-clamp-2"
+              title={task.title}
+            >
+              {task.title}
+            </h3>
             
             <div className="flex flex-wrap gap-2 mt-2">
               <span className={`px-2 py-1 rounded-full text-xs ${

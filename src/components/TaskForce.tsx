@@ -14,9 +14,10 @@ import CreateTaskModal from './modals/CreateTaskModal';
 // Import custom components
 import TaskForceHeader from './taskforce/TaskForceHeader';
 import TaskForceInfoPanel from './taskforce/TaskForceInfoPanel';
-import TaskForceFilters from './taskforce/TaskForceFilters';
+import ModernTaskForceFilters from './taskforce/ModernTaskForceFilters';
 import TaskForceList from './taskforce/TaskForceList';
 import TaskForceKanban from './taskforce/TaskForceKanban';
+import TaskForceFullScreen from './taskforce/TaskForceFullScreen';
 
 // Import utils
 import { 
@@ -41,6 +42,7 @@ const TaskForce: React.FC = () => {
   const [showInfoPanel, setShowInfoPanel] = useState(false);
   const [showMobileFilters, setShowMobileFilters] = useState(false);
   const [showCreateModal, setShowCreateModal] = useState(false);
+  const [fullScreenTask, setFullScreenTask] = useState<Task | null>(null);
   const [priorities] = useState<Record<string, number>>({
     high: 3,
     medium: 2,
@@ -135,6 +137,10 @@ const TaskForce: React.FC = () => {
     }
   };
 
+  const handleFullScreenTask = (task: Task) => {
+    setFullScreenTask(task);
+  };
+
   // Filter and sort tasks
   const filteredTasks = sortAndFilterTasks(tasks, filters, searchQuery, priorities);
   
@@ -169,11 +175,12 @@ const TaskForce: React.FC = () => {
       />
 
       {/* Filters Component */}
-      <TaskForceFilters
+      <ModernTaskForceFilters
         searchQuery={searchQuery}
         onSearchChange={setSearchQuery}
         filters={filters}
         products={products}
+        tasks={tasks}
         onFiltersChange={setFilters}
         showMobileFilters={showMobileFilters}
         onToggleMobileFilters={() => setShowMobileFilters(!showMobileFilters)}
@@ -188,6 +195,7 @@ const TaskForce: React.FC = () => {
               products={products}
               onTaskEdit={setEditTask}
               onStatusChange={handleQuickStatusChange}
+              onFullScreen={handleFullScreenTask}
               getTaskDaysRemaining={getTaskDaysRemaining}
             />
           </div>
@@ -201,11 +209,25 @@ const TaskForce: React.FC = () => {
               filters={filters}
               onTaskEdit={setEditTask}
               onStatusChange={handleQuickStatusChange}
+              onFullScreen={handleFullScreenTask}
               getTaskDaysRemaining={getTaskDaysRemaining}
             />
           </div>
         )}
       </div>
+
+      {/* Full Screen Modal */}
+      {fullScreenTask && (
+        <TaskForceFullScreen
+          task={fullScreenTask}
+          products={products}
+          teamMembers={teamMembers}
+          onClose={() => setFullScreenTask(null)}
+          onEdit={setEditTask}
+          onStatusChange={handleQuickStatusChange}
+          getTaskDaysRemaining={getTaskDaysRemaining}
+        />
+      )}
 
       {/* Edit Task Modal */}
       {editTask && (

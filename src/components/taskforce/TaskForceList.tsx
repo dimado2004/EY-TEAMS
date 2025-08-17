@@ -9,6 +9,7 @@ interface TaskForceListProps {
   products: Product[];
   onTaskEdit: (task: Task) => void;
   onStatusChange: (task: Task, newStatus: Task['status']) => void;
+  onFullScreen: (task: Task) => void;
   getTaskDaysRemaining: (dueDate: any) => number;
 }
 
@@ -17,6 +18,7 @@ const TaskForceList: React.FC<TaskForceListProps> = ({
   products,
   onTaskEdit,
   onStatusChange,
+  onFullScreen,
   getTaskDaysRemaining
 }) => {
   if (tasks.length === 0) {
@@ -37,6 +39,7 @@ const TaskForceList: React.FC<TaskForceListProps> = ({
           products={products}
           onTaskEdit={onTaskEdit}
           onStatusChange={onStatusChange}
+          onFullScreen={onFullScreen}
           getTaskDaysRemaining={getTaskDaysRemaining}
         />
       ))}

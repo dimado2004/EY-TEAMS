@@ -1,5 +1,5 @@
 import React from 'react';
-import { Clock, Check, ArrowRight, Edit2, Package } from 'lucide-react';
+import { Clock, Check, ArrowRight, Edit2, Package, Maximize2 } from 'lucide-react';
 import type { Task } from '../../types/task';
 import type { Product } from '../../types/product';
 
@@ -8,6 +8,7 @@ interface TaskForceCardProps {
   products: Product[];
   onTaskEdit: (task: Task) => void;
   onStatusChange: (task: Task, newStatus: Task['status']) => void;
+  onFullScreen: (task: Task) => void;
   getTaskDaysRemaining: (dueDate: any) => number;
 }
 
@@ -16,6 +17,7 @@ const TaskForceCard: React.FC<TaskForceCardProps> = ({
   products,
   onTaskEdit,
   onStatusChange,
+  onFullScreen,
   getTaskDaysRemaining
 }) => {
   const daysRemaining = getTaskDaysRemaining(task.dueDate);
@@ -52,7 +54,7 @@ const TaskForceCard: React.FC<TaskForceCardProps> = ({
         <div className="flex flex-col sm:flex-row sm:items-start justify-between mb-2 sm:mb-4">
           <div className="flex-1">
             <div className="flex flex-wrap items-center gap-2 mb-2">
-              <h3 className="font-medium text-gray-900 dark:text-white text-sm sm:text-base break-words">{task.title}</h3>
+              <h3 className="task-title task-title-sm task-title-clamp-2 font-medium text-gray-900 dark:text-white" title={task.title}>{task.title}</h3>
               <div className="flex flex-wrap gap-1">
                 <span className={`px-1.5 py-0.5 sm:px-2 sm:py-1 rounded-full text-xs ${
                   task.priority === 'high' ? 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300' :
@@ -152,6 +154,14 @@ const TaskForceCard: React.FC<TaskForceCardProps> = ({
                 <Check className="w-4 h-4 sm:w-5 sm:h-5" />
               </button>
             )}
+            
+            <button
+              onClick={() => onFullScreen(task)}
+              className="p-1.5 sm:p-2 text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 rounded"
+              title="Vue plein écran"
+            >
+              <Maximize2 className="w-4 h-4 sm:w-5 sm:h-5" />
+            </button>
             
             <button
               onClick={() => onTaskEdit(task)}

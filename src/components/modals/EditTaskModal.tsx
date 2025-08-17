@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { X, Calendar, User, Flag, Package, Clock, MessageSquare, Check, Paperclip, Search } from 'lucide-react';
+import { Timestamp } from 'firebase/firestore';
 import type { Task } from '../../types/task';
 import type { Product } from '../../types/product';
 import type { TeamMember } from '../../types/team';
@@ -66,8 +67,8 @@ const EditTaskModal: React.FC<EditTaskModalProps> = ({
 
       await onSubmit(task.id, {
         ...formData,
-        startDate,
-        dueDate
+        startDate: Timestamp.fromDate(startDate),
+        dueDate: Timestamp.fromDate(dueDate)
       });
       onClose();
     } catch (error) {
@@ -150,16 +151,30 @@ const EditTaskModal: React.FC<EditTaskModalProps> = ({
 
         <form onSubmit={handleSubmit} className="p-6 space-y-6">
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
               Titre de la tâche
             </label>
-            <input
-              type="text"
+            <textarea
               value={formData.title}
               onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+              rows={2}
+              className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white resize-none"
+              style={{ 
+                wordBreak: 'break-word',
+                overflowWrap: 'break-word'
+              }}
+              placeholder="Entrez le titre de la tâche..."
+              maxLength={200}
               required
+              onInput={(e) => {
+                const target = e.target as HTMLTextAreaElement;
+                target.style.height = 'auto';
+                target.style.height = Math.min(target.scrollHeight, 80) + 'px';
+              }}
             />
+            <div className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+              {formData.title.length}/200 caractères
+            </div>
           </div>
 
           <div>

@@ -23,6 +23,7 @@ interface TaskForceKanbanProps {
   };
   onTaskEdit: (task: Task) => void;
   onStatusChange: (task: Task, newStatus: Task['status']) => void;
+  onFullScreen: (task: Task) => void;
   getTaskDaysRemaining: (dueDate: any) => number;
 }
 
@@ -32,6 +33,7 @@ const TaskForceKanban: React.FC<TaskForceKanbanProps> = ({
   filters,
   onTaskEdit,
   onStatusChange,
+  onFullScreen,
   getTaskDaysRemaining
 }) => {
 
@@ -149,6 +151,7 @@ const TaskForceKanban: React.FC<TaskForceKanbanProps> = ({
                       products={products}
                       onTaskEdit={onTaskEdit}
                       onStatusChange={onStatusChange}
+                      onFullScreen={onFullScreen}
                       getTaskDaysRemaining={getTaskDaysRemaining}
                     />
                   </div>

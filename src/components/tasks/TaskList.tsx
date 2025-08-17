@@ -66,7 +66,10 @@ const TaskList: React.FC<TaskListProps> = ({
             <div className="flex flex-col sm:flex-row sm:items-center gap-4">
               <div className="flex-1 min-w-0">
                 <div className="flex flex-col sm:flex-row sm:items-center gap-2">
-                  <h3 className="text-base font-medium text-gray-900 dark:text-white truncate">
+                  <h3 
+                    className="task-title task-title-base task-title-clamp-2"
+                    title={task.title}
+                  >
                     {task.title}
                   </h3>
                   <div className="flex flex-wrap gap-2">

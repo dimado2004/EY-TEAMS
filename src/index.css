@@ -2,6 +2,50 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Utilitaires pour les titres de tâches */
+@layer utilities {
+  .task-title {
+    @apply font-medium text-gray-900 dark:text-white break-words overflow-hidden leading-tight;
+    word-break: break-word;
+    overflow-wrap: break-word;
+    hyphens: auto;
+  }
+  
+  .task-title-clamp-1 {
+    display: -webkit-box;
+    -webkit-line-clamp: 1;
+    -webkit-box-orient: vertical;
+  }
+  
+  .task-title-clamp-2 {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+  }
+  
+  .task-title-clamp-3 {
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+  }
+  
+  .task-title-sm {
+    @apply text-sm;
+  }
+  
+  .task-title-base {
+    @apply text-base;
+  }
+  
+  .task-title-lg {
+    @apply text-lg;
+  }
+  
+  .task-title-xl {
+    @apply text-xl;
+  }
+}
+
 @keyframes typing {
   from { width: 0 }
   to { width: 100% }

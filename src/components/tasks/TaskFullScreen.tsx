@@ -14,7 +14,8 @@ import {
   Maximize2,
   Minimize2,
   Eye,
-  EyeOff
+  EyeOff,
+  History
 } from 'lucide-react';
 import type { Task } from '../../types/task';
 import type { TeamMember } from '../../types/team';
@@ -23,6 +24,7 @@ import { TASK_STATUS_LABELS, TASK_STATUS_COLORS } from '../../types/task';
 import TaskChecklist from './TaskChecklist';
 import TaskAttachments from './TaskAttachments';
 import TaskComments from './TaskComments';
+import TaskHistory from './TaskHistory';
 import { fileUploadService } from '../../services/fileUploadService';
 
 interface TaskFullScreenProps {
@@ -60,7 +62,7 @@ const TaskFullScreen: React.FC<TaskFullScreenProps> = ({
     attachments: task.attachments || [],
     comments: task.comments || []
   });
-  const [activeTab, setActiveTab] = useState<'overview' | 'checklist' | 'attachments' | 'comments'>('overview');
+  const [activeTab, setActiveTab] = useState<'overview' | 'checklist' | 'attachments' | 'comments' | 'history'>('overview');
 
   const handleSave = async () => {
     try {
@@ -114,14 +116,22 @@ const TaskFullScreen: React.FC<TaskFullScreenProps> = ({
             </button>
             <div>
               {isEditing ? (
-                <input
-                  type="text"
+                <textarea
                   value={formData.title}
                   onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-                  className="text-xl font-semibold text-gray-900 dark:text-white bg-transparent border-none outline-none focus:ring-2 focus:ring-blue-500 rounded px-2"
+                  className="text-xl font-semibold text-gray-900 dark:text-white bg-transparent border border-gray-300 dark:border-gray-600 outline-none focus:ring-2 focus:ring-blue-500 rounded px-3 py-2 resize-none overflow-hidden min-h-[2.5rem] max-h-24 w-full"
+                  style={{ 
+                    wordBreak: 'break-word',
+                    overflowWrap: 'break-word'
+                  }}
+                  onInput={(e) => {
+                    const target = e.target as HTMLTextAreaElement;
+                    target.style.height = 'auto';
+                    target.style.height = Math.min(target.scrollHeight, 96) + 'px';
+                  }}
                 />
               ) : (
-                <h1 className="text-xl font-semibold text-gray-900 dark:text-white">
+                <h1 className="task-title task-title-xl font-semibold">
                   {task.title}
                 </h1>
               )}
@@ -216,6 +226,19 @@ const TaskFullScreen: React.FC<TaskFullScreenProps> = ({
               <div className="flex items-center gap-1">
                 <MessageSquare className="w-4 h-4" />
                 Commentaires
+              </div>
+            </button>
+            <button
+              onClick={() => setActiveTab('history')}
+              className={`py-4 px-1 border-b-2 font-medium text-sm transition-colors ${
+                activeTab === 'history'
+                  ? 'border-blue-500 text-blue-600 dark:text-blue-400'
+                  : 'border-transparent text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300'
+              }`}
+            >
+              <div className="flex items-center gap-1">
+                <History className="w-4 h-4" />
+                Historique
               </div>
             </button>
           </nav>
@@ -390,6 +413,14 @@ const TaskFullScreen: React.FC<TaskFullScreenProps> = ({
               currentUserAvatar={currentUserAvatar}
               teamMembers={teamMembers}
               readOnly={false}
+            />
+          )}
+
+          {activeTab === 'history' && (
+            <TaskHistory
+              task={task}
+              teamMembers={teamMembers}
+              currentUserId={currentUserId}
             />
           )}
         </div>
