@@ -1,13 +1,13 @@
 {
   "homepage": "./",
-  "name": "vite-react-typescript-starter",
+  "name": "ey-teams",
   "private": true,
-  "version": "0.0.0",
+  "version": "1.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "start": "npx serve -s dist",
+    "start": "vite",
     "lint": "eslint .",
     "preview": "vite preview"
   },

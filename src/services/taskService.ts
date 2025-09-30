@@ -21,6 +21,15 @@ import { activityLogService } from './activityLogService';
 
 const COLLECTION_NAME = 'tasks';
 
+// Helper sécurisé pour convertir en Firestore Timestamp.
+// Retourne `Timestamp` si possible, sinon `null` (préférable à "Invalid Date" pour Firestore).
+function safeTimestamp(value: any): Timestamp | null {
+  if (value === undefined || value === null || value === '') return null;
+  if (value instanceof Timestamp) return value;
+  const d = new Date(value as any);
+  return Number.isNaN(d.getTime()) ? null : Timestamp.fromDate(d);
+}
+
 // Fonction utilitaire pour obtenir la progression basée sur le statut
 // CENTRALISÉE ici pour garantir la cohérence
 export const getProgressForStatus = (status: Task['status']): number => {
@@ -46,8 +55,9 @@ export const taskService = {
 
       const taskData = {
         ...data,
-        startDate: Timestamp.fromDate(new Date(data.startDate as any)), // Conversion sécurisée
-        dueDate: Timestamp.fromDate(new Date(data.dueDate as any)), // Conversion sécurisée
+        // <-- conversion sécurisée des dates (évite les "Invalid Date" envoyés à Firestore)
+        startDate: safeTimestamp(data.startDate),
+        dueDate: safeTimestamp(data.dueDate),
         progress: initialProgress, // ASSURÉ: La progression est définie à la création
         createdAt: Timestamp.now(),
         updatedAt: Timestamp.now()
@@ -95,8 +105,11 @@ export const taskService = {
       // Préparer les données de mise à jour avec la progression calculée
       const progress = data.status ? getProgressForStatus(data.status) : (data.progress ?? currentTask.progress);
       
+      // Conversion conditionnelle des dates pour éviter d'envoyer des valeurs invalides à Firestore
       const updateData: Partial<Task> & { updatedAt: Timestamp } = {
         ...data,
+        ...(data.startDate !== undefined ? { startDate: safeTimestamp(data.startDate) } : {}),
+        ...(data.dueDate !== undefined ? { dueDate: safeTimestamp(data.dueDate) } : {}),
         progress,
         updatedAt: Timestamp.now()
       };
@@ -330,7 +343,7 @@ export const taskService = {
       }
 
       const promises = assigneeIds.map(assigneeId => 
-        this.getTasksByAssignee(assigneeId)
+        (this as any).getTasksByAssignee(assigneeId)
       );
 
       const tasksArrays = await Promise.all(promises);

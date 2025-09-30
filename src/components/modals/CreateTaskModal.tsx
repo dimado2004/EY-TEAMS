@@ -71,7 +71,17 @@ const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
     e.preventDefault();
 
     const startDate = new Date(formData.startDate);
-    const dueDate = new Date(formData.dueDate);
+    const dueDate = new Date(formData.dueDate)    
+
+    if (isNaN(startDate.getTime()) || isNaN(dueDate.getTime())) {
+  alert("Veuillez saisir des dates valides pour début et fin.");
+  return;
+}
+
+if (dueDate < startDate) {
+  alert("La date de fin doit être postérieure à la date de début");
+  return;
+}
 
     if (dueDate < startDate) {
       alert('La date de fin doit être postérieure à la date de début');
@@ -79,20 +89,18 @@ const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
     }
 
     try {
-      // Log pour déboguer
-      console.log('Création de la tâche avec les données:', {
-        ...formData,
-        projectId,
-        startDate: startDate.toISOString(),
-        dueDate: dueDate.toISOString()
-      });
 
+      console.log (startDate)
+      console.log (dueDate)
+     
       await onSubmit({
         ...formData,
         projectId,
         startDate: Timestamp.fromDate(startDate),
         dueDate: Timestamp.fromDate(dueDate)
       });
+
+
       onClose();
     } catch (error) {
       console.error('Error creating task:', error);

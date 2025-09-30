@@ -62,7 +62,7 @@ const TaskKanban: React.FC<TaskKanbanProps> = ({
   };
 
   // REMARQUE: getProgressForStatus ici n'est plus appelé par handleDrop.
-  // La logique de calcul du progress est maintenant CENTRALISÉE dans taskService.ts et Tasks.tsx
+  // La logique de calcul du progress est maintenant CENTRALISÉE dans fireb.ts et Tasks.tsx
   // Si tu as besoin d'une progression pour l'affichage uniquement dans ce composant, tu peux la conserver.
   // Sinon, tu peux la supprimer si elle n'est pas utilisée ailleurs.
   // Pour l'instant, je la laisse car elle est définie mais non appelée par la logique de drop modifiée.
