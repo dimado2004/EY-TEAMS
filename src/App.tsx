@@ -33,6 +33,9 @@ import ProjectMapping from './components/ProjectMapping';
 import SprintManagement from './components/SprintManagement';
 import NotificationCenter from './components/NotificationCenter';
 
+// 🔥 Tu avais bien importé SprintMappingPage ici
+import SprintMappingPage from "./SprintMappingPage";
+
 const AppContent: React.FC = () => {
   const { currentUser, userProfile, loading } = useAuth();
   const location = useLocation();
@@ -43,7 +46,6 @@ const AppContent: React.FC = () => {
     return <LoadingSpinner />;
   }
 
-  // Pages publiques qui ne nécessitent pas la barre latérale
   const publicPages = ['/login', '/signup', '/forgot-password'];
   const isPublicPage = publicPages.includes(location.pathname);
 
@@ -68,140 +70,70 @@ const AppContent: React.FC = () => {
     <div className="min-h-screen bg-gray-100 dark:bg-gray-900">
       <Toaster position="top-center" />
       <Sidebar activeTab={activeTab} onTabChange={setActiveTab} />
-      
-      {/* Notification flottante */}
+
       <div className="fixed top-4 right-4 z-50">
         <div className="bg-eyone-gray-dark dark:bg-gray-900 rounded-lg shadow-lg">
           <NotificationCenter />
         </div>
       </div>
-      
-      <main className={`min-h-screen transition-all duration-300 ${
-        !isSidebarOpen || isMobile ? 'ml-0' : 'ml-64'
-      }`}>
+
+      <main className={`min-h-screen transition-all duration-300 ${!isSidebarOpen || isMobile ? 'ml-0' : 'ml-64'}`}>
         <ResponsiveContainer>
           <Routes>
-            {/* Routes principales */}
-            <Route path="/" element={
-              <ProtectedRoute>
-                <Dashboard />
-              </ProtectedRoute>
-            } />
-            <Route path="/team" element={
-              <ProtectedRoute>
-                <Team />
-              </ProtectedRoute>
-            } />
-            <Route path="/team/groups" element={
-              <ProtectedRoute>
-                <TeamGroupsManager />
-              </ProtectedRoute>
-            } />
-            <Route path="/products" element={
-              <ProtectedRoute>
-                <Products />
-              </ProtectedRoute>
-            } />
-            <Route path="/project-mapping" element={
-              <ProtectedRoute>
-                <ProjectMapping />
-              </ProtectedRoute>
-            } />
-            <Route path="/tasks" element={
-              <ProtectedRoute>
-                <Tasks />
-              </ProtectedRoute>
-            } />
-            <Route path="/taskforce" element={
-              <ProtectedRoute>
-                <TaskForce />
-              </ProtectedRoute>
-            } />
-            <Route path="/workload" element={
-              <ProtectedRoute>
-                <WorkloadManager />
-              </ProtectedRoute>
-            } />
-            <Route path="/sprints" element={
-              <ProtectedRoute>
-                <SprintManagement />
-              </ProtectedRoute>
-            } />
-            <Route path="/deployment" element={
-              <ProtectedRoute>
-                <ProductionDeployment />
-              </ProtectedRoute>
-            } />
-            <Route path="/activity-logs" element={
-              <ProtectedRoute>
-                <ActivityLogs />
-              </ProtectedRoute>
-            } />
-            <Route path="/attendance" element={
-              <ProtectedRoute>
-                <AttendanceManager />
-              </ProtectedRoute>
-            } />
 
-            {/* Routes Fonctionnalités */}
-            <Route path="/gamification" element={
-              <ProtectedRoute>
-                <GamificationHub />
-              </ProtectedRoute>
-            } />
-            <Route path="/career" element={
-              <ProtectedRoute>
-                <CareerDevelopment />
-              </ProtectedRoute>
-            } />
-            <Route path="/feedback" element={
-              <ProtectedRoute>
-                <FeedbackSystem />
-              </ProtectedRoute>
-            } />
+            {/* Routes principales */}
+            <Route path="/" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
+            <Route path="/team" element={<ProtectedRoute><Team /></ProtectedRoute>} />
+            <Route path="/team/groups" element={<ProtectedRoute><TeamGroupsManager /></ProtectedRoute>} />
+
+            <Route path="/products" element={<ProtectedRoute><Products /></ProtectedRoute>} />
+            <Route path="/project-mapping" element={<ProtectedRoute><ProjectMapping /></ProtectedRoute>} />
+
+            {/* ✅ AJOUT ICI */}
+            <Route 
+              path="/sprint-mapping" 
+              element={
+                <ProtectedRoute>
+                  <SprintMappingPage />
+                </ProtectedRoute>
+              } 
+            />
+
+            <Route path="/tasks" element={<ProtectedRoute><Tasks /></ProtectedRoute>} />
+            <Route path="/taskforce" element={<ProtectedRoute><TaskForce /></ProtectedRoute>} />
+            <Route path="/workload" element={<ProtectedRoute><WorkloadManager /></ProtectedRoute>} />
+            <Route path="/sprints" element={<ProtectedRoute><SprintManagement /></ProtectedRoute>} />
+            <Route path="/deployment" element={<ProtectedRoute><ProductionDeployment /></ProtectedRoute>} />
+            <Route path="/activity-logs" element={<ProtectedRoute><ActivityLogs /></ProtectedRoute>} />
+            <Route path="/attendance" element={<ProtectedRoute><AttendanceManager /></ProtectedRoute>} />
+
+            {/* Modules */}
+            <Route path="/gamification" element={<ProtectedRoute><GamificationHub /></ProtectedRoute>} />
+            <Route path="/career" element={<ProtectedRoute><CareerDevelopment /></ProtectedRoute>} />
+            <Route path="/feedback" element={<ProtectedRoute><FeedbackSystem /></ProtectedRoute>} />
+
             <Route path="/wellness" element={
               <ProtectedRoute>
-                {userProfile && (
-                  <WellnessTracker employeeId={userProfile.uid} surveys={[]} onSubmitSurvey={() => {}} />
-                )}
-              </ProtectedRoute>
-            } />
-            <Route path="/calendar" element={
-              <ProtectedRoute>
-                <Calendar />
+                {userProfile && <WellnessTracker employeeId={userProfile.uid} surveys={[]} onSubmitSurvey={() => {}} />}
               </ProtectedRoute>
             } />
 
-            {/* Route des notifications */}
-            <Route path="/notifications" element={
-              <ProtectedRoute>
-                <NotificationsPage />
-              </ProtectedRoute>
-            } />
+            <Route path="/calendar" element={<ProtectedRoute><Calendar /></ProtectedRoute>} />
 
-            {/* Routes Paramètres */}
-            <Route path="/settings/user" element={
-              <ProtectedRoute>
-                <UserSettings />
-              </ProtectedRoute>
-            } />
-            <Route path="/settings/security" element={
-              <ProtectedRoute>
-                <SecuritySettings />
-              </ProtectedRoute>
-            } />
+            {/* Notifications */}
+            <Route path="/notifications" element={<ProtectedRoute><NotificationsPage /></ProtectedRoute>} />
+
+            {/* Paramètres */}
+            <Route path="/settings/user" element={<ProtectedRoute><UserSettings /></ProtectedRoute>} />
+            <Route path="/settings/security" element={<ProtectedRoute><SecuritySettings /></ProtectedRoute>} />
             <Route path="/settings/users" element={
               <ProtectedRoute requiredRole="superadmin">
                 <UserManagement />
               </ProtectedRoute>
             } />
-            <Route path="/invite" element={
-              <ProtectedRoute>
-                <InviteTeam />
-              </ProtectedRoute>
-            } />
+            <Route path="/invite" element={<ProtectedRoute><InviteTeam /></ProtectedRoute>} />
 
-            {/* Fallback route */}
+            {/* Fallback */}
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </ResponsiveContainer>
